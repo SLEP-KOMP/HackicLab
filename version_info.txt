@@ -19,7 +19,7 @@ VSVersionInfo(
         StringStruct('LegalCopyright', 'MIT License'),
         StringStruct('OriginalFilename', 'HackicLab_1.3.0_windows_x64.exe'),
         StringStruct('ProductName', 'HackicLab'),
-        StringStruct('ProductVersion', '1.2.1')
+        StringStruct('ProductVersion', '1.3.0')
       ])
     ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
