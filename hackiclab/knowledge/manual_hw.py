@@ -469,11 +469,13 @@ def review(profile: HardwareProfile, macos_target: str = "",
            wifi_mode: str = "itlwm", smbios_override: str = "") -> dict:
     """Проверка выбора по нашим базам: что получится и где будут проблемы."""
     from .kexts import KEXT_DB, select_kexts, smbios_model_for
-    from .oc_platforms import MAX_MACOS_BY_GEN
+    from .oc_platforms import max_macos_for
     from .ssdt_logics import required_ssdts
 
     gen = profile.cpu.generation
-    max_macos = MAX_MACOS_BY_GEN.get(gen, "Sonoma")
+    # Тот же потолок, что у мастера и сборки: у AMD и Skylake-X он выше,
+    # чем «поколение по таблице», и раньше проверка показывала другой предел.
+    max_macos = max_macos_for(profile)
     smbios = smbios_override or smbios_model_for(profile, macos_target)
     kexts = [entry.name for entry in select_kexts(profile, wifi_mode,
                                                   target_macos=macos_target)]
@@ -536,9 +538,9 @@ def review(profile: HardwareProfile, macos_target: str = "",
 def check_macos(profile: HardwareProfile, target: str) -> tuple[bool, str]:
     """Поддерживает ли железо выбранную macOS (по потолку поколения)."""
     from .kexts import _macos_idx
-    from .oc_platforms import MAX_MACOS_BY_GEN
+    from .oc_platforms import max_macos_for
 
-    max_macos = MAX_MACOS_BY_GEN.get(profile.cpu.generation, "Sonoma")
+    max_macos = max_macos_for(profile)
     if "unsupported" in max_macos.lower():
         return False, max_macos
     return _macos_idx(target) <= _macos_idx(max_macos), max_macos

@@ -215,8 +215,8 @@ class AnalyzeMixin:
         if not p:
             self.macos_incompat.setVisible(False)
             return
-        from ..knowledge.oc_platforms import MAX_MACOS_BY_GEN
-        max_ver = MAX_MACOS_BY_GEN.get(p.cpu.generation, "Sonoma")
+        from ..knowledge.oc_platforms import max_macos_for
+        max_ver = max_macos_for(p)
         parts: list[str] = []
         if "unsupported" in max_ver.lower() or (target and target != max_ver and _macos_newer(target, max_ver)):
             parts.append(tr.t("build.macos_maybe_incompat"))

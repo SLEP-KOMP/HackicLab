@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QMessageBox,
     QPlainTextEdit,
     QProgressBar,
@@ -590,10 +589,12 @@ class WizardMixin:
         if profile is None:
             self.wiz_macos_hint.setText(tr.t("wizard.macos.no_profile"))
             return
-        from ..knowledge.oc_platforms import MACOS_VERSIONS, MAX_MACOS_BY_GEN
-        ceiling = MAX_MACOS_BY_GEN.get(profile.cpu.generation, "Sonoma")
-        order = ["High Sierra", "Mojave", "Catalina", "Big Sur", "Monterey",
-                 "Ventura", "Sonoma", "Sequoia", "Tahoe", "Golden Gate"]
+        from ..knowledge.mac_range import ORDER as MACOS_ORDER
+        from ..knowledge.oc_platforms import MACOS_VERSIONS, max_macos_for
+        # Потолок — та же функция, что у сборки: у AMD и Skylake-X он выше,
+        # чем «поколение по таблице», и список версий расходился с результатом.
+        ceiling = max_macos_for(profile)
+        order = list(MACOS_ORDER)
 
         def rank(name: str) -> int:
             low = (name or "").lower()

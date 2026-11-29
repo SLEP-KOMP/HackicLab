@@ -103,6 +103,16 @@ class ReviewTests(unittest.TestCase):
         keys = [i["key"] for i in bad["issues"]]
         self.assertIn("smbios_range", keys)
 
+    def test_ceiling_is_the_same_as_the_build_for_amd(self):
+        # У AMD потолок задают патчи ядра (Tahoe), а не таблица поколений:
+        # раньше проверка брала MAX_MACOS_BY_GEN и показывала Sequoia.
+        profile = manual_hw.build_profile(manual_hw.ManualSelection(
+            cpu="amd-zen3d", gpu="amd"))
+        self.assertEqual(manual_hw.review(profile, "Tahoe")["max_macos"], "Tahoe")
+        ok, ceiling = manual_hw.check_macos(profile, "Tahoe")
+        self.assertTrue(ok)
+        self.assertEqual(ceiling, "Tahoe")
+
     def test_smbios_options_follow_platform(self):
         laptop = manual_hw.build_profile(manual_hw.ManualSelection(
             cpu="intel-8kr", laptop=True))
