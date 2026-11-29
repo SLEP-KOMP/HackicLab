@@ -17,6 +17,9 @@ from ..knowledge.kexts import is_navi_gpu, smbios_model_for
 from ..scanner.models import HardwareProfile
 
 if TYPE_CHECKING:
+    from ..knowledge.netboot import NetbootConfig
+
+if TYPE_CHECKING:
     from .smbios_gen import SMBIOSData
 
 # ig-platform-id по поколению/форм-фактору
@@ -92,7 +95,10 @@ class BuildOptions:
     # None — авто: включаем, когда найден HDA-кодек и нет Windows в мультизагрузке
     # (AudioDxe сбрасывает NSNPEN и может глушить звук Windows).
     audio_dxe: Optional[bool] = None
-    # Сетевая загрузка (OpenNetworkBoot + сетевой стек): PXE и HTTP(S)
+    # Сетевая загрузка (OpenNetworkBoot + сетевой стек): PXE и HTTP(S).
+    # Настройки задаются на вкладке «Админ»; None — функция выключена.
+    # Старый флаг network_boot оставлен для совместимости сохранённых профилей.
+    netboot: Optional["NetbootConfig"] = None
     network_boot: bool = False
     # Патчи, которые клиент хочет искусственно пропустить (набор имён kext)
     skip_kexts: set = field(default_factory=set)

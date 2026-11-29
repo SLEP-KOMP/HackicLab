@@ -121,15 +121,17 @@ class EFILayout:
         return entries
 
     def _driver_entries(self, driver_names: list | None,
-                        allow_canopy: bool = False) -> list[dict]:
+                        allow_canopy: bool = False,
+                        arguments: dict | None = None) -> list[dict]:
         # OpenCanopy подключается только вместе с PickerMode=External
         skip = _DRIVERS_SKIP - {"OpenCanopy.efi"} if allow_canopy else _DRIVERS_SKIP
+        args = arguments or {}
         return [
             {
                 "Path": name,
                 "Enabled": True,
                 "Comment": "",
-                "Arguments": "",
+                "Arguments": str(args.get(name, "")),
                 "HideVerbose": False,
                 "LoadEarly": False,   # OpenVariableRuntimeDxe не используется
             }
@@ -154,12 +156,14 @@ class EFILayout:
                                driver_names: list | None = None,
                                kernel_patches: list | None = None,
                                acpi_names: list | None = None,
-                               gui_picker: bool = False) -> Path:
+                               gui_picker: bool = False,
+                               driver_arguments: dict | None = None) -> Path:
         """Пишет config.plist, подставляя реальные Kernel/Add, UEFI/Drivers и ACPI/Add."""
         cfg = plistlib.loads(data)
         cfg["Kernel"]["Add"] = self._kext_entries(kext_names)
         cfg["UEFI"]["Drivers"] = self._driver_entries(driver_names,
-                                                      allow_canopy=gui_picker)
+                                                      allow_canopy=gui_picker,
+                                                      arguments=driver_arguments)
         if acpi_names:
             cfg["ACPI"]["Add"] = self._acpi_entries(acpi_names)
         if kernel_patches:

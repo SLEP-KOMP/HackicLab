@@ -20,6 +20,7 @@ from .. import uistate
 from ..i18n import LANG_CODES, detect_system_language, tr
 from ..scanner import HardwareProfile
 from ..themes import detect_system_scheme, get_qss
+from ._admin import AdminMixin
 from ._analyze import AnalyzeMixin
 from ._build import BuildPageMixin
 
@@ -47,7 +48,7 @@ from ._workers import BuildWorker  # noqa: F401
 
 
 class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildPageMixin,
-                 PortsMixin, UsbMixin, SourcesMixin, AnalyzeMixin, DonateMixin,
+                 PortsMixin, UsbMixin, SourcesMixin, AnalyzeMixin, DonateMixin, AdminMixin,
                  SettingsMixin, QMainWindow):
     _WIFI_INTEL = (
         ("itlwm", "wizard.wifi.itlwm", "wizard.wifi.itlwm_desc"),
@@ -88,6 +89,7 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         ("nav.group.more", (
             ("nav.sources", "📚", "nav.sources.sub"),
             ("donate.nav", "💛", "donate.nav.sub"),
+            ("nav.admin", "🛡", "nav.admin.sub"),
             ("nav.settings", "⚙", "nav.settings.sub"),
             ("nav.about", "ℹ", "nav.about.sub"),
         )),

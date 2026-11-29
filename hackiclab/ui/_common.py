@@ -25,6 +25,34 @@ COLUMN_MAX_WIDTH = 1280
 _QT_TRANSLATOR = None
 
 
+def netboot_options():
+    """Параметры сетевой загрузки из вкладки «Админ» для сборки.
+
+    Возвращает ``None``, когда функция выключена: тогда сборка не тянет
+    ни одного сетевого драйвера, а авто- и ручная сборка ведут себя
+    одинаково — состояние читается из ``uistate``, а не из формы.
+    """
+    from .. import uistate
+    from ..knowledge import netboot
+
+    st = uistate.load()
+    cfg = netboot.NetbootConfig(
+        enabled=bool(st.get("netboot_enabled")),
+        protocol=str(st.get("netboot_protocol") or "both"),
+        https_only=bool(st.get("netboot_https_only")),
+        ipv6=bool(st.get("netboot_ipv6", True)),
+        uri=str(st.get("netboot_uri") or ""),
+        mac=str(st.get("netboot_mac") or ""),
+        ip=str(st.get("netboot_ip") or ""),
+        mask=str(st.get("netboot_mask") or "255.255.255.0"),
+        gateway=str(st.get("netboot_gateway") or ""),
+        dns=str(st.get("netboot_dns") or ""),
+        cert_pem=str(st.get("netboot_cert") or ""),
+        aux=bool(st.get("netboot_aux")),
+    )
+    return cfg if cfg.enabled else None
+
+
 def install_qt_translator(lang: str) -> None:
     """Подключает qtbase_<lang>.qm, чтобы кнопки диалогов были на языке UI.
 

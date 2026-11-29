@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
+from ..knowledge import netboot
 from ..knowledge.kexts import select_kexts, smbios_model_for
 from ..knowledge.ssdt_logics import required_ssdts
 from ..scanner.models import HardwareProfile
@@ -22,13 +23,19 @@ from .ssdt_factory import SSDTFactory, compile_dsl, find_iasl, irq_conflict_devi
 
 #: Сетевой стек для OpenNetworkBoot. Порядок важен: протоколы (SNP/MNP/IP/
 #: UDP/TCP/DNS/HTTP/TLS) регистрируются раньше самого плагина загрузки.
-_NETWORK_BOOT_DRIVERS = [
-    "SnpDxe.efi", "MnpDxe.efi", "ArpDxe.efi", "Dhcp4Dxe.efi", "Ip4Dxe.efi",
-    "Udp4Dxe.efi", "Mtftp4Dxe.efi", "Dhcp6Dxe.efi", "Ip6Dxe.efi", "Udp6Dxe.efi",
-    "Mtftp6Dxe.efi", "TcpDxe.efi", "UefiPxeBcDxe.efi", "DnsDxe.efi",
-    "HttpDxe.efi", "HttpUtilitiesDxe.efi", "HttpBootDxe.efi", "TlsDxe.efi",
-    "OpenNetworkBoot.efi",
-]
+#: Список строится в ``knowledge/netboot.py`` по выбранному режиму.
+_NETWORK_BOOT_DRIVERS = netboot.drivers(netboot.NetbootConfig(enabled=True))
+
+
+def netboot_config(options):
+    """Конфигурация сетевой загрузки из настроек сборки (или None)."""
+    cfg = getattr(options, "netboot", None)
+    if cfg is not None and getattr(cfg, "enabled", False):
+        return cfg
+    # Старый флаг: сборки и сохранённые профили до переезда в «Админ».
+    if getattr(options, "network_boot", False):
+        return netboot.NetbootConfig(enabled=True)
+    return None
 
 
 def want_drivers(options) -> list:
@@ -46,8 +53,9 @@ def want_drivers(options) -> list:
         names.append("OpenCanopy.efi")
     if getattr(options, "audio_dxe", False):
         names.append("AudioDxe.efi")
-    if getattr(options, "network_boot", False):
-        names.extend(_NETWORK_BOOT_DRIVERS)
+    cfg = netboot_config(options)
+    if cfg is not None:
+        names.extend(netboot.drivers(cfg))
     return names
 
 @dataclass
@@ -102,6 +110,16 @@ class EFIBuilder:
                 self.on_progress(value, msg)
             except Exception:
                 pass
+
+    def _netboot_arguments(self) -> dict | None:
+        """``Arguments`` для OpenNetworkBoot.efi (только когда он включён)."""
+        cfg = netboot_config(self.plan.options)
+        if cfg is None:
+            return None
+        args = netboot.driver_arguments(cfg)
+        if not args:
+            return None
+        return {netboot.PLUGIN: args}
 
     def fetch_open_core(self, dest: Path) -> Optional[Path]:
         """Скачивает и распаковывает релиз OpenCorePkg. Возвращает путь к OpenCore.efi."""
@@ -467,10 +485,11 @@ class EFIBuilder:
         # config.plist пишется всегда: иначе на Intel остаются пустые Kernel/Add
         # и ACPI/Add — EFI без кекстов и таблиц.
         layout.write_plist_with_kexts(data, kexts_placed,
-                                      driver_names=res.stats.get("drivers_placed", []),
-                                      kernel_patches=amd_patches,
-                                      acpi_names=res.stats.get("ssdt_placed", []),
-                                      gui_picker=gui_picker)
+        driver_names=res.stats.get("drivers_placed", []),
+            kernel_patches=amd_patches,
+            acpi_names=res.stats.get("ssdt_placed", []),
+            gui_picker=gui_picker,
+            driver_arguments=self._netboot_arguments())
 
         # Запись в локальную базу отчётов: и удачные, и неудачные сборки.
         # Из неё же строится страница новой задачи GitHub для общей базы.

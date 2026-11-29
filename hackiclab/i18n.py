@@ -65,6 +65,8 @@ T = {
         "nav.validate": "Валидация",
         "nav.analyze": "Анализ файлов",
         "nav.sources": "Источники",
+        "nav.admin": "Для админов",
+        "nav.admin.sub": "Парк машин и сетевая загрузка",
         "nav.settings": "Настройки",
         "nav.about": "О программе",
         "donate.nav": "Поддержка",
@@ -296,7 +298,6 @@ T = {
         "themes.import_hint": "Сторонняя тема OpenCanopy: папка с файлами .icns. Она будет скопирована в EFI/OC/Resources/Image.",
         "themes.hint": "Отметьте одну или несколько тем: выбранные попадут в EFI, первая станет темой по умолчанию, остальные можно переключать в меню OpenCore.",
         "build.audio_dxe": "Звук в меню загрузчика (AudioDxe)",
-        "build.network_boot": "Сетевая загрузка PXE/HTTP(S)",
         "build.thunderbolt": "Поддержка Thunderbolt (AppleVTD)",
         "build.thunderbolt_desc": "Включает AppleVTD: в BIOS должен быть включён VT-d, а обход VT-d в OpenCore выключен — иначе macOS не видит устройства на шине Thunderbolt. Без SSDT-DTBT устройства подхватятся только после холодной загрузки, и сон с Thunderbolt обычно не уживается.",
         "build.wifi_mode": "Режим Intel Wi-Fi",
@@ -421,8 +422,6 @@ T = {
         "build.sip_desc": "SIP (System Integrity Protection) — защита целостности macOS. Отключение позволяет модифицировать системный раздел (нужно для OCLP и некоторых патчей). Не рекомендуется для повседневного использования.",
         "build.gui_picker_desc": "OpenCanopy — графическое меню загрузчика OpenCore с иконками вместо текстового списка. Драйвер ставится сам, а иконки и шрифты (Resources) скачиваются из официального репозитория OcBinaryData — в архиве OpenCore их нет. Полезно для мультизагрузки: видно, что запускаете.",
         "build.audio_dxe_desc": "AudioDxe — драйвер HDA-звука в UEFI: звуковой сигнал и писк при ошибке в меню OpenCore. Драйвер AudioDxe.efi добавляется сам, в UEFI/Audio включается AudioSupport, а адрес HDA-контроллера подставляется из сканирования железа. На части плат звук в прошивке не работает — это известное ограничение драйвера.",
-        "build.network_boot_desc": "OpenNetworkBoot — сетевая загрузка прямо из меню OpenCore: PXE и HTTP(S) Boot. Добавляются OpenNetworkBoot.efi и весь сетевой стек (IP, UDP, TCP, DNS, HTTP, TLS). Нужен сетевой сервер (PXE/NAS) и сетевой адаптер, видимый прошивке; для обычной установки с флешки не требуется.",
-        "build.wifi_mode_desc": "Режим драйвера Intel WiFi:\n• itlwm + HeliPort — стабильный интернет, нет нативной иконки Wi-Fi в меню-баре.\n• AirportItlwm — выглядит как нативный Wi-Fi Apple, но привязан к конкретной версии macOS.",
         "build.dest_desc": "Актуально: выберите, куда сохранить собранную папку EFI. Например, пустую папку на флешке или на диске. Лучше указать пустую папку.",
         "build.note_online": "При наличии интернета HackicLab автоматически скачает кексты и OpenCore под ваше железо.",
         "build.macos": "Целевая версия macOS",
@@ -445,6 +444,67 @@ T = {
         "build.kext_import_fail": "Кекст не импортирован: {msg}",
         "build.kext_import_hint": "NootRX скачивается на chefkiss.dev/applehax/nootrx — "
                                   "после загрузки архив подхватится сам, импорт не обязателен.",
+        "admin.title": "Для админов",
+        "admin.subtitle": "Парк машин, сеть и развёртывание",
+        "admin.intro": "Вкладка для тех, кто ставит macOS сразу на много компьютеров. "
+                       "Настройки действуют на все сборки — и автоматическую, и ручную. "
+                       "Для обычной установки с флешки здесь ничего не нужно.",
+        "admin.netboot_title": "Сетевая загрузка (PXE / HTTP(S))",
+        "admin.enable": "Включить сетевую загрузку",
+        "admin.netboot_desc": "OpenNetworkBoot добавляет в меню OpenCore пункт NETB: загрузка "
+                              "по сети вместо флешки. Нужен сервер PXE (TFTP + DHCP) или HTTP(S) "
+                              "с образами и сетевой адаптер, видимый прошивке. Без сервера пункт "
+                              "не появится и на обычную установку не повлияет.",
+        "admin.protocol": "Что разрешить",
+        "admin.protocol_both": "PXE и HTTP(S)",
+        "admin.protocol_pxe": "Только PXE",
+        "admin.protocol_http": "Только HTTP(S)",
+        "admin.https_only": "Разрешать только HTTPS",
+        "admin.https_only_desc": "Запрещает незашифрованный http://. Нужен доверенный сертификат "
+                                 "сервера — его можно добавить ниже.",
+        "admin.ipv6": "Разрешить IPv6 вместе с IPv4",
+        "admin.uri": "Адрес образа (URI)",
+        "admin.uri_placeholder": "https://pxe.lan/images/recovery.dmg",
+        "admin.uri_desc": "Пусто — адрес придёт из DHCP (опции 66/67). Если указан .dmg, "
+                          "OpenNetworkBoot сам подтянет парный .chunklist и запустит macOS "
+                          "Recovery по сети.",
+        "admin.aux": "Дополнительные точки меню (aux)",
+        "admin.aux_desc": "Кекст добавит вспомогательные записи загрузки для каждого сетевого "
+                          "интерфейса.",
+        "admin.static_title": "Статический IPv4 (необязательно)",
+        "admin.static_desc": "По умолчанию адрес выдаёт DHCP — это надёжнее и не мешает "
+                             "установленной системе. Статический адрес нужен редко: значение "
+                             "записывается в NVRAM и остаётся там до перезаписи. MAC — без "
+                             "разделителей, например AABBCCDDEEFF.",
+        "admin.mac": "MAC-адрес",
+        "admin.ip": "IP-адрес",
+        "admin.mask": "Маска",
+        "admin.gateway": "Шлюз",
+        "admin.dns": "DNS (через пробел)",
+        "admin.cert_title": "Сертификат для HTTPS",
+        "admin.cert_desc": "PEM-файл сервера. Содержимое уходит в NVRAM записи OpenNetworkBoot: "
+                           "после первой загрузки сертификат остаётся там, и убрать его можно "
+                           "только опцией удаления.",
+        "admin.cert_pick": "Выбрать сертификат…",
+        "admin.cert_clear": "Убрать сертификат",
+        "admin.cert_none": "Сертификат не выбран",
+        "admin.cert_set": "Загружено сертификатов: {count} ({first}…)",
+        "admin.cert_filter": "Сертификаты (*.pem *.crt *.cer);;Все файлы (*)",
+        "admin.cert_bad": "В файле нет PEM-сертификата (нет строки BEGIN CERTIFICATE).",
+        "admin.cert_read_error": "Не удалось прочитать файл: {error}",
+        "admin.check": "Проверить параметры",
+        "admin.check_ok": "Параметры корректны: драйверы и аргументы попадут в следующую сборку.",
+        "admin.check_bad": "Нашлись ошибки — пока сборка не может использовать эти параметры:",
+        "admin.save_doc": "Сохранить инструкцию для сервера…",
+        "admin.save_doc_hint": "Текстовый файл: что положить на сервер, опции DHCP 66/67, "
+                               "TFTP и HTTP, чем проверить.",
+        "admin.doc_filter": "Текст (*.txt);;Все файлы (*)",
+        "admin.doc_saved": "Инструкция сохранена: {path}",
+        "admin.doc_error": "Не удалось сохранить файл: {error}",
+        "admin.summary_off": "Сетевая загрузка выключена: сборка не добавляет ни одного "
+                             "сетевого драйвера.",
+        "admin.summary_on": "Включено: {mode}. Драйверов в сборке: {drivers}. Параметры "
+                            "применятся к следующей сборке — и автоматической, и ручной.",
         "build.ku_unknown": "{name}: версию определить не удалось",
         "build.ku_failed": "Не удалось проверить обновления: {err}",
         "build.range": "Рекомендуем: {recommended}. Минимум — {lowest}, потолок по железу — {highest}.",
@@ -824,6 +884,8 @@ T = {
         "nav.validate": "Validation",
         "nav.analyze": "Analyze files",
         "nav.sources": "Sources",
+        "nav.admin": "For admins",
+        "nav.admin.sub": "Machine fleet and network boot",
         "nav.settings": "Settings",
         "nav.about": "About",
         "donate.nav": "Support",
@@ -1053,7 +1115,6 @@ T = {
         "themes.import_hint": "Third-party OpenCanopy theme: a folder with .icns files. It is copied into EFI/OC/Resources/Image.",
         "themes.hint": "Tick one or more themes: they are copied into the EFI, the first one becomes the default, the rest can be switched in the OpenCore picker.",
         "build.audio_dxe": "Boot menu sound (AudioDxe)",
-        "build.network_boot": "Network boot PXE/HTTP(S)",
         "build.thunderbolt": "Thunderbolt (AppleVTD)",
         "build.thunderbolt_desc": "Enables AppleVTD: VT-d must be on in the BIOS and the VT-d bypass in OpenCore must be off, otherwise macOS does not see devices on the Thunderbolt bus. Without SSDT-DTBT devices appear only after a cold boot, and sleep rarely coexists with Thunderbolt.",
         "build.wifi_mode": "Intel Wi-Fi",
@@ -1177,8 +1238,6 @@ T = {
         "build.sip_desc": "SIP (System Integrity Protection) is macOS integrity protection. Disabling allows modifying the system volume (needed for OCLP and some patches). Not recommended for daily use.",
         "build.gui_picker_desc": "OpenCanopy is OpenCore's graphical boot menu with icons instead of a text list. The driver is added automatically, and icons plus fonts (Resources) are downloaded from the official OcBinaryData repository — the OpenCore archive does not contain them. Handy for dual boot: you can see what you are starting.",
         "build.audio_dxe_desc": "AudioDxe is the HDA audio driver for UEFI: boot beep and error sound in the OpenCore menu. The AudioDxe.efi driver is added automatically, AudioSupport is enabled in UEFI/Audio, and the HDA controller address is taken from the hardware scan. On some boards audio in firmware does not work — a known driver limitation.",
-        "build.network_boot_desc": "OpenNetworkBoot adds network boot right in the OpenCore menu: PXE and HTTP(S) Boot. It installs OpenNetworkBoot.efi plus the whole network stack (IP, UDP, TCP, DNS, HTTP, TLS). Requires a network server (PXE/NAS) and a NIC visible to firmware; not needed for a normal USB install.",
-        "build.wifi_mode_desc": "Intel WiFi driver mode:\n• itlwm + HeliPort — stable internet, no native Wi-Fi menu-bar icon.\n• AirportItlwm — looks like native Apple Wi-Fi, but tied to a specific macOS version.",
         "build.dest_desc": "Choose where to save the built EFI folder, e.g. an empty folder on a USB stick or disk. Prefer an empty folder.",
         "build.note_online": "With internet, HackicLab will automatically download kexts and OpenCore for your hardware.",
         "build.macos": "Target macOS version",
@@ -1201,6 +1260,66 @@ T = {
         "build.kext_import_fail": "Kext was not imported: {msg}",
         "build.kext_import_hint": "NootRX is downloaded from chefkiss.dev/applehax/nootrx — "
                                   "once it is in Downloads the build picks it up automatically.",
+        "admin.title": "For admins",
+        "admin.subtitle": "Machine fleet, network and deployment",
+        "admin.intro": "For those installing macOS on many computers at once. These settings "
+                       "apply to every build, automatic and manual. A normal USB install "
+                       "needs nothing here.",
+        "admin.netboot_title": "Network boot (PXE / HTTP(S))",
+        "admin.enable": "Enable network boot",
+        "admin.netboot_desc": "OpenNetworkBoot adds a NETB entry to the OpenCore menu: boot "
+                              "from the network instead of a USB drive. It needs a PXE server "
+                              "(TFTP + DHCP) or an HTTP(S) server with images, plus a NIC "
+                              "visible to firmware. Without a server the entry never appears "
+                              "and normal installs are unaffected.",
+        "admin.protocol": "Allowed methods",
+        "admin.protocol_both": "PXE and HTTP(S)",
+        "admin.protocol_pxe": "PXE only",
+        "admin.protocol_http": "HTTP(S) only",
+        "admin.https_only": "Allow HTTPS only",
+        "admin.https_only_desc": "Blocks unencrypted http://. Requires a trusted server "
+                                 "certificate — add it below.",
+        "admin.ipv6": "Allow IPv6 along with IPv4",
+        "admin.uri": "Image address (URI)",
+        "admin.uri_placeholder": "https://pxe.lan/images/recovery.dmg",
+        "admin.uri_desc": "Empty — the address comes from DHCP options 66/67. If it points to "
+                          "a .dmg, OpenNetworkBoot fetches the matching .chunklist and starts "
+                          "macOS Recovery over the network.",
+        "admin.aux": "Auxiliary menu entries (aux)",
+        "admin.aux_desc": "The plugin adds auxiliary boot entries for every network interface.",
+        "admin.static_title": "Static IPv4 (optional)",
+        "admin.static_desc": "DHCP assigns the address by default — safer and harmless for the "
+                             "installed system. A static address is rarely needed: the value "
+                             "is written to NVRAM and stays until overwritten. Use the MAC "
+                             "without separators, e.g. AABBCCDDEEFF.",
+        "admin.mac": "MAC address",
+        "admin.ip": "IP address",
+        "admin.mask": "Netmask",
+        "admin.gateway": "Gateway",
+        "admin.dns": "DNS (space separated)",
+        "admin.cert_title": "Certificate for HTTPS",
+        "admin.cert_desc": "Server PEM file. Its contents go to the OpenNetworkBoot NVRAM "
+                           "record: after the first boot the certificate stays there and can "
+                           "only be removed with the delete option.",
+        "admin.cert_pick": "Choose certificate…",
+        "admin.cert_clear": "Remove certificate",
+        "admin.cert_none": "No certificate selected",
+        "admin.cert_set": "Certificates loaded: {count} ({first}…)",
+        "admin.cert_filter": "Certificates (*.pem *.crt *.cer);;All files (*)",
+        "admin.cert_bad": "The file has no PEM certificate (BEGIN CERTIFICATE is missing).",
+        "admin.cert_read_error": "Could not read the file: {error}",
+        "admin.check": "Check settings",
+        "admin.check_ok": "Settings are valid: drivers and arguments will go into the next build.",
+        "admin.check_bad": "Problems found — the build cannot use these settings yet:",
+        "admin.save_doc": "Save server instructions…",
+        "admin.save_doc_hint": "Text file: what to put on the server, DHCP options 66/67, "
+                               "TFTP and HTTP, and how to verify.",
+        "admin.doc_filter": "Text (*.txt);;All files (*)",
+        "admin.doc_saved": "Instructions saved: {path}",
+        "admin.doc_error": "Could not save the file: {error}",
+        "admin.summary_off": "Network boot is off: the build adds no network drivers at all.",
+        "admin.summary_on": "Enabled: {mode}. Drivers in the build: {drivers}. These settings "
+                            "apply to the next build, automatic or manual.",
         "build.ku_unknown": "{name}: version could not be determined",
         "build.ku_failed": "Update check failed: {err}",
         "build.range": "Recommended: {recommended}. Minimum — {lowest}, hardware ceiling — {highest}.",

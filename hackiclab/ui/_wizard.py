@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 
 from ..builder import BuildOptions, BuildPlan
 from ..i18n import tr
-from ._common import _efi_root_for, _h2, _muted, _val
+from ._common import _efi_root_for, _h2, _muted, _val, netboot_options
 from ._workers import BuildWorker, ScanWorker, UsbListWorker
 from .apple_progress import AppleProgressBar
 from .hwview import hardware_rows
@@ -44,7 +44,6 @@ class WizardMixin:
                 "usb_toolbox": True, "dual_boot": "", "disable_dgpu": False,
                 "usb_mode": "auto", "usb_ports": None,
                 "gui_picker": False,
-                "network_boot": False,
                 "thunderbolt": False,
                 "share_log": False, "smbios_model": "",
 
@@ -363,8 +362,7 @@ class WizardMixin:
         gui_note.setWordWrap(True)
         lay.addWidget(gui_note)
 
-        for key, state_key in (("build.network_boot", "network_boot"),
-                               ("build.thunderbolt", "thunderbolt")):
+        for key, state_key in (("build.thunderbolt", "thunderbolt"),):
             chk = QCheckBox(tr.t(key))
             chk.toggled.connect(
                 lambda on, k=state_key: self._wiz_state().__setitem__(k, bool(on)))
@@ -778,7 +776,7 @@ class WizardMixin:
             disable_dgpu=bool(state.get("disable_dgpu")),
             dual_boot=str(state.get("dual_boot") or ""),
             gui_picker=bool(state.get("gui_picker")),
-            network_boot=bool(state.get("network_boot")),
+            netboot=netboot_options(),
             thunderbolt=bool(state.get("thunderbolt")),
             smbios_model=str(state.get("smbios_model") or ""),
         )

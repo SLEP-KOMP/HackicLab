@@ -28,7 +28,7 @@ from .. import uistate
 from ..builder import BuildOptions, BuildPlan
 from ..i18n import tr
 from ..knowledge import manual_hw
-from ._common import _efi_root_for, _h2, _muted, _val
+from ._common import _efi_root_for, _h2, _muted, _val, netboot_options
 from ._workers import BuildWorker, KextUpdateWorker
 from .apple_progress import AppleProgressBar
 from .theme_cards import ThemeCards
@@ -74,11 +74,6 @@ class BuildPageMixin:
         opts.addWidget(theme_hint)
         self.build_themes = ThemeCards(page)
         opts.addWidget(self.build_themes)
-        opts.addSpacing(8)
-        self.opt_netboot = QCheckBox(tr.t("build.network_boot"))
-        net_desc = _muted(page, tr.t("build.network_boot_desc")); net_desc.setWordWrap(True)
-        opts.addWidget(self.opt_netboot)
-        opts.addWidget(net_desc)
         opts.addSpacing(8)
 
         # macOS version selection
@@ -411,7 +406,7 @@ class BuildPageMixin:
             menu_font=(self.build_themes.menu_font()
                        if hasattr(self, "build_themes") else ""),
             gui_picker=self.opt_gui.isChecked(),
-            network_boot=self.opt_netboot.isChecked(),
+            netboot=netboot_options(),
             thunderbolt=self.manual_tb.isChecked(),
             wifi_kext_mode=self._wifi_kext_mode(profile),
             target_macos=self.macos_combo.currentData() or "",

@@ -99,11 +99,12 @@ class CoreMixin:
         self.page_usb = self._build_usb()
         self.page_sources = self._build_sources()
         self.page_donate = self._build_donate()
+        self.page_admin = self._build_admin()
         self.page_settings = self._build_settings()
         self.page_about = self._build_about()
         for page in (self.page_auto, self.page_build,
                      self.page_validate, self.page_ports, self.page_usb, self.page_sources,
-                     self.page_donate, self.page_settings, self.page_about):
+                     self.page_donate, self.page_admin, self.page_settings, self.page_about):
             page.setObjectName("pageRoot")
             self.stack.addWidget(self._scroll_page(page))
         self._go_page(0)

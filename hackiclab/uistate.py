@@ -27,6 +27,19 @@ DEFAULTS: dict[str, Any] = {
     "usb_recovery": True,
     "usb_map": True,
     "build_boot_args": "",
+    # Сетевая загрузка (вкладка «Админ»): параметры для OpenNetworkBoot.
+    "netboot_enabled": False,
+    "netboot_protocol": "both",
+    "netboot_https_only": False,
+    "netboot_ipv6": True,
+    "netboot_uri": "",
+    "netboot_mac": "",
+    "netboot_ip": "",
+    "netboot_mask": "255.255.255.0",
+    "netboot_gateway": "",
+    "netboot_dns": "",
+    "netboot_cert": "",
+    "netboot_aux": False,
     "ui_schema": 2,
 }
 
