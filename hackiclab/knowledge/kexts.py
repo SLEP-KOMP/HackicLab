@@ -74,7 +74,12 @@ _reg({
 
     "IntelMausiEthernet": KextEntry("IntelMausiEthernet", "acidanthera/IntelMausi", "IntelMausi-", "Intel I219/I218/I217", bundle_name="IntelMausi"),
     "AppleIGC": KextEntry("AppleIGC", "SongXiaoXi/AppleIGC", "AppleIGC", "Intel I225-V / I226-V 2.5GbE"),
-    "AppleIntelE1000e": KextEntry("AppleIntelE1000e", "chris1111/AppleIntelE1000e", "AppleIntelE1000e-", "Intel 82578/82577/82574/82567"),
+    # Сборок в релизах нет (только исходники), а сам кекст заканчивается на
+    # Big Sur: в каталоге он остаётся справочно, но в EFI его взять неоткуда.
+    "AppleIntelE1000e": KextEntry("AppleIntelE1000e", "chris1111/AppleIntelE1000e",
+                                  "AppleIntelE1000e",
+                                  "Intel 82578/82577/82574/82567 (исходники; до Big Sur)",
+                                  os_max="big sur"),
     "AppleIntelI210Ethernet": KextEntry(
         "AppleIntelI210Ethernet", "dortania/OpenCore-Legacy-Patcher",
         "AppleIntelI210-", "Intel I211/I210 (легаси, до Monterey)",
@@ -132,9 +137,12 @@ _reg({
     "BrcmPatchRAM3": KextEntry("BrcmPatchRAM3", "acidanthera/BrcmPatchRAM", "BrcmPatchRAM-", "Broadcom BT (12+)", internal=True),
     "BrcmFirmwareData": KextEntry("BrcmFirmwareData", "acidanthera/BrcmPatchRAM", "BrcmPatchRAM-", "Broadcom BT firmware", internal=True),
 
+    # Проект переехал на git.chefkiss.dev, в GitHub-релизах файлов больше нет:
+    # сборка скачать его не может и честно сообщает об этом в журнале.
     "NootRX": KextEntry("NootRX", "ChefKissInc/NootRX", "NootRX-",
                         "RX 6600–6950 (Navi 2x) вместо WhateverGreen; "
-                        "вместе с WhateverGreen не ставится"),
+                        "вместе с WhateverGreen не ставится. Скачивается вручную "
+                        "с chefkiss.dev — в GitHub-релизах файлов нет"),
     "NootedRed": KextEntry(
         "NootedRed", "ChefKissInc/NootedRed", "NootedRed",
         "AMD APU iGPU (Raven/Vega на Ryzen) — вместо WhateverGreen", os_min="big sur"),

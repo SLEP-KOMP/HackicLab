@@ -19,6 +19,33 @@ from .fetcher import GitHubFetcher, download_bytes
 
 _VERSIONED_BUNDLE = re.compile(r"^(?P<base>.+?)-\d+(?:\.\d+)*$")
 
+#: Ассеты, которые нельзя класть в EFI: отладка, символы, образы установщиков.
+_UNSTABLE_MARKERS = ("debug", "dsym", "research", "symbols", ".dmg", ".pkg")
+
+
+def _version_key(name: str) -> tuple:
+    """Ключ сортировки по числам в имени: 0.8.10 новее 0.8.9, 356 новее 354."""
+    numbers = tuple(int(part) for part in re.findall(r"\d+", name))
+    # При равных числах порядок стабилен и не зависит от регистра и «v» в имени.
+    return numbers, name.lower()
+
+
+def pick_release_asset(names) -> str:
+    """Стабильная сборка из списка ассетов релиза.
+
+    DEBUG/dSYM/RESEARCH и образы (.dmg/.pkg) отбрасываются: раньше «самый
+    длинный файл» оказывался dSYM-архивом YogaSMC или research-сборкой
+    NootedRed, и кекст в EFI не попадал. Если стабильных нет — берётся
+    лучший из того, что есть.
+    """
+    if not names:
+        return ""
+    stable = [n for n in names
+              if not any(marker in n.lower() for marker in _UNSTABLE_MARKERS)]
+    pool = stable or list(names)
+    release = [n for n in pool if "release" in n.lower()]
+    return max(release or pool, key=_version_key)
+
 
 def canonical_kext_name(name: str) -> str:
     """Имя бандла без версии: ``AppleIGB-5.11.8.kext`` → ``AppleIGB.kext``.
@@ -132,14 +159,9 @@ class Downloader:
                 else:
                     self._log(f"{entry.name}: сборки под {target_macos} нет — беру общую")
             if names:
-                # предпочитаем RELEASE (не DEBUG), затем самую свежую сборку
-                rel = [n for n in names if "release" in n.lower()]
-                pool = rel or names
-                if variant:
-                    pool.sort()
-                    return pool[-1]
-                pool.sort(key=len, reverse=True)
-                return pool[0]
+                picked = pick_release_asset(names)
+                if picked:
+                    return picked
         # 2) стандартные формы имён acidanthera/большинства kext
         for cand in (f"{entry.asset_pattern.strip('-')}-{tag}-RELEASE.zip",
                      f"{entry.asset_pattern}{tag}-RELEASE.zip",
@@ -172,7 +194,10 @@ class Downloader:
         pat = re.compile(r'/releases/download/[^"/\s>]+/([^"<>&\s]+)')
         names = {m.group(1) for m in pat.finditer(html)}
         if pattern:
-            names = {n for n in names if pattern in n}
+            # Регистр не важен: у ATH9KFixup ассет называется 1.2.6.RELEASE.zip,
+            # и шаблон «release» раньше не совпадал — кекст молча пропускался.
+            low = pattern.lower()
+            names = {n for n in names if low in n.lower()}
         return sorted(names)
 
     def download_kext(self, entry: KextEntry, dest_dir: Path,
@@ -191,7 +216,8 @@ class Downloader:
             # Если тег резолвится в страницу /releases (нереведённый проект),
             # пропускаем с предупреждением — не блокируем сборку.
             if not tag or tag.lower() == "releases":
-                self._log(f"{entry.name}: тег релиза не определён (пропуск)")
+                self._log(f"{entry.name}: в github.com/{entry.repo} нет релиза "
+                          f"с файлами — кекст нужно положить в EFI вручную")
                 return None
             base = f"https://github.com/{entry.repo}/releases/download/{tag}/"
             asset_name = self.kext_release_file(entry, tag, target_macos=target_macos)
