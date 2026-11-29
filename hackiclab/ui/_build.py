@@ -82,11 +82,6 @@ class BuildPageMixin:
         opts.addWidget(net_desc)
         opts.addSpacing(8)
         # Thunderbolt: включаем AppleVTD, иначе устройства на шине не видны
-        self.opt_tb = QCheckBox(tr.t("build.thunderbolt"))
-        tb_desc = _muted(page, tr.t("build.thunderbolt_desc")); tb_desc.setWordWrap(True)
-        opts.addWidget(self.opt_tb)
-        opts.addWidget(tb_desc)
-        opts.addSpacing(8)
         # Thunderbolt: одна галочка + модель найденного контроллера рядом.
         tb_row = QHBoxLayout()
         self.opt_tb = QCheckBox(tr.t("build.thunderbolt"))

@@ -128,5 +128,31 @@ class PortsStorageUiTests(unittest.TestCase):
             window.deleteLater()
 
 
+class BuildControlsUniqueTests(unittest.TestCase):
+    """Один контрол — одна галочка: дубли в форме недопустимы."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from PySide6.QtWidgets import QApplication
+        except Exception as exc:  # pragma: no cover
+            raise unittest.SkipTest(f"PySide6 недоступен: {exc}") from None
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_no_duplicate_checkbox_labels(self):
+        from PySide6.QtWidgets import QCheckBox
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            labels = [cb.text() for cb in window._build_page.findChildren(QCheckBox)]
+            duplicates = {text for text in labels if labels.count(text) > 1}
+            self.assertEqual(set(), duplicates)
+            self.assertEqual(1, labels.count(window.opt_tb.text()))
+        finally:
+            window.close()
+            window.deleteLater()
+
+
 if __name__ == "__main__":
     unittest.main()
