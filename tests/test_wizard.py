@@ -169,20 +169,19 @@ class OptionsStepTests(unittest.TestCase):
         self.assertEqual(len(self.win.wiz_chips), 7)
 
     def test_options_step_collects_choices(self):
-        from PySide6.QtWidgets import QPushButton
+        from hackiclab import uistate
 
         profile = desktop_profile()
         self.win._wiz_state().update({"profile": profile, "macos": "macOS Sonoma",
                                       "folder": "C:/EFI", "kind": "folder"})
         self.win._wiz_show(5)
-        item = self.win.wiz_dual_box.itemAt(3)
-        button = item.widget() if item is not None else None
-        if isinstance(button, QPushButton):
-            button.click()
+        # мультизагрузка — радиокнопки общего блока опций
+        self.win.wiz_options._dual_buttons["both"].setChecked(True)
         self.win.wiz_share_chk.setChecked(True)
         state = self.win._wiz_state()
         self.assertEqual(state["dual_boot"], "both")
-        self.assertTrue(state["share_log"])
+        self.assertTrue(uistate.get("share_reports"))
+        self.win.wiz_share_chk.setChecked(False)
 
     def test_options_step_suggests_dgpu_disable_for_nvidia(self):
         profile = desktop_profile()

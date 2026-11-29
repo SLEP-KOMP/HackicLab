@@ -10,7 +10,6 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QComboBox,
     QFileDialog,
     QGroupBox,
@@ -19,19 +18,16 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
-    QRadioButton,
     QVBoxLayout,
     QWidget,
 )
 
-from .. import uistate
 from ..builder import BuildOptions, BuildPlan
 from ..i18n import tr
 from ..knowledge import manual_hw
 from ._common import _efi_root_for, _h2, _muted, _val, netboot_options
 from ._workers import BuildWorker, KextUpdateWorker
 from .apple_progress import AppleProgressBar
-from .theme_cards import ThemeCards
 
 
 class BuildPageMixin:
@@ -55,26 +51,6 @@ class BuildPageMixin:
 
         main = QVBoxLayout(); main.setSpacing(12)
         v.addLayout(main, 1)
-
-        # options with description cards
-        gb = QGroupBox(tr.t("build.options"))
-        opts = QVBoxLayout(gb)
-        # Карта USB-портов: как в мастере — по умолчанию автоматически,
-        # продвинутый пользователь отмечает порты сам.
-        from .usb_picker import UsbMapPanel
-        self.build_usb_map = UsbMapPanel(gb)
-        self.opt_usb = self.build_usb_map.enable_chk  # совместимость с тестами
-        opts.addWidget(self.build_usb_map)
-        opts.addSpacing(8)
-        self.opt_gui = QCheckBox(tr.t("build.gui_picker"))
-        gui_desc = _muted(page, tr.t("build.gui_picker_desc")); gui_desc.setWordWrap(True)
-        opts.addWidget(self.opt_gui)
-        opts.addWidget(gui_desc)
-        theme_hint = _muted(page, tr.t("themes.hint")); theme_hint.setWordWrap(True)
-        opts.addWidget(theme_hint)
-        self.build_themes = ThemeCards(page)
-        opts.addWidget(self.build_themes)
-        opts.addSpacing(8)
 
         # macOS version selection
         mb = QGroupBox(tr.t("build.macos"))
@@ -108,39 +84,33 @@ class BuildPageMixin:
         # macOS — до опций: от версии зависят SMBIOS, патчи и кексты,
         # поэтому её логично выбрать первой.
         main.addWidget(mb)
-        main.addWidget(gb)
 
-        # Патчи: что применить к EFI и что — уже на macOS (root-патчи)
-        pb = QGroupBox(tr.t("patches.title"))
-        pv = QVBoxLayout(pb)
-        phint = _muted(page, tr.t("patches.hint")); phint.setWordWrap(True)
-        pv.addWidget(phint)
-        prow = QHBoxLayout()
-        self.patch_auto = QRadioButton(tr.t("patches.auto"))
-        self.patch_auto.setChecked(True)
-        self.patch_manual = QRadioButton(tr.t("patches.manual"))
-        prow.addWidget(self.patch_auto)
-        prow.addWidget(self.patch_manual)
-        prow.addStretch()
-        self.patch_refresh_btn = QPushButton(tr.t("patches.refresh"))
-        self.patch_refresh_btn.setObjectName("ghost")
-        self.patch_refresh_btn.clicked.connect(self._refresh_patches)
-        prow.addWidget(self.patch_refresh_btn)
-        pv.addLayout(prow)
-        self.patch_list = QVBoxLayout()
-        pv.addLayout(self.patch_list)
-        pv.addWidget(_h2(page, tr.t("patches.report")))
-        self.patch_report = QPlainTextEdit()
-        self.patch_report.setReadOnly(True)
-        self.patch_report.setMinimumHeight(150)
-        pv.addWidget(self.patch_report)
-        self.patch_copy_btn = QPushButton(tr.t("patches.copy"))
-        self.patch_copy_btn.setObjectName("ghost")
-        self.patch_copy_btn.clicked.connect(self._copy_patch_report)
-        pv.addWidget(self.patch_copy_btn, alignment=Qt.AlignmentFlag.AlignLeft)
-        self.patch_auto.toggled.connect(lambda _on: self._refresh_patches())
-        main.addWidget(pb)
-        self._refresh_patches()
+        # Общие опции: тот же блок, что и в мастере. В ручной сборке SMBIOS
+        # и Thunderbolt живут в форме железа, поэтому панель их только читает.
+        from .options_panel import OptionsPanel
+        self.options_panel = OptionsPanel(page, smbios=False, thunderbolt=False)
+        self.options_panel.set_context(
+            self._resolved_profile,
+            lambda: self.macos_combo.currentData() or "",
+            smbios_fn=lambda: str(getattr(getattr(self, "manual_smbios", None),
+                                          "currentData", lambda: "")() or ""),
+            thunderbolt_fn=lambda: bool(
+                getattr(getattr(self, "manual_tb", None), "isChecked", lambda: False)()),
+        )
+        # прежние имена остаются: на них завязаны сборка и тесты
+        self.build_usb_map = self.options_panel.usb_map
+        self.opt_usb = self.build_usb_map.enable_chk
+        self.opt_gui = self.options_panel.gui_chk
+        self.build_themes = self.options_panel.themes
+        self.patch_auto = self.options_panel.patch_auto
+        self.patch_manual = self.options_panel.patch_manual
+        self.patch_list = self.options_panel.patch_list
+        self.patch_report = self.options_panel.patch_report
+        self.patch_copy_btn = self.options_panel.patch_copy_btn
+        self.patch_refresh_btn = self.options_panel.patch_refresh_btn
+        self._patch_checks = self.options_panel._patch_checks
+        self.options_panel.changed.connect(self._on_options_changed)
+        main.addWidget(self.options_panel)
 
         # destination with explicit button
         dest_card = self._card(page)
@@ -175,11 +145,7 @@ class BuildPageMixin:
         self.kext_upd_btn.setToolTip(tr.t("build.kext_updates_desc"))
         self.kext_upd_btn.clicked.connect(self._check_kext_updates)
         build_row.addWidget(self.kext_upd_btn)
-        self.kext_import_btn = QPushButton(tr.t("build.kext_import"))
-        self.kext_import_btn.setObjectName("ghost")
-        self.kext_import_btn.setToolTip(tr.t("build.kext_import_desc"))
-        self.kext_import_btn.clicked.connect(self._import_kext)
-        build_row.addWidget(self.kext_import_btn)
+        self.kext_import_btn = self.options_panel.kext_import_btn
         build_row.addStretch()
         main.addLayout(build_row)
 
@@ -217,14 +183,11 @@ class BuildPageMixin:
         sv = QVBoxLayout(share)
         sv.setContentsMargins(16, 12, 16, 12)
         sv.addWidget(_h2(page, tr.t("community.title")))
-        share_hint = _muted(page, tr.t("community.manual_hint"))
+        share_hint = _muted(page, tr.t("community.share_hint"))
         share_hint.setWordWrap(True)
         sv.addWidget(share_hint)
-        self.manual_share_chk = QCheckBox(tr.t("community.manual_auto"))
-        self.manual_share_chk.setChecked(bool(uistate.get("share_reports", False)))
-        self.manual_share_chk.toggled.connect(
-            lambda on: uistate.save(share_reports=bool(on)))
-        sv.addWidget(self.manual_share_chk)
+        # галочка «предлагать отчёт» теперь одна — в общем блоке опций
+        self.manual_share_chk = self.options_panel.share_chk
         self.manual_share_btn = QPushButton(tr.t("community.share"))
         self.manual_share_btn.setObjectName("ghost")
         self.manual_share_btn.setToolTip(tr.t("community.share_hint"))
@@ -315,9 +278,10 @@ class BuildPageMixin:
 
     def _patch_ids(self):
         """None — «Авто» (всё нужное), иначе набор отмеченных id."""
-        if getattr(self, "patch_auto", None) is not None and self.patch_auto.isChecked():
+        panel = getattr(self, "options_panel", None)
+        if panel is None:
             return None
-        return {i for i, cb in getattr(self, "_patch_checks", {}).items() if cb.isChecked()}
+        return panel.patch_ids()
 
     def _refresh_mac_range(self):
         """Подпись с диапазоном macOS под железо; причины — в подсказке."""
@@ -341,30 +305,10 @@ class BuildPageMixin:
         self.macos_range.setToolTip("\n".join(r[pick] for r in rng.reasons))
 
     def _refresh_patches(self):
-        """Пересобирает список патчей и отчёт под железо/язык/режим."""
-        # Сборка страницы идёт по шагам: ручная форма обновляется раньше, чем
-        # появляются список macOS и сами виджеты патчей. Без этой проверки
-        # первый вызов падал и список оставался пустым до «Обновить список».
-        if not hasattr(self, "patch_list") or not hasattr(self, "macos_combo"):
-            return
-        _, items, _, _ = self._patch_items()
-        while self.patch_list.count():
-            w = self.patch_list.takeAt(0).widget()
-            if w is not None:
-                w.deleteLater()
-        self._patch_checks = {}
-        manual = not self.patch_auto.isChecked()
-        if not items:
-            self.patch_list.addWidget(_muted(self._build_page, tr.t("patches.empty")))
-        for p in items:
-            cb = QCheckBox(p.title(tr.current))
-            cb.setToolTip(p.detail(tr.current))
-            cb.setChecked(p.auto)
-            cb.setEnabled(manual)
-            cb.toggled.connect(lambda _on: self._render_patch_report())
-            self.patch_list.addWidget(cb)
-            self._patch_checks[p.id] = cb
-        self._render_patch_report()
+        """Пересобирает список патчей и отчёт: этим занимается общая панель."""
+        panel = getattr(self, "options_panel", None)
+        if panel is not None:
+            panel.refresh_patches()
         self._refresh_mac_range()
 
     def page_build_owner(self):
@@ -372,16 +316,19 @@ class BuildPageMixin:
         return self.build_log if hasattr(self, "build_log") else self
 
     def _render_patch_report(self):
-        kb, _items, profile, target = self._patch_items()
-        if profile is None:
-            self.patch_report.setPlainText("")
-            return
-        self.patch_report.setPlainText(
-            kb.report(profile, target, self._patch_ids(), tr.current))
+        panel = getattr(self, "options_panel", None)
+        if panel is not None:
+            panel._render_report()
 
     def _copy_patch_report(self):
-        QApplication.clipboard().setText(self.patch_report.toPlainText())
+        panel = getattr(self, "options_panel", None)
+        if panel is not None:
+            QApplication.clipboard().setText(panel.patch_report.toPlainText())
         self.manual_result.setText(tr.t("patches.copied"))
+
+    def _on_options_changed(self):
+        """Опции поменялись: обновляем подписи, зависящие от них."""
+        self._refresh_mac_range()
 
     def _do_build(self):
         if getattr(self, "_worker_build", None) and self._worker_build.isRunning():
@@ -394,25 +341,11 @@ class BuildPageMixin:
                 QMessageBox.warning(self, "HackicLab", tr.t("build.pick"))
                 return
         profile = self._resolved_profile()
-        theme_sel = sorted(self.build_themes.selection()) if hasattr(
-            self, "build_themes") else []
         opts = BuildOptions(
-            usb_toolbox=self.opt_usb.isChecked(),
-            usb_ports=(getattr(self, "build_usb_map", None)
-            and self.build_usb_map.ports()) or None,
-            themes=set(theme_sel) or None,
-            picker_variant=theme_sel[0] if theme_sel else "",
-            custom_themes=dict(getattr(self.build_themes, "custom_dirs", {}) or {}),
-            menu_font=(self.build_themes.menu_font()
-                       if hasattr(self, "build_themes") else ""),
-            gui_picker=self.opt_gui.isChecked(),
+            **self.options_panel.build_kwargs(),
             netboot=netboot_options(),
-            thunderbolt=self.manual_tb.isChecked(),
             wifi_kext_mode=self._wifi_kext_mode(profile),
             target_macos=self.macos_combo.currentData() or "",
-            smbios_model=getattr(getattr(self, "manual_smbios", None),
-                                 "currentData", lambda: "")() or "",
-            patches=self._patch_ids(),
         )
         plan = BuildPlan(profile=profile, options=opts)
         target = _efi_root_for(dest)

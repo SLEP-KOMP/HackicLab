@@ -26,6 +26,7 @@ DEFAULTS: dict[str, Any] = {
     "usb_mode": "full",
     "usb_recovery": True,
     "usb_map": True,
+    "share_reports": False,
     "build_boot_args": "",
     # Сетевая загрузка (вкладка «Админ»): параметры для OpenNetworkBoot.
     "netboot_enabled": False,

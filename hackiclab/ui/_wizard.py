@@ -26,12 +26,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import uistate
 from ..builder import BuildOptions, BuildPlan
 from ..i18n import tr
-from ._common import _efi_root_for, _h2, _muted, _val, netboot_options
+from ._common import _efi_root_for, _muted, _val, netboot_options
 from ._workers import BuildWorker, ScanWorker, UsbListWorker
 from .apple_progress import AppleProgressBar
 from .hwview import hardware_rows
+from .options_panel import OptionsPanel
 
 
 class WizardMixin:
@@ -45,7 +47,7 @@ class WizardMixin:
                 "usb_mode": "auto", "usb_ports": None,
                 "gui_picker": False,
                 "thunderbolt": False,
-                "share_log": False, "smbios_model": "",
+                "smbios_model": "",
 
             }
             self._wiz = state
@@ -121,6 +123,11 @@ class WizardMixin:
     def _wiz_select(self, key: str, value: str, layout):
         state = self._wiz_state()
         state[key] = value
+        if key == "macos":
+            panel = getattr(self, "wiz_options", None)
+            if panel is not None:
+                # патчи и SMBIOS зависят от версии macOS
+                panel.refresh_patches()
         for i in range(layout.count()):
             widget = layout.itemAt(i).widget()
             if isinstance(widget, QPushButton) and widget.property("value") is not None:
@@ -300,127 +307,90 @@ class WizardMixin:
         lay = QVBoxLayout(widget)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
-        lay.addWidget(_h2(page, tr.t("wizard.options.dual")))
-        self.wiz_dual_box = QVBoxLayout()
-        self.wiz_dual_box.setSpacing(6)
-        for value, key in (
-            ("", "wizard.options.dual.none"),
-            ("windows", "wizard.options.dual.windows"),
-            ("linux", "wizard.options.dual.linux"),
-            ("both", "wizard.options.dual.both"),
-        ):
-            btn = self._wiz_option(page, self.wiz_dual_box, "dual_boot", value, tr.t(key))
-            btn.setChecked(value == "")
-        lay.addLayout(self.wiz_dual_box)
-
-        # Карта USB-портов: по умолчанию автоматически (обычный пользователь
-        # ничего не трогает), продвинутый сам отмечает порты в том же пикере,
-        # что и на вкладке для своих EFI.
-        from .usb_picker import UsbMapPanel
-        self.wiz_usb_map = UsbMapPanel(widget)
-        self.wiz_usb_map.changed.connect(self._wiz_usb_changed)
-        self.wiz_usb_chk = self.wiz_usb_map.enable_chk  # совместимость с тестами
-        lay.addWidget(self.wiz_usb_map)
-
-        # Тема графического меню: те же карточки, что в ручной сборке.
-        from .theme_cards import ThemeCards
-        thint = _muted(page, tr.t("themes.hint")); thint.setWordWrap(True)
-        lay.addWidget(thint)
-        self.wiz_themes = ThemeCards(widget)
-        self.wiz_themes.changed.connect(self._wiz_themes_changed)
-        lay.addWidget(self.wiz_themes)
-
-        self.wiz_dgpu_chk = QCheckBox(tr.t("wizard.options.dgpu"))
-        self.wiz_dgpu_chk.toggled.connect(
-            lambda on: self._wiz_state().__setitem__("disable_dgpu", bool(on)))
-        lay.addWidget(self.wiz_dgpu_chk)
-        dgpu_note = _muted(page, tr.t("wizard.options.dgpu_desc"))
-        dgpu_note.setWordWrap(True)
-        lay.addWidget(dgpu_note)
-
-        srow = QHBoxLayout()
-        self.wiz_smbios = QComboBox()
-        self.wiz_smbios.currentIndexChanged.connect(
-            lambda _i: self._wiz_state().__setitem__(
-                "smbios_model", str(self.wiz_smbios.currentData() or "")))
-        self._wiz_fill_smbios()
-        smb_label = QLabel(tr.t("manual.smbios"), page)
-        smb_label.setObjectName("kv")
-        smb_label.setMinimumWidth(150)
-        srow.addWidget(smb_label)
-        srow.addWidget(self.wiz_smbios, 1)
-        lay.addLayout(srow)
-        smb_note = _muted(page, tr.t("manual.smbios_desc"))
-        smb_note.setWordWrap(True)
-        lay.addWidget(smb_note)
-
-        self.wiz_gui_chk = QCheckBox(tr.t("build.gui_picker"))
-        self.wiz_gui_chk.toggled.connect(
-            lambda on: self._wiz_state().__setitem__("gui_picker", bool(on)))
-        lay.addWidget(self.wiz_gui_chk)
-        gui_note = _muted(page, tr.t("build.gui_picker_desc"))
-        gui_note.setWordWrap(True)
-        lay.addWidget(gui_note)
-
-        for key, state_key in (("build.thunderbolt", "thunderbolt"),):
-            chk = QCheckBox(tr.t(key))
-            chk.toggled.connect(
-                lambda on, k=state_key: self._wiz_state().__setitem__(k, bool(on)))
-            lay.addWidget(chk)
-            note = _muted(page, tr.t(f"{key}_desc"))
-            note.setWordWrap(True)
-            lay.addWidget(note)
-
-        self.wiz_share_chk = QCheckBox(tr.t("wizard.options.share"))
-        self.wiz_share_chk.toggled.connect(
-            lambda on: self._wiz_state().__setitem__("share_log", bool(on)))
-        lay.addWidget(self.wiz_share_chk)
-        share_note = _muted(page, tr.t("wizard.options.share_desc"))
-        share_note.setWordWrap(True)
-        lay.addWidget(share_note)
+        # Тот же блок опций, что и в ручной сборке. В мастере он же отвечает
+        # за SMBIOS и Thunderbolt: формы железа здесь нет, есть сканирование.
+        self.wiz_options = OptionsPanel(widget)
+        self.wiz_options.set_context(
+            lambda: self._wiz_state().get("profile"),
+            lambda: str(self._wiz_state().get("macos") or ""))
+        # прежние имена остаются: на них завязаны навигация, тесты и сборка
+        self.wiz_dual_box = self.wiz_options.dual_box
+        self.wiz_usb_map = self.wiz_options.usb_map
+        self.wiz_usb_chk = self.wiz_usb_map.enable_chk
+        self.wiz_themes = self.wiz_options.themes
+        self.wiz_gui_chk = self.wiz_options.gui_chk
+        self.wiz_dgpu_chk = self.wiz_options.dgpu_chk
+        self.wiz_smbios = self.wiz_options.smbios
+        self.wiz_share_chk = self.wiz_options.share_chk
+        self.wiz_options.changed.connect(self._wiz_options_changed)
+        lay.addWidget(self.wiz_options)
         lay.addStretch()
         return widget
-    def _wiz_themes_changed(self):
-        """Выбранные темы меню → состояние мастера (первая — по умолчанию)."""
-        state = self._wiz_state()
-        cards = getattr(self, "wiz_themes", None)
-        chosen = sorted(cards.selection()) if cards is not None else []
-        state["themes"] = set(chosen) or None
-        state["picker_variant"] = chosen[0] if chosen else ""
-
-    def _wiz_fill_options(self):
-        state = self._wiz_state()
-        profile = state.get("profile")
-        dgpu = getattr(profile, "dgpu", None) if profile is not None else None
-        has_dgpu = bool(dgpu)
-        self.wiz_dgpu_chk.setVisible(has_dgpu)
-        if not has_dgpu:
-            state["disable_dgpu"] = False
-            self.wiz_dgpu_chk.setChecked(False)
-        elif dgpu is not None and dgpu.vendor == "nvidia":
-            # Nvidia в macOS не работает: предлагаем отключить сразу
-            self.wiz_dgpu_chk.setChecked(True)
-            state["disable_dgpu"] = True
-        self.wiz_share_chk.setChecked(bool(state.get("share_log", False)))
-        self.wiz_usb_map.set_state(bool(state.get("usb_toolbox", True)),
-                                   str(state.get("usb_mode") or "auto"),
-                                   state.get("usb_ports"))
-        for index in range(self.wiz_dual_box.count()):
-            item = self.wiz_dual_box.itemAt(index)
-            widget = item.widget() if item is not None else None
-            if isinstance(widget, QPushButton):
-                widget.setChecked(str(widget.property("value") or "") ==
-                                  str(state.get("dual_boot") or ""))
-
-    def _wiz_usb_changed(self):
-        """Панель карты портов: запоминаем режим и выбранные порты."""
-        panel = getattr(self, "wiz_usb_map", None)
-        if panel is None:
+    def _wiz_options_changed(self):
+        """Любая правка общего блока сразу попадает в состояние мастера."""
+        panel = getattr(self, "wiz_options", None)
+        if panel is None or getattr(self, "_wiz_filling", False):
             return
         state = self._wiz_state()
-        state["usb_toolbox"] = panel.enabled()
-        state["usb_mode"] = panel.mode()
-        state["usb_ports"] = panel.ports()
+        state["dual_boot"] = panel.dual_boot()
+        state["disable_dgpu"] = panel.disable_dgpu()
+        state["thunderbolt"] = panel.thunderbolt()
+        state["smbios_model"] = panel.smbios_model()
+        state["gui_picker"] = panel.gui_picker()
+        chosen = panel.themes_selection()
+        state["themes"] = set(chosen) or None
+        state["picker_variant"] = chosen[0] if chosen else ""
+        state["usb_toolbox"] = panel.usb_enabled()
+        state["usb_mode"] = self.wiz_usb_map.mode()
+        state["usb_ports"] = panel.usb_ports()
+
+    def _wiz_themes_changed(self):
+        """Совместимость: темы теперь живут в общем блоке опций."""
+        self._wiz_options_changed()
+
+    def _wiz_fill_options(self):
+        """Переносит состояние мастера в общий блок опций."""
+        panel = getattr(self, "wiz_options", None)
+        if panel is None:
+            return
+        self._wiz_filling = True
+        try:
+            state = self._wiz_state()
+            profile = state.get("profile")
+            dgpu = getattr(profile, "dgpu", None) if profile is not None else None
+            has_dgpu = bool(dgpu)
+            panel.dgpu_chk.setVisible(has_dgpu)
+            if not has_dgpu:
+                state["disable_dgpu"] = False
+                panel.dgpu_chk.setChecked(False)
+            elif getattr(dgpu, "vendor", "") == "nvidia":
+                # Nvidia в macOS не работает: предлагаем отключить сразу
+                panel.dgpu_chk.setChecked(True)
+                state["disable_dgpu"] = True
+            panel.tb_chk.setChecked(bool(state.get("thunderbolt", False)))
+            panel.share_chk.setChecked(bool(uistate.get("share_reports", False)))
+            panel.usb_map.set_state(bool(state.get("usb_toolbox", True)),
+                                    str(state.get("usb_mode") or "auto"),
+                                    state.get("usb_ports"))
+            panel.refresh_smbios()
+            index = panel.smbios.findData(str(state.get("smbios_model") or ""))
+            panel.smbios.setCurrentIndex(index if index >= 0 else 0)
+            chosen = state.get("themes")
+            if chosen:
+                panel.gui_chk.setChecked(True)
+                panel.themes.set_selection(set(chosen))
+            else:
+                panel.gui_chk.setChecked(bool(state.get("gui_picker", False)))
+            for value, btn in panel._dual_buttons.items():
+                if value == str(state.get("dual_boot") or ""):
+                    btn.setChecked(True)
+            panel.refresh_patches()
+        finally:
+            self._wiz_filling = False
+
+    def _wiz_usb_changed(self):
+        """Совместимость: карта портов теперь в общем блоке опций."""
+        self._wiz_options_changed()
 
     def _wiz_step_summary(self, page) -> QWidget:
         widget = QWidget()
@@ -476,22 +446,13 @@ class WizardMixin:
         return widget
     def _wiz_fill_smbios(self):
         """Модели SMBIOS в мастере — под платформу выбранного железа."""
-        combo = getattr(self, "wiz_smbios", None)
-        if combo is None:
+        panel = getattr(self, "wiz_options", None)
+        if panel is None:
             return
-        from ..knowledge import manual_hw
+        panel.refresh_smbios()
         state = self._wiz_state()
-        profile = state.get("profile")
-        current = str(state.get("smbios_model") or "")
-        combo.blockSignals(True)
-        combo.clear()
-        combo.addItem(tr.t("manual.smbios_auto"), "")
-        if profile is not None:
-            for model in manual_hw.smbios_options(profile):
-                combo.addItem(model, model)
-        index = combo.findData(current)
-        combo.setCurrentIndex(index if index >= 0 else 0)
-        combo.blockSignals(False)
+        index = panel.smbios.findData(str(state.get("smbios_model") or ""))
+        panel.smbios.setCurrentIndex(index if index >= 0 else 0)
 
     def _wiz_show(self, step: int):
         state = self._wiz_state()
@@ -665,7 +626,7 @@ class WizardMixin:
             rows.append(("wizard.sum.dual", tr.t("wizard.options.dual." + dual)))
         if state.get("disable_dgpu"):
             rows.append(("wizard.sum.dgpu", tr.t("wizard.sum.dgpu_off")))
-        if state.get("share_log"):
+        if uistate.get("share_reports"):
             rows.append(("wizard.sum.share", tr.t("wizard.sum.share_on")))
         for key, value in rows:
             row = QWidget()
@@ -702,7 +663,7 @@ class WizardMixin:
         self.wiz_scan_btn.setEnabled(True)
         self.wiz_scan_bar.setVisible(False)
         self._wiz_state()["profile"] = profile
-        self._wiz_fill_smbios()
+        self._wiz_fill_options()
         self._scan_done(profile)
         self._wiz_fill_hw()
         self._wiz_update_hint()
@@ -761,24 +722,15 @@ class WizardMixin:
         if profile is None:
             QMessageBox.information(self, tr.t("wizard.title"), tr.t("wizard.hw.need_scan"))
             return
+        panel = getattr(self, "wiz_options", None)
+        if panel is not None:
+            self._wiz_options_changed()
         opts = BuildOptions(
-            usb_toolbox=bool(state.get("usb_toolbox", True)),
-            usb_ports=state.get("usb_ports") or None,
-            themes=state.get("themes"),
-            picker_variant=str(state.get("picker_variant") or ""),
-            custom_themes=dict(getattr(getattr(self, "wiz_themes", None),
-                                       "custom_dirs", {}) or {}),
-            menu_font=(self.wiz_themes.menu_font()
-                       if hasattr(self, "wiz_themes") else ""),
+            **(panel.build_kwargs() if panel is not None else {}),
             disable_sip=True,
             wifi_kext_mode=str(state.get("wifi") or "itlwm"),
             target_macos=str(state.get("macos") or ""),
-            disable_dgpu=bool(state.get("disable_dgpu")),
-            dual_boot=str(state.get("dual_boot") or ""),
-            gui_picker=bool(state.get("gui_picker")),
             netboot=netboot_options(),
-            thunderbolt=bool(state.get("thunderbolt")),
-            smbios_model=str(state.get("smbios_model") or ""),
         )
         target = self._wiz_target_dir()
         self._wiz_last_target = target
@@ -830,7 +782,7 @@ class WizardMixin:
             self.wiz_log.appendPlainText(f"[err] {error}")
         if root:
             self.wiz_log.appendPlainText(tr.t("wizard.build.saved").format(path=root))
-            if self._wiz_state().get("share_log"):
+            if uistate.get("share_reports"):
                 try:
                     from ..knowledge.build_report import build_report
                     text = build_report(self._wiz_state().get("profile"),
@@ -844,7 +796,7 @@ class WizardMixin:
                     self.wiz_log.appendPlainText(f"[warn] {exc}")
         for line in (getattr(res, "log", []) or [])[-40:]:
             self.wiz_log.appendPlainText(line)
-        if self._wiz_state().get("share_log") and record:
+        if uistate.get("share_reports") and record:
             self._maybe_auto_share(record)
     def _maybe_auto_share(self, record: str) -> None:
         """После сборки открывает готовый отчёт на GitHub, если это включено.
