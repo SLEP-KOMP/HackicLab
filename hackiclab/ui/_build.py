@@ -81,19 +81,6 @@ class BuildPageMixin:
         opts.addWidget(self.opt_netboot)
         opts.addWidget(net_desc)
         opts.addSpacing(8)
-        # Thunderbolt: включаем AppleVTD, иначе устройства на шине не видны
-        # Thunderbolt: одна галочка + модель найденного контроллера рядом.
-        tb_row = QHBoxLayout()
-        self.opt_tb = QCheckBox(tr.t("build.thunderbolt"))
-        tb_row.addWidget(self.opt_tb)
-        self.build_tb_model = _muted(page, "")
-        self.build_tb_model.setWordWrap(True)
-        tb_row.addWidget(self.build_tb_model, 1)
-        opts.addLayout(tb_row)
-        tb_desc = _muted(page, tr.t("build.thunderbolt_desc"))
-        tb_desc.setWordWrap(True)
-        opts.addWidget(tb_desc)
-        opts.addSpacing(8)
         # Intel Wi-Fi: режим решается сам; галочка — только для нативного
         # интерфейса AirportItlwm и только когда он применим (Intel + ≤ Sonoma).
         wrow = QHBoxLayout()
@@ -290,16 +277,8 @@ class BuildPageMixin:
         return "itlwm"
 
     def _refresh_tb_wifi_labels(self):
-        """Модель Thunderbolt и текущий режим Intel Wi-Fi рядом с полями."""
+        """Текущий режим Intel Wi-Fi рядом с полем."""
         profile = getattr(self, "manual_profile", None)
-        if hasattr(self, "build_tb_model"):
-            text = ""
-            if profile is not None and getattr(profile, "has_thunderbolt", False):
-                model = str(getattr(profile, "tb_model", "") or "")
-                key = ("build.thunderbolt_found" if model
-                       else "build.thunderbolt_unknown")
-                text = tr.t(key).format(model=model) if model else tr.t(key)
-            self.build_tb_model.setText(text)
         if hasattr(self, "build_wifi_mode"):
             chip = (getattr(getattr(profile, "net", None), "wifi_chipset", "")
                     or "").lower()
@@ -436,7 +415,7 @@ class BuildPageMixin:
                        if hasattr(self, "build_themes") else ""),
             gui_picker=self.opt_gui.isChecked(),
             network_boot=self.opt_netboot.isChecked(),
-            thunderbolt=self.opt_tb.isChecked(),
+            thunderbolt=self.manual_tb.isChecked(),
             wifi_kext_mode=self._wifi_kext_mode(profile),
             target_macos=self.macos_combo.currentData() or "",
             smbios_model=getattr(getattr(self, "manual_smbios", None),

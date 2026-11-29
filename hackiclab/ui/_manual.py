@@ -91,6 +91,12 @@ class ManualBuildMixin:
         storage = getattr(profile, "storage", None)
         if storage is not None:
             self.manual_nvme.setChecked(bool(getattr(storage, "nvme_present", False)))
+        self.manual_tb.setChecked(bool(getattr(profile, "has_thunderbolt", False)))
+        model = str(getattr(profile, "tb_model", "") or "")
+        idx = self.manual_tb_model.findData(model) if model else -1
+        if idx < 0 and model:
+            idx = self.manual_tb_model.findText(model)
+        self.manual_tb_model.setCurrentIndex(idx if idx >= 0 else 0)
         self._manual_refresh()
     def _build_manual(self):
         # Страница встроена в «Ручную сборку» как шаг 1, поэтому без своего
@@ -177,11 +183,26 @@ class ManualBuildMixin:
         self.manual_nvme.setChecked(True)
         self.manual_nvme.toggled.connect(self._manual_refresh)
         other.addWidget(self.manual_nvme)
-        self.manual_tb = QCheckBox(tr.t("manual.tb"))
-        self.manual_tb.toggled.connect(self._manual_refresh)
-        other.addWidget(self.manual_tb)
         other.addStretch()
         form.addLayout(other)
+
+        # Thunderbolt: список моделей и галочка с подсказкой в конце строки.
+        tb_row = QWidget(page)
+        tb_lay = QHBoxLayout(tb_row)
+        tb_lay.setContentsMargins(0, 0, 0, 0)
+        self.manual_tb_model = QComboBox()
+        self.manual_tb_model.addItem(tr.t("manual.tb_auto"), "")
+        from ..knowledge.thunderbolt import CONTROLLERS
+        for controller in CONTROLLERS:
+            self.manual_tb_model.addItem(controller.name, controller.key)
+        self._make_searchable(self.manual_tb_model)
+        self.manual_tb_model.currentIndexChanged.connect(self._manual_refresh)
+        tb_lay.addWidget(self.manual_tb_model, 1)
+        self.manual_tb = QCheckBox(tr.t("manual.tb"))
+        self.manual_tb.setToolTip(tr.t("build.thunderbolt_desc"))
+        self.manual_tb.toggled.connect(self._manual_refresh)
+        tb_lay.addWidget(self.manual_tb)
+        self._manual_field(page, form, "manual.tb_row", tb_row)
 
         self.manual_smbios = QComboBox()
         self._make_searchable(self.manual_smbios)
@@ -225,6 +246,7 @@ class ManualBuildMixin:
             wifi=str(self.manual_wifi.currentData() or ""),
             nvme=self.manual_nvme.isChecked(),
             thunderbolt=self.manual_tb.isChecked(),
+            tb_model=str(self.manual_tb_model.currentData() or ""),
             touchpad=str(self.manual_touchpad.currentData() or "ps2"),
         )
     def _manual_fill_smbios(self, profile):

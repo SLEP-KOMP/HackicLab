@@ -148,7 +148,8 @@ class BuildControlsUniqueTests(unittest.TestCase):
             labels = [cb.text() for cb in window._build_page.findChildren(QCheckBox)]
             duplicates = {text for text in labels if labels.count(text) > 1}
             self.assertEqual(set(), duplicates)
-            self.assertEqual(1, labels.count(window.opt_tb.text()))
+            self.assertEqual(1, labels.count(window.manual_tb.text()))
+            self.assertTrue(hasattr(window, "manual_tb_model"))
         finally:
             window.close()
             window.deleteLater()

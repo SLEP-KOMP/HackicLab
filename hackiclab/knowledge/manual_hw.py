@@ -392,6 +392,7 @@ class ManualSelection:
     wifi: str = ""
     nvme: bool = True
     thunderbolt: bool = False
+    tb_model: str = ""
     touchpad: str = "ps2"
     extra: dict = field(default_factory=dict)
 
@@ -441,6 +442,7 @@ def build_profile(selection: ManualSelection) -> HardwareProfile:
     profile.storage = StorageInfo(nvme_present=bool(selection.nvme),
                                   sata_present=True)
     profile.has_thunderbolt = bool(selection.thunderbolt)
+    profile.tb_model = str(selection.tb_model or "") if selection.thunderbolt else ""
     profile.has_touchpad = platform == "laptop" and selection.touchpad != "none"
     profile.touchpad_type = selection.touchpad if profile.has_touchpad else "none"
     return profile
