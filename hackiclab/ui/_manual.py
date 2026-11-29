@@ -169,7 +169,16 @@ class ManualBuildMixin:
                     Qt.ItemDataRole.ToolTipRole)
         self._make_searchable(self.manual_wifi)
         self.manual_wifi.currentIndexChanged.connect(self._manual_refresh)
-        self._manual_field(page, form, "manual.wifi", self.manual_wifi)
+        # Режим Intel Wi-Fi: справа от списка — галочка нативного AirportItlwm.
+        wifi_row = QWidget(page)
+        wifi_lay = QHBoxLayout(wifi_row)
+        wifi_lay.setContentsMargins(0, 0, 0, 0)
+        wifi_lay.addWidget(self.manual_wifi, 1)
+        self.opt_airport = QCheckBox(tr.t("build.wifi_airport_native"))
+        self.opt_airport.setToolTip(tr.t("build.wifi_airport_desc"))
+        self.opt_airport.toggled.connect(self._manual_refresh)
+        wifi_lay.addWidget(self.opt_airport)
+        self._manual_field(page, form, "manual.wifi", wifi_row)
 
         self.manual_touchpad = QComboBox()
         for value, title in manual_hw.TOUCHPAD_OPTIONS:

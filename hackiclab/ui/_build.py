@@ -81,20 +81,6 @@ class BuildPageMixin:
         opts.addWidget(self.opt_netboot)
         opts.addWidget(net_desc)
         opts.addSpacing(8)
-        # Intel Wi-Fi: режим решается сам; галочка — только для нативного
-        # интерфейса AirportItlwm и только когда он применим (Intel + ≤ Sonoma).
-        wrow = QHBoxLayout()
-        wrow.addWidget(_h2(page, tr.t("build.wifi_mode")))
-        self.build_wifi_mode = _muted(page, "")
-        self.build_wifi_mode.setWordWrap(True)
-        wrow.addWidget(self.build_wifi_mode, 1)
-        self.opt_airport = QCheckBox(tr.t("build.wifi_airport_native"))
-        self.opt_airport.setToolTip(tr.t("build.wifi_airport_desc"))
-        wrow.addWidget(self.opt_airport)
-        opts.addLayout(wrow)
-        wifi_desc = _muted(page, tr.t("build.wifi_mode_desc"))
-        wifi_desc.setWordWrap(True)
-        opts.addWidget(wifi_desc)
 
         # macOS version selection
         mb = QGroupBox(tr.t("build.macos"))
@@ -277,30 +263,37 @@ class BuildPageMixin:
         return "itlwm"
 
     def _refresh_tb_wifi_labels(self):
-        """Текущий режим Intel Wi-Fi рядом с полем."""
+        """Галочка AirportItlwm активна только для Intel и macOS ≤ Sonoma."""
         profile = getattr(self, "manual_profile", None)
-        if hasattr(self, "build_wifi_mode"):
-            chip = (getattr(getattr(profile, "net", None), "wifi_chipset", "")
-                    or "").lower()
-            if not chip:
-                text = ""
-            elif chip in ("mediatek", "realtek", "qualcomm"):
-                text = tr.t("build.wifi_no_driver")
-            elif self._wifi_kext_mode(profile) == "airport":
-                text = tr.t("build.wifi_auto").format(mode="AirportItlwm")
+        if not hasattr(self, "opt_airport"):
+            return
+        applicable = self._wifi_airport_applicable(profile)
+        self.opt_airport.setEnabled(applicable)
+        if not applicable:
+            self.opt_airport.setChecked(False)
+        # Подсказка показывает, какой режим уйдёт в сборку сейчас.
+        chip = (getattr(getattr(profile, "net", None), "wifi_chipset", "")
+                or "").lower()
+        mode = ""
+        if chip in ("mediatek", "realtek", "qualcomm", "broadcom"):
+            mode = tr.t("build.wifi_no_driver") if chip != "broadcom" else ""
+        if not mode and chip:
+            if self._wifi_kext_mode(profile) == "airport":
+                name = "AirportItlwm"
             elif chip == "intel":
-                text = tr.t("build.wifi_auto").format(mode="itlwm + HeliPort")
+                name = "itlwm + HeliPort"
             elif chip == "broadcom":
-                text = tr.t("build.wifi_auto").format(
-                    mode="native / AirportBrcmFixup")
+                name = "native / AirportBrcmFixup"
+            elif chip:
+                name = "native / ATH9KFixup"
             else:
-                text = tr.t("build.wifi_auto").format(mode="native / ATH9KFixup")
-            self.build_wifi_mode.setText(text)
-        if hasattr(self, "opt_airport"):
-            applicable = self._wifi_airport_applicable(profile)
-            self.opt_airport.setEnabled(applicable)
-            if not applicable:
-                self.opt_airport.setChecked(False)
+                name = ""
+            if name:
+                mode = tr.t("build.wifi_auto").format(mode=name)
+        tip = tr.t("build.wifi_airport_desc")
+        if mode:
+            tip = f"{tip}\n\n{mode}"
+        self.opt_airport.setToolTip(tip)
 
     def _resolved_profile(self):
         """Профиль сборки: ручной выбор + UEFI-пути из последнего сканирования."""
