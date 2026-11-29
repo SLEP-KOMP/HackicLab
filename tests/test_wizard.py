@@ -191,12 +191,16 @@ class OptionsStepTests(unittest.TestCase):
         self.assertTrue(self.win.wiz_dgpu_chk.isChecked())
 
     def test_summary_shows_options(self):
+        from hackiclab import uistate
+
         profile = desktop_profile()
         self.win._wiz_state().update({
             "profile": profile, "macos": "macOS Sonoma", "folder": "C:/EFI",
             "kind": "folder", "dual_boot": "both", "disable_dgpu": True,
-            "share_log": True,
         })
+        # «предлагать отчёт» — общая настройка (одна на обе сборки)
+        uistate.save(share_reports=True)
+        self.addCleanup(uistate.save, share_reports=False)
         self.win._wiz_show(6)
         from PySide6.QtWidgets import QLabel
         text = []
