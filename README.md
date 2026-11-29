@@ -14,7 +14,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab.svg)](https://www.python.org/)
 [![GUI: PySide6](https://img.shields.io/badge/GUI-PySide6-green.svg)](https://doc.qt.io/qtforpython/)
 
-> **Статус:** опубликованная версия v1.2.1 — обычный (Latest) релиз. Функции активно развиваются; перед операциями записи EFI на USB обязательно сохраняйте резервные копии важных данных.
+> **Статус:** опубликованная версия v1.3.0 — обычный (Latest) релиз. Функции активно развиваются; перед операциями записи EFI на USB обязательно сохраняйте резервные копии важных данных.
 
 ## Возможности
 
@@ -129,10 +129,10 @@ python -m PyInstaller --noconfirm --clean HackicLab.spec
 Сверьте SHA-256 файла с хэшем из релиза (рядом лежит `*.sha256`):
 
 ```powershell
-Get-FileHash .\HackicLab_1.2.1_windows_x64.exe -Algorithm SHA256
+Get-FileHash .\HackicLab_1.3.0_windows_x64.exe -Algorithm SHA256
 ```
 
-Сравните результат с содержимым `HackicLab_1.2.1_windows_x64.exe.sha256`
+Сравните результат с содержимым `HackicLab_1.3.0_windows_x64.exe.sha256`
 в том же релизе: хэш там всегда соответствует опубликованному файлу, поэтому
 в README он не дублируется.
 
