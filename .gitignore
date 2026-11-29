@@ -27,3 +27,7 @@ Thumbs.db
 
 out/
 hackiclab/builder/macrecovery.py
+
+# Отчёты локализации из --check-i18n (в CI пишутся в out/, локально — в корень)
+exe-i18n.json
+out-macos.json
