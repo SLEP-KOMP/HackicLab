@@ -141,6 +141,7 @@ class BuildControlsUniqueTests(unittest.TestCase):
 
     def test_no_duplicate_checkbox_labels(self):
         from PySide6.QtWidgets import QCheckBox
+
         from hackiclab.ui.main_window import MainWindow
 
         window = MainWindow()

@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
@@ -252,7 +251,7 @@ class BuildPageMixin:
                 target = ""
         limit = index_of("Sonoma")
         pos = index_of(target)
-        return 0 <= limit and 0 <= pos <= limit
+        return limit >= 0 and 0 <= pos <= limit
 
     def _wifi_kext_mode(self, profile=None) -> str:
         """itlwm/AirportItlwm: выбор автоматический, галочка только уточняет."""

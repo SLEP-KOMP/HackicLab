@@ -5,10 +5,10 @@ import unittest
 
 import _bootstrap  # noqa: F401
 
+from hackiclab.builder.builder import BuildPlan
+from hackiclab.builder.config_gen import BuildOptions
 from hackiclab.knowledge import thunderbolt as tb
 from hackiclab.knowledge.manual_hw import ManualSelection, build_profile
-from hackiclab.builder.config_gen import BuildOptions
-from hackiclab.builder.builder import BuildPlan
 
 
 class ThunderboltTests(unittest.TestCase):

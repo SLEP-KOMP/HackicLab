@@ -5,8 +5,8 @@ import unittest
 
 import _bootstrap  # noqa: F401
 
-from hackiclab.scanner.windows_scanner import pick_wifi, wifi_chipset_of
 from hackiclab.scanner.models import HardwareProfile, NetInfo
+from hackiclab.scanner.windows_scanner import pick_wifi, wifi_chipset_of
 from hackiclab.ui.hwview import hardware_rows
 
 
