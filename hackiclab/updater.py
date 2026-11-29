@@ -376,16 +376,37 @@ def _info_from_tag(tag: str) -> Optional[UpdateInfo]:
 
 
 _ATOM_LINK = re.compile(r'<link[^>]*rel="alternate"[^>]*href="([^"]+)"', re.I)
+#: Тег релиза в записи ленты: единственное надёжное место — <id> вида
+#: ``tag:github.com,2008:Repository/123/v1.3.0``.
+_ATOM_ID = re.compile(
+    r"<id>tag:github\.com,2008:Repository/\d+/([^<]+)</id>", re.I)
+
+
+def _atom_tag_from_entry(entry: str) -> str:
+    """Тег из одной записи <entry>."""
+    match = _ATOM_ID.search(entry)
+    if match:
+        return match.group(1).strip()
+    link = _ATOM_LINK.search(entry)
+    if link:
+        return link.group(1).rstrip("/").split("/")[-1]
+    return ""
 
 
 def _fetch_atom_tag() -> str:
-    """Тег последнего релиза из Atom-ленты: лимит API не расходуется."""
+    """Тег последнего релиза из Atom-ленты: лимит API не расходуется.
+
+    Раньше брался первый ``rel="alternate"`` во всём документе — а это
+    ссылка ленты на страницу releases, поэтому всегда возвращалось
+    «releases» и фолбэк без API не работал вовсе.
+    """
     _, _, body = _http(RELEASES_ATOM, timeout=20)
     text = body.decode("utf-8", "replace")
-    match = _ATOM_LINK.search(text)
-    if not match:
-        return ""
-    return match.group(1).rstrip("/").split("/")[-1]
+    for entry in re.findall(r"<entry>(.*?)</entry>", text, re.S | re.I):
+        tag = _atom_tag_from_entry(entry)
+        if tag and tag.lower() != "releases":
+            return tag
+    return ""
 
 
 def check_for_update(timeout: int = 25, force: bool = False) -> Optional[UpdateInfo]:

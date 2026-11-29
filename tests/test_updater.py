@@ -147,6 +147,32 @@ class ParseReleaseTests(unittest.TestCase):
         self.assertEqual(info.asset_url,
                          "https://github.com/SLEP-KOMP/HackicLab/releases/download/v9.9.9/HackicLab_9.9.9_windows_x64.exe")
 
+    def test_atom_tag_skips_feed_link(self):
+        # Реальная лента: первая rel="alternate" — сама страница /releases.
+        feed = (
+            '<feed><link rel="alternate" href="https://github.com/SLEP-KOMP/'
+            'HackicLab/releases"/><entry><id>tag:github.com,2008:Repository/'
+            '1457460896/v1.3.0</id><link rel="alternate" href="https://github.com/'
+            'SLEP-KOMP/HackicLab/releases/tag/v1.3.0"/></entry>'
+            '<entry><id>tag:github.com,2008:Repository/1457460896/v1.2.1</id>'
+            '</entry></feed>'
+        )
+        with mock.patch.object(updater, "_http",
+                               return_value=(200, {}, feed.encode("utf-8"))):
+            self.assertEqual(updater._fetch_atom_tag(), "v1.3.0")
+
+    def test_atom_tag_without_id_uses_entry_link(self):
+        feed = ('<feed><entry><link rel="alternate" href="https://github.com/'
+                'SLEP-KOMP/HackicLab/releases/tag/v2.0.0"/></entry></feed>')
+        with mock.patch.object(updater, "_http",
+                               return_value=(200, {}, feed.encode("utf-8"))):
+            self.assertEqual(updater._fetch_atom_tag(), "v2.0.0")
+
+    def test_atom_tag_empty_feed(self):
+        with mock.patch.object(updater, "_http",
+                               return_value=(200, {}, b"<feed/>")):
+            self.assertEqual(updater._fetch_atom_tag(), "")
+
     def test_rate_limit_without_fallbacks_is_friendly(self):
         self._temp_cache()
         with mock.patch.object(updater, "_http", side_effect=updater._RateLimited("0")), \

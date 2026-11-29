@@ -435,6 +435,16 @@ T = {
         "build.ku_none": "Все кексты актуальны ({total})",
         "build.ku_line": "{name}: было {installed}, вышло {latest}",
         "build.ku_ok": "{name}: {version} (актуально)",
+        "build.kext_import": "Импортировать кекст…",
+        "build.kext_import_desc": "Для кекстов, которых нет в GitHub-релизах: NootRX, AppleIntelE1000e. "
+                                  "Скачайте архив на официальной странице проекта и укажите его здесь — "
+                                  "сборка возьмёт кекст из этого файла.",
+        "build.kext_import_caption": "Архив или папка кекста",
+        "build.kext_import_filter": "Архивы кекстов (*.zip);;Все файлы (*)",
+        "build.kext_import_ok": "Кекст готов к сборке: {msg}",
+        "build.kext_import_fail": "Кекст не импортирован: {msg}",
+        "build.kext_import_hint": "NootRX скачивается на chefkiss.dev/applehax/nootrx — "
+                                  "после загрузки архив подхватится сам, импорт не обязателен.",
         "build.ku_unknown": "{name}: версию определить не удалось",
         "build.ku_failed": "Не удалось проверить обновления: {err}",
         "build.range": "Рекомендуем: {recommended}. Минимум — {lowest}, потолок по железу — {highest}.",
@@ -1181,6 +1191,16 @@ T = {
         "build.ku_none": "All kexts are up to date ({total})",
         "build.ku_line": "{name}: {installed} → {latest}",
         "build.ku_ok": "{name}: {version} (up to date)",
+        "build.kext_import": "Import kext…",
+        "build.kext_import_desc": "For kexts without GitHub releases: NootRX, AppleIntelE1000e. "
+                                  "Download the archive from the project's official page, pick it here, "
+                                  "and the build will use that file.",
+        "build.kext_import_caption": "Kext archive or folder",
+        "build.kext_import_filter": "Kext archives (*.zip);;All files (*)",
+        "build.kext_import_ok": "Kext is ready for the build: {msg}",
+        "build.kext_import_fail": "Kext was not imported: {msg}",
+        "build.kext_import_hint": "NootRX is downloaded from chefkiss.dev/applehax/nootrx — "
+                                  "once it is in Downloads the build picks it up automatically.",
         "build.ku_unknown": "{name}: version could not be determined",
         "build.ku_failed": "Update check failed: {err}",
         "build.range": "Recommended: {recommended}. Minimum — {lowest}, hardware ceiling — {highest}.",

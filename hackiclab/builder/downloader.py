@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import re
+import shutil
 import zipfile
 from pathlib import Path
 from typing import Optional
@@ -16,6 +17,8 @@ from typing import Optional
 from ..knowledge.kexts import KextEntry, asset_variant
 from .cache_manager import cache_dir
 from .fetcher import GitHubFetcher, download_bytes
+from .kext_manual import ensure as manual_ensure
+from .kext_manual import installed as manual_installed
 
 _VERSIONED_BUNDLE = re.compile(r"^(?P<base>.+?)-\d+(?:\.\d+)*$")
 
@@ -200,6 +203,24 @@ class Downloader:
             names = {n for n in names if low in n.lower()}
         return sorted(names)
 
+    def _use_manual(self, entry: KextEntry, dest_dir: Path) -> Optional[Path]:
+        """Берёт кекст из кэша импортированных или подхватывает из «Загрузок».
+
+        Нужно для проектов без сборок в GitHub-релизах (NootRX, E1000e):
+        пользователь скачивает файл один раз, дальше сборка находит его сама.
+        """
+        path = manual_installed(entry.name)
+        if path is None and entry.manual_url:
+            path = manual_ensure(entry.name)
+        if path is None:
+            return None
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dst = dest_dir / canonical_kext_name(path.name)
+        if not dst.exists():
+            shutil.copytree(str(path), str(dst))
+            self._log(f"{entry.name}: взят импортированный {path.name}")
+        return dst
+
     def download_kext(self, entry: KextEntry, dest_dir: Path,
                       target_macos: str = "") -> Optional[Path]:
         """Скачивает архив kext и распаковывает его в dest_dir (папка Kexts).
@@ -207,6 +228,9 @@ class Downloader:
         Возвращает путь к распакованной папке kext (если она .kext),
         или корень распаковки, если архив содержит несколько kext.
         """
+        local = self._use_manual(entry, dest_dir)
+        if local is not None:
+            return local
         if entry.url:
             # Прямая ссылка (payloads OCLP): тег и имя ассета не нужны.
             asset_name = entry.url.rstrip("/").split("/")[-1] or f"{entry.name}.zip"
@@ -216,8 +240,11 @@ class Downloader:
             # Если тег резолвится в страницу /releases (нереведённый проект),
             # пропускаем с предупреждением — не блокируем сборку.
             if not tag or tag.lower() == "releases":
+                hint = (f"; скачайте на {entry.manual_url} и положите архив "
+                        f"в «Загрузки» — сборка подхватит его сама"
+                        if entry.manual_url else "")
                 self._log(f"{entry.name}: в github.com/{entry.repo} нет релиза "
-                          f"с файлами — кекст нужно положить в EFI вручную")
+                          f"с файлами — кекст нужно положить в EFI вручную{hint}")
                 return None
             base = f"https://github.com/{entry.repo}/releases/download/{tag}/"
             asset_name = self.kext_release_file(entry, tag, target_macos=target_macos)
@@ -244,8 +271,7 @@ class Downloader:
         # распаковка
         extract_dir = work / "unzip"
         if extract_dir.exists():
-            import shutil as _sh
-            _sh.rmtree(str(extract_dir), ignore_errors=True)
+            shutil.rmtree(str(extract_dir), ignore_errors=True)
         extract_dir.mkdir(parents=True, exist_ok=True)
         try:
             with zipfile.ZipFile(str(zpath)) as z:
@@ -258,7 +284,6 @@ class Downloader:
                         continue
                     z.extract(member, str(extract_dir))
             kext_dirs = [p for p in extract_dir.rglob("*.kext") if p.is_dir()]
-            import shutil
             for kd in kext_dirs:
                 dst = dest_dir / canonical_kext_name(kd.name)
                 if not dst.exists():

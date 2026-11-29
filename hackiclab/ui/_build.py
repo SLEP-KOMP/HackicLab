@@ -180,6 +180,11 @@ class BuildPageMixin:
         self.kext_upd_btn.setToolTip(tr.t("build.kext_updates_desc"))
         self.kext_upd_btn.clicked.connect(self._check_kext_updates)
         build_row.addWidget(self.kext_upd_btn)
+        self.kext_import_btn = QPushButton(tr.t("build.kext_import"))
+        self.kext_import_btn.setObjectName("ghost")
+        self.kext_import_btn.setToolTip(tr.t("build.kext_import_desc"))
+        self.kext_import_btn.clicked.connect(self._import_kext)
+        build_row.addWidget(self.kext_import_btn)
         build_row.addStretch()
         main.addLayout(build_row)
 
@@ -527,6 +532,35 @@ class BuildPageMixin:
         # Кнопка живая всегда, когда есть профиль: текст досчитается по клику,
         # иначе после перезапуска с сохранённым состоянием она оставалась серой.
         self.rationale_save_btn.setEnabled(bool(text.strip()) or bool(self.profile))
+    def _import_kext(self):
+        """Импорт кекста, которого нет в GitHub-релизах (NootRX, E1000e).
+
+        Файл один раз кладётся в кэш, и все следующие сборки берут кекст
+        оттуда — без повторных вопросов и без ручной раскладки по EFI.
+        """
+        from ..builder.kext_manual import import_path
+        from ..knowledge.kexts import KEXT_DB
+
+        path, _selected = QFileDialog.getOpenFileName(
+            self, tr.t("build.kext_import_caption"), "",
+            tr.t("build.kext_import_filter"))
+        if not path:
+            return
+        src = Path(path)
+        # имя кекста угадывается по имени файла: NootRX-2.0.0-RELEASE.zip
+        name = max((key for key in KEXT_DB if key.lower() in src.name.lower()),
+                   key=len, default=src.stem.split("-")[0])
+        dst, msg = import_path(src, name)
+        text = tr.t("build.kext_import_ok" if dst else "build.kext_import_fail").format(msg=msg)
+        self.build_log.appendPlainText(text)
+        if dst:
+            self.statusBar().showMessage(text, 8000)
+            QMessageBox.information(self, tr.t("build.kext_import"), text)
+        else:
+            self.statusBar().showMessage(text, 8000)
+            QMessageBox.warning(self, tr.t("build.kext_import"),
+                                text + "\n\n" + tr.t("build.kext_import_hint"))
+
     def _check_kext_updates(self):
         """Сверяет кексты собранного EFI с последними релизами GitHub."""
         worker = getattr(self, "_worker_kext_upd", None)
