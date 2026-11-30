@@ -1,0 +1,617 @@
+[
+ {
+  "cpu": "AMD Ryzen 7 5700U with Radeon Graphics",
+  "vendor": "amd",
+  "generation": 10,
+  "codename": "Zen 2",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "",
+  "igpu": {
+   "name": "AMD (0x1002)",
+   "vendor": "amd"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+  "vendor": "intel",
+  "generation": 10,
+  "codename": "Comet Lake",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "",
+  "igpu": null,
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-4210U CPU @ 1.70GHz",
+  "vendor": "intel",
+  "generation": 4,
+  "codename": "Haswell",
+  "platform": "laptop",
+  "eth": "rtl8111",
+  "wifi": "atheros",
+  "igpu": {
+   "name": "Intel Corporation Haswell-ULT Integrated Graphics Controller",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-6200U CPU @ 2.30GHz",
+  "vendor": "intel",
+  "generation": 6,
+  "codename": "Skylake",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) HD Graphics 520",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz",
+  "vendor": "intel",
+  "generation": 7,
+  "codename": "Kaby Lake",
+  "platform": "laptop",
+  "eth": "rtl8111",
+  "wifi": "realtek",
+  "igpu": {
+   "name": "Intel(R) HD Graphics 630",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-8650U CPU @ 1.90GHz",
+  "vendor": "intel",
+  "generation": 8,
+  "codename": "Coffee Lake",
+  "platform": "laptop",
+  "eth": "i219",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics 620",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "AMD A6-9220C RADEON R5, 5 COMPUTE CORES 2C+3G",
+  "vendor": "amd",
+  "generation": 0,
+  "codename": "Pre-Zen / unknown",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "atheros",
+  "igpu": null,
+  "dgpu": null
+ },
+ {
+  "cpu": "AMD Ryzen 5 5500H with Radeon Graphics",
+  "vendor": "amd",
+  "generation": 11,
+  "codename": "Zen 3",
+  "platform": "laptop",
+  "eth": "rtl8111",
+  "wifi": "mediatek",
+  "igpu": {
+   "name": "AMD Radeon(TM) Graphics",
+   "vendor": "amd"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+  "vendor": "intel",
+  "generation": 10,
+  "codename": "Ice Lake",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "",
+  "igpu": {
+   "name": "Intel(R) Iris(R) Plus Graphics",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-4700MQ CPU @ 2.40GHz",
+  "vendor": "intel",
+  "generation": 4,
+  "codename": "Haswell",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "",
+  "igpu": {
+   "name": "Intel(R) HD Graphics 4600",
+   "vendor": "intel"
+  },
+  "dgpu": {
+   "name": "NVIDIA GeForce GT 740M (nvidia)",
+   "vendor": "nvidia"
+  }
+ },
+ {
+  "cpu": "Intel Skylake",
+  "vendor": "intel",
+  "generation": 6,
+  "codename": "Skylake",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "",
+  "igpu": null,
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+  "vendor": "intel",
+  "generation": 8,
+  "codename": "Coffee Lake",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "",
+  "igpu": {
+   "name": "Intel UHD Graphics 620",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+  "vendor": "intel",
+  "generation": 9,
+  "codename": "Coffee Lake Refresh",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics 630",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "AMD Ryzen 5 3600 6-Core Processor",
+  "vendor": "amd",
+  "generation": 10,
+  "codename": "Zen 2",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "",
+  "igpu": null,
+  "dgpu": {
+   "name": "NVIDIA GeForce GTX 1070",
+   "vendor": "nvidia"
+  }
+ },
+ {
+  "cpu": "AMD Ryzen 5 5625U with Radeon Graphics",
+  "vendor": "amd",
+  "generation": 11,
+  "codename": "Zen 3",
+  "platform": "laptop",
+  "eth": "rtl8111",
+  "wifi": "intel",
+  "igpu": {
+   "name": "AMD Radeon (TM) Graphics",
+   "vendor": "amd"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+  "vendor": "amd",
+  "generation": 12,
+  "codename": "Zen 4",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "realtek",
+  "igpu": {
+   "name": "AMD Radeon(TM) Graphics",
+   "vendor": "amd"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "AMD Ryzen 7 9800X3D 8-Core Processor",
+  "vendor": "amd",
+  "generation": 12,
+  "codename": "Zen 5",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "realtek",
+  "igpu": null,
+  "dgpu": {
+   "name": "AMD Radeon RX 9060 XT",
+   "vendor": "amd"
+  }
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-10310U CPU @ 1.70GHz",
+  "vendor": "intel",
+  "generation": 10,
+  "codename": "Comet Lake",
+  "platform": "laptop",
+  "eth": "i219",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+  "vendor": "intel",
+  "generation": 11,
+  "codename": "Tiger Lake",
+  "platform": "laptop",
+  "eth": "i219",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) Iris(R) Xe Graphics",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Xeon(R) CPU E3-1230 v6 @ 3.50GHz",
+  "vendor": "intel",
+  "generation": 7,
+  "codename": "Kaby Lake",
+  "platform": "desktop",
+  "eth": "i219",
+  "wifi": "",
+  "igpu": null,
+  "dgpu": {
+   "name": "AMD Radeon (TM) R7 350",
+   "vendor": "amd"
+  }
+ },
+ {
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13500",
+  "vendor": "intel",
+  "generation": 13,
+  "codename": "Raptor Lake",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics 770",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) Ultra 7 155H",
+  "vendor": "intel",
+  "generation": 12,
+  "codename": "Meteor Lake",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel Ivy Bridge",
+  "vendor": "intel",
+  "generation": 3,
+  "codename": "Ivy Bridge",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "",
+  "igpu": null,
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-4310U CPU @ 2.00GHz",
+  "vendor": "intel",
+  "generation": 4,
+  "codename": "Haswell",
+  "platform": "laptop",
+  "eth": "i219",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel Corporation Haswell-ULT Integrated Graphics Controller",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-5300U CPU @ 2.30GHz",
+  "vendor": "intel",
+  "generation": 5,
+  "codename": "Broadwell",
+  "platform": "laptop",
+  "eth": "i219",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel Corporation HD Graphics 5500",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i3-7100 CPU @ 3.90GHz",
+  "vendor": "intel",
+  "generation": 7,
+  "codename": "Kaby Lake",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "",
+  "igpu": {
+   "name": "Intel(R) HD Graphics 630",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-7200U CPU @ 2.50GHz",
+  "vendor": "intel",
+  "generation": 7,
+  "codename": "Kaby Lake",
+  "platform": "laptop",
+  "eth": "rtl8111",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) HD Graphics 620",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz",
+  "vendor": "intel",
+  "generation": 8,
+  "codename": "Coffee Lake",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics 630",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-8850H CPU @ 2.60GHz",
+  "vendor": "intel",
+  "generation": 8,
+  "codename": "Coffee Lake",
+  "platform": "laptop",
+  "eth": "i219",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics 630",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i3-9100F CPU @ 3.60GHz",
+  "vendor": "intel",
+  "generation": 9,
+  "codename": "Coffee Lake Refresh",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "",
+  "igpu": null,
+  "dgpu": {
+   "name": "NVIDIA GeForce GT 1030",
+   "vendor": "nvidia"
+  }
+ },
+ {
+  "cpu": "AMD Ryzen 7 7735HS with Radeon Graphics",
+  "vendor": "amd",
+  "generation": 11,
+  "codename": "Zen 3",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "realtek",
+  "igpu": null,
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Xeon(R) CPU E3-1230 v3 @ 3.30GHz",
+  "vendor": "intel",
+  "generation": 4,
+  "codename": "Haswell",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "",
+  "igpu": null,
+  "dgpu": {
+   "name": "NVIDIA GeForce GTX 760",
+   "vendor": "nvidia"
+  }
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-6300U CPU @ 2.40GHz",
+  "vendor": "intel",
+  "generation": 6,
+  "codename": "Skylake",
+  "platform": "laptop",
+  "eth": "i219",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel Corporation Skylake GT2",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-7200U CPU @ 2.50GHz",
+  "vendor": "intel",
+  "generation": 7,
+  "codename": "Kaby Lake",
+  "platform": "laptop",
+  "eth": "i219",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) HD Graphics 620",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "AMD Eng Sample",
+  "vendor": "amd",
+  "generation": 0,
+  "codename": "Pre-Zen / unknown",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "intel",
+  "igpu": null,
+  "dgpu": null
+ },
+ {
+  "cpu": "AMD Ryzen 5 7530U with Radeon Graphics",
+  "vendor": "amd",
+  "generation": 11,
+  "codename": "Zen 3",
+  "platform": "laptop",
+  "eth": "rtl8111",
+  "wifi": "mediatek",
+  "igpu": {
+   "name": "AMD Radeon (TM) Graphics",
+   "vendor": "amd"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+  "vendor": "amd",
+  "generation": 12,
+  "codename": "Zen 4",
+  "platform": "desktop",
+  "eth": "rtl8125",
+  "wifi": "",
+  "igpu": null,
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz",
+  "vendor": "intel",
+  "generation": 10,
+  "codename": "Comet Lake",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel Sandy Bridge",
+  "vendor": "intel",
+  "generation": 2,
+  "codename": "Sandy Bridge",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "",
+  "igpu": null,
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-7700 CPU @ 3.60GHz",
+  "vendor": "intel",
+  "generation": 7,
+  "codename": "Kaby Lake",
+  "platform": "desktop",
+  "eth": "i219",
+  "wifi": "realtek",
+  "igpu": {
+   "name": "Intel(R) HD Graphics 630",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i3-8100 CPU @ 3.60GHz",
+  "vendor": "intel",
+  "generation": 8,
+  "codename": "Coffee Lake",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics 630",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-8650U CPU @ 1.90GHz",
+  "vendor": "intel",
+  "generation": 8,
+  "codename": "Coffee Lake",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics 620",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz",
+  "vendor": "intel",
+  "generation": 10,
+  "codename": "Ice Lake",
+  "platform": "desktop",
+  "eth": "rtl8111",
+  "wifi": "atheros",
+  "igpu": {
+   "name": "Intel Corporation Iris Plus Graphics G1 (Ice Lake)",
+   "vendor": "intel"
+  },
+  "dgpu": {
+   "name": "NVIDIA Corporation GP108M (nvidia)",
+   "vendor": "nvidia"
+  }
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-10875H CPU @ 2.30GHz",
+  "vendor": "intel",
+  "generation": 10,
+  "codename": "Comet Lake",
+  "platform": "laptop",
+  "eth": "",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) UHD Graphics",
+   "vendor": "intel"
+  },
+  "dgpu": {
+   "name": "NVIDIA Quadro T2000 with Max-Q Design (nvidia)",
+   "vendor": "nvidia"
+  }
+ },
+ {
+  "cpu": "Intel(R) Core(TM) i7-6600U CPU @ 2.60GHz",
+  "vendor": "intel",
+  "generation": 6,
+  "codename": "Skylake",
+  "platform": "laptop",
+  "eth": "i219",
+  "wifi": "intel",
+  "igpu": {
+   "name": "Intel(R) HD Graphics 520",
+   "vendor": "intel"
+  },
+  "dgpu": null
+ }
+]
