@@ -17,7 +17,7 @@ VSVersionInfo(
         StringStruct('FileVersion', '1.4.0.2'),
         StringStruct('InternalName', 'HackicLab'),
         StringStruct('LegalCopyright', 'MIT License'),
-        StringStruct('OriginalFilename', 'HackicLab_1.4.0_windows_x64.exe'),
+        StringStruct('OriginalFilename', 'HackicLab_1.4.0.2_windows_x64.exe'),
         StringStruct('ProductName', 'HackicLab'),
         StringStruct('ProductVersion', '1.4.0.2')
       ])

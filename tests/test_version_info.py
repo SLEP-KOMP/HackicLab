@@ -1,4 +1,4 @@
-"""Проверка правила версий: 4 числа в файле, 3 в публичной версии."""
+"""Проверка правила версий: четыре числа и в публичной версии, и в файле."""
 
 from __future__ import annotations
 
@@ -11,10 +11,11 @@ from hackiclab import BUILD, __version__, versioning
 
 
 class VersionRuleTests(unittest.TestCase):
-    def test_public_version_has_three_numbers(self):
-        self.assertEqual(len(__version__.split(".")), 3)
-        self.assertEqual(versioning.parse_version(__version__),
-                         tuple(int(p) for p in __version__.split("."))[:3])
+    def test_public_version_has_four_numbers(self):
+        parts = __version__.split(".")
+        self.assertEqual(len(parts), 4)
+        self.assertEqual(versioning.file_version_text(__version__, BUILD), __version__)
+        self.assertEqual(int(parts[3]), BUILD)
 
     def test_file_version_has_four_numbers(self):
         numbers = versioning.file_version(__version__, BUILD)
