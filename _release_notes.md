@@ -10,7 +10,9 @@
 - Thunderbolt: в шаге «Железо» рядом с галочкой появился список моделей (Titan Ridge / Alpine Ridge / Maple Ridge / Goshen Ridge) с подсказкой; «Взять из сканирования» подставляет найденный контроллер. Отдельной опции в шаге 2 больше нет.
 - SMBIOS: по умолчанию OpenCore-режим Create — Windows и macOS видят одинаковый SMBIOS, Boot Camp работает.
 - Исправлен BuildPlan: список кекстов, SSDT и SMBIOS снова заполняется при создании плана сборки.
-- Проверка: EFI собирается для всех 10 версий macOS (High Sierra — Golden Gate), AMD и ноутбуков; тестовая флешка записана с OpenCore и recovery macOS Tahoe.
+- Проверка: EFI собирается для всех актуальных версий macOS (High Sierra — Tahoe), AMD и ноутбуков; тестовая флешка записана с OpenCore и recovery macOS Tahoe.
+- Golden Gate (27) выходит только для Apple Silicon: в списке целей сборки её больше нет, а SMBIOS-диапазоны не засчитывают разрыв версий.
+- Broadcom Wi-Fi на Tahoe: набор OCLP и его root-патч драйвер не возвращают — в EFI он больше не кладётся, вместо него отдельное предупреждение и патч.
 
 Файлы релиза: `HackicLab_1.3.0_windows_x64.exe`, `HackicLab_1.3.0_macos_apple_silicon.zip`, `HackicLab_1.3.0_macos_intel.zip` (+ `.sha256`).
 
