@@ -26,11 +26,25 @@
 python -m unittest discover -s tests -t tests
 ```
 
-Медленный (~20 минут, 421 тест). Быстрее — точечно:
+Медленный (~110 минут, 680+ тестов). Быстрее — точечно:
 `python -m unittest discover -s tests -t tests -p "test_<имя>.py"`.
 
 Тесты `test_i18n.py` сканируют весь пакет `hackiclab/ui/`, а не один
 `main_window.py`.
+
+## Версии и пересборки релиза
+
+- Публичная версия — три числа (`hackiclab.__version__`, например `1.3.0`):
+  заголовок релиза, имена файлов, «О программе», апдейтер.
+- Версия файла Windows — четыре числа (`1.3.0.1`), четвёртое — номер
+  пересборки (`hackiclab.BUILD`). Оно растёт при перезаливке файлов в уже
+  вышедший релиз, а не при новой версии.
+- `version_info.txt` генерируется `hackiclab.versioning.version_info_text()`
+  от `__version__` и `BUILD`; `tests/test_version_info.py` ловит расхождение.
+  Числа в `filevers`/`prodvers` и строки `FileVersion`/`ProductVersion`
+  обязаны совпадать.
+- macOS: workflow пишет `CFBundleShortVersionString`/`CFBundleVersion` из
+  `__version__` через PlistBuddy — без этого PyInstaller оставлял `0.0.0`.
 
 ## Правки экшенов GitHub Actions
 
