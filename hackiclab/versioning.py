@@ -21,17 +21,26 @@ import re
 _BUILD_DEFAULT = 0
 
 
-def parse_version(version: str) -> tuple[int, int, int]:
-    """``"1.3.0"`` → ``(1, 3, 0)``; мусор в конце отбрасывается."""
-    numbers = [int(part) for part in re.findall(r"\d+", version or "")[:3]]
-    while len(numbers) < 3:
-        numbers.append(0)
-    return numbers[0], numbers[1], numbers[2]
+def parse_version(version: str) -> tuple[int, ...]:
+    """``"1.4.0.2"`` → ``(1, 4, 0, 2)``; числа любой длины, мусор отбрасывается."""
+    numbers = [int(part) for part in re.findall(r"\d+", version or "")]
+    if not numbers:
+        numbers = [0]
+    return tuple(numbers)
 
 
 def file_version(version: str, build: int = _BUILD_DEFAULT) -> tuple[int, int, int, int]:
-    major, minor, patch = parse_version(version)
-    return major, minor, patch, max(0, int(build))
+    """Четыре числа для версии файла: первые три из версии, четвёртое — номер сборки.
+
+    Четвёртое число в ``version`` (публичная версия уже четырёхзначная) имеет
+    приоритет над ``build``; если его нет, берётся ``build``.
+    """
+    parsed = parse_version(version)
+    nums = list(parsed[:3])
+    while len(nums) < 3:
+        nums.append(0)
+    fourth = parsed[3] if len(parsed) > 3 else int(build)
+    return nums[0], nums[1], nums[2], max(0, fourth)
 
 
 def file_version_text(version: str, build: int = _BUILD_DEFAULT) -> str:

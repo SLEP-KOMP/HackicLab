@@ -20,7 +20,7 @@ class VersionRuleTests(unittest.TestCase):
     def test_file_version_has_four_numbers(self):
         numbers = versioning.file_version(__version__, BUILD)
         self.assertEqual(len(numbers), 4)
-        self.assertEqual(numbers[:3], versioning.parse_version(__version__))
+        self.assertEqual(numbers, versioning.parse_version(__version__))
         self.assertEqual(numbers[3], BUILD)
 
     def test_text_version_matches_numbers(self):
@@ -30,7 +30,11 @@ class VersionRuleTests(unittest.TestCase):
 
     def test_short_version_is_padded(self):
         self.assertEqual(versioning.file_version("1.2", 0), (1, 2, 0, 0))
-        self.assertEqual(versioning.parse_version("2"), (2, 0, 0))
+        self.assertEqual(versioning.parse_version("2"), (2,))
+
+    def test_fourth_number_wins_over_build(self):
+        self.assertEqual(versioning.file_version("1.4.0.2", 7), (1, 4, 0, 2))
+        self.assertEqual(versioning.file_version("1.3.0", 2), (1, 3, 0, 2))
 
     def test_build_number_is_not_negative(self):
         self.assertEqual(versioning.file_version("1.0.0", -5)[3], 0)
