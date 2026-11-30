@@ -59,6 +59,7 @@ jobs:
       - name: Сборка .app (${{ matrix.arch }})
         run: |
           pyinstaller --noconfirm --windowed --target-arch ${{ matrix.arch }} --name HackicLab \
+            --osx-bundle-identifier com.hackiclab.app \
             --icon hackiclab/assets/branding/icon.icns \
             --add-data "hackiclab/assets:hackiclab/assets" \
             --hidden-import hackiclab.scanner \
@@ -74,6 +75,19 @@ jobs:
             --hidden-import hackiclab.analyzer.oc_log \
             main.py
           echo "архитектура: $(lipo -archs dist/HackicLab.app/Contents/MacOS/HackicLab)"
+
+      # PyInstaller оставляет в Info.plist 0.0.0: версия должна совпадать
+      # с релизом, иначе «О программе» и Finder показывают чужое число.
+      - name: Версия в Info.plist
+        run: |
+          plist="dist/HackicLab.app/Contents/Info.plist"
+          version="${{ steps.app.outputs.version }}"
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            /usr/libexec/PlistBuddy -c "Set :$key $version" "$plist" \
+              || /usr/libexec/PlistBuddy -c "Add :$key string $version" "$plist"
+          done
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$plist"
 
       - name: Архив
         run: |

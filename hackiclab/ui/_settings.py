@@ -26,9 +26,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import __version__, uistate
+from .. import BUILD, __version__, uistate
 from ..i18n import LANGS, tr
 from ..themes import BASE_THEMES, BUILTIN_THEMES
+from ..versioning import file_version_text
 from ._common import _h2, _muted, _release_notes_text, _val
 from ._workers import UpdateCheckWorker, UpdateDownloadWorker
 from .theme_tiles import MonitorButton
@@ -352,7 +353,9 @@ class SettingsMixin:
         # Витрина: версия, описание и ссылки (имя уже в заголовке страницы)
         hero = self._card(body)
         hv = QVBoxLayout(hero); hv.setSpacing(8)
-        meta = _muted(body, f"{tr.t('about.version')} {__version__}  ·  {tr.t('about.license')}")
+        meta = _muted(body, f"{tr.t('about.version')} {__version__}  ·  "
+                            f"{tr.t('about.file_version').format(version=file_version_text(__version__, BUILD))}"
+                            f"  ·  {tr.t('about.license')}")
         hv.addWidget(meta)
         tagline = _muted(body, tr.t("about.tagline")); tagline.setWordWrap(True)
         hv.addWidget(tagline)
@@ -401,6 +404,7 @@ class SettingsMixin:
         import PySide6
 
         tv.addWidget(_muted(body, f"{tr.t('about.version')} {__version__}  ·  "
+                                  f"{tr.t('about.file_version').format(version=file_version_text(__version__, BUILD))}  ·  "
                                   f"PySide6 {PySide6.__version__}  ·  "
                                   f"{tr.t('about.license')}"))
         v.addWidget(c_tech)
