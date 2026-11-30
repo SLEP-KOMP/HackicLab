@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 #: (префикс device-id, семейство, поддерживается, заметка RU, EN)
 AMD_PREFIXES: tuple[tuple[str, str, bool, str, str], ...] = (
     ("67", "Polaris", True, "Polaris: нативно, agdpmod не нужен.", "Polaris: native, no agdpmod."),
@@ -63,3 +65,46 @@ def gpu_note(vendor: str, device_id: str = "", name: str = "") -> dict[str, str]
         return {"ru": "Intel iGPU: поддержка зависит от поколения (до Comet Lake).",
                 "en": "Intel iGPU: support depends on generation (up to Comet Lake)."}
     return {}
+
+_VEGA_APU_MODELS = ("7030", "7035", "7330", "7335", "7430", "7530", "7535")
+
+
+def nootedred_supported(cpu_name: str) -> bool:
+    """Тянет ли NootedRed iGPU этого APU: только Vega (Ryzen 2000–5000, 7030/7035).
+
+    RDNA2/RDNA3 в NootedRed не поддерживаются: 6000 (660M/680M), 7020/7520
+    (610M), 7040/8040 (760M/780M) и Ryzen AI. Без списка моделей определить
+    нельзя: у 6000-й серии ядро Zen 3+, а iGPU уже RDNA2.
+    """
+    n = (cpu_name or "").lower()
+    m = re.search(r"ryzen\s+(?:[3579]\s+)?(?:pro\s+)?(\d{4})", n)
+    if not m:
+        return False
+    model = int(m.group(1))
+    if model >= 8000:
+        return False
+    if 7000 <= model < 8000:
+        return f"{model}" in _VEGA_APU_MODELS
+    return not 6000 <= model < 7000
+
+
+def amd_gpu_supported(device_id: str = "", name: str = "") -> bool:
+    """Есть ли у дискретной AMD драйвер в актуальных macOS.
+
+    True — Polaris/Vega/Navi 1x–2x; False — RDNA3/RDNA4 (RX 7000/9000) и
+    старые GCN (R7/R9 3xx). Неизвестное семейство считаем поддерживаемым,
+    чтобы не пугать ложным предупреждением.
+    """
+    dev = (device_id or "").lower().replace("0x", "")
+    if dev:
+        for prefix, _family, ok, _ru, _en in AMD_PREFIXES:
+            if dev.startswith(prefix):
+                return ok
+    low = (name or "").lower()
+    if re.search(r"\brx\s*9\d{3}", low) or re.search(r"\brx\s*7\d{3}", low):
+        return False
+    if re.search(r"\br[79]\s*3\d{2}\b", low):
+        return False
+    if re.search(r"\brx\s*[456]\d{2,3}\b", low) or "vega" in low:
+        return True
+    return True

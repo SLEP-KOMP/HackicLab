@@ -30,5 +30,38 @@ class EthChipsetTests(unittest.TestCase):
         self.assertEqual(eth_chipset_from_name("Some USB NIC"), "")
 
 
+
+class IntelModelTests(unittest.TestCase):
+    """Windows пишет «Core(TM) Ultra»: разбор не должен срываться в Core 2."""
+
+    def test_core_ultra_meteor_lake(self):
+        from hackiclab.scanner.classify import parse_intel_model
+        self.assertEqual(parse_intel_model("Intel(R) Core(TM) Ultra 7 155H"),
+                         (12, "Meteor Lake"))
+
+    def test_core_ultra_arrow_lake(self):
+        from hackiclab.scanner.classify import parse_intel_model
+        self.assertEqual(parse_intel_model("Intel(R) Core(TM) Ultra 9 285K"),
+                         (15, "Arrow Lake"))
+
+    def test_regular_core_still_parses(self):
+        from hackiclab.scanner.classify import parse_intel_model
+        self.assertEqual(parse_intel_model("Intel(R) Core(TM) i5-7200U"),
+                         (7, "Kaby Lake"))
+
+
+class AmdApuSupportTests(unittest.TestCase):
+    def test_vega_apu_is_supported(self):
+        from hackiclab.knowledge.gpu_support import nootedred_supported
+        self.assertTrue(nootedred_supported("AMD Ryzen 5 4500U with Radeon Graphics"))
+        self.assertTrue(nootedred_supported("AMD Ryzen 7 5700U"))
+
+    def test_rdna2_and_rdna3_apus_are_not(self):
+        from hackiclab.knowledge.gpu_support import nootedred_supported
+        for name in ("AMD Ryzen 7 7735HS", "AMD Ryzen 7 7840U",
+                     "AMD Ryzen 5 7520U", "AMD Ryzen AI 9 365"):
+            self.assertFalse(nootedred_supported(name), name)
+
+
 if __name__ == "__main__":
     unittest.main()

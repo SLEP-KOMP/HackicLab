@@ -291,6 +291,10 @@ def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> by
         k["Patch"] = []  # заполняется AMD_Vanilla в сборщике
     else:
         cfg["Kernel"]["Patch"] = []
+        if profile.cpu.generation >= 12:
+            # Alder Lake и новее: без ProvideCurrentCpuInfo ядро не видит
+            # P- и E-ядра (Dortania, Alder Lake / CpuTopologyRebuild README).
+            k["Quirks"]["ProvideCurrentCpuInfo"] = True
         if _is_pentium_celeron(profile):
             # сообщество (Lux Darkus): Pentium/Celeron 7–12 gen запускаются только
             # с подменой CPUID и DummyPowerManagement, иначе паника

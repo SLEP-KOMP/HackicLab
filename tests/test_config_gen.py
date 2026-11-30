@@ -97,6 +97,18 @@ class ConfigGenTests(unittest.TestCase):
                          cfg["DeviceProperties"]["Add"])
 
 
+    def test_alder_lake_needs_provide_current_cpu_info(self):
+        modern = desktop_profile()
+        modern.cpu = CPUInfo(name="Intel Core i5-13500", vendor="intel",
+                             generation=13, codename="Raptor Lake")
+        cfg = plistlib.loads(generate_config_plist(modern, BuildOptions()))
+        self.assertTrue(cfg["Kernel"]["Quirks"]["ProvideCurrentCpuInfo"])
+
+    def test_coffee_lake_keeps_quirk_off(self):
+        cfg = plistlib.loads(generate_config_plist(desktop_profile(), BuildOptions()))
+        self.assertFalse(cfg["Kernel"]["Quirks"]["ProvideCurrentCpuInfo"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

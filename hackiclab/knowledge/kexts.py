@@ -406,7 +406,9 @@ def _cpu_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
                    "AppleMCEReporterDisabler")
         return
     chosen.add("RestrictEvents", "CPUFriend")
-    if profile.cpu.generation >= 12:
+    # CpuTopologyRebuild знает Alder/Raptor/Arrow Lake, но не Meteor Lake.
+    if (profile.cpu.generation >= 12
+            and "meteor" not in (profile.cpu.codename or "").lower()):
         chosen.add("CpuTopologyRebuild")
 
 
@@ -425,9 +427,12 @@ def _gpu_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
         return
     if gpu.vendor == "intel" or (profile.igpu and profile.igpu.vendor == "intel"):
         chosen.add("WhateverGreen")
-    # AMD APU (Raven/Vega в Ryzen) без дискретки: iGPU тянет только NootedRed
+    # AMD APU без дискретки: NootedRed тянет только Vega (Ryzen 2000–5000,
+    # 7030/7035). У 6000+ iGPU уже RDNA2/RDNA3, и NootedRed их не поддерживает.
+    from .gpu_support import nootedred_supported
     apu = (profile.igpu is not None and profile.igpu.vendor == "amd"
-           and not profile.dgpu)
+           and not profile.dgpu
+           and nootedred_supported(profile.cpu.name))
     if gpu.vendor == "amd":
         if _is_navi2x(gpu):
             chosen.add("NootRX", "RadeonSensor", "SMCRadeonGPU")

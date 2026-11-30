@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from ..builder.config_gen import _macos_major
+from .gpu_support import amd_gpu_supported, nootedred_supported
 from .storage_support import storage_notes
+from .wifi_bt import is_unsupported as wifi_unsupported
 
 
 def _has(name: str, *keys: str) -> bool:
@@ -92,4 +94,101 @@ def warnings_for(profile, target: str = "") -> list[tuple[str, str]]:
                 "Broadcom Wi-Fi on macOS 26: the OCLP set no longer works and a "
                 "Tahoe Wi-Fi root patch ships separately. Without it Wi-Fi stays "
                 "down — alternative: an Intel module (itlwm + HeliPort)."))
+
+    # --- AMD: границы AMD Vanilla и iGPU APU ---
+    is_amd = (getattr(cpu, "vendor", "") or "").lower() == "amd"
+    igpu = getattr(profile, "igpu", None)
+    dgpu = getattr(profile, "dgpu", None)
+    cn_low = (getattr(cpu, "codename", "") or "").lower()
+    gpu_explained = False
+    if is_amd:
+        if gen == 0 and "pre-zen" in cn_low:
+            out.append((
+                "AMD вне Zen (Excavator/Jaguar): патчи AMD Vanilla рассчитаны на "
+                "15h–19h, но iGPU Radeon R4/R5 macOS не поддерживает — нужна "
+                "дискретная AMD.",
+                "Non-Zen AMD (Excavator/Jaguar): AMD Vanilla patches cover "
+                "15h–19h, but macOS has no driver for the Radeon R4/R5 iGPU — "
+                "an AMD dGPU is required."))
+            gpu_explained = True
+        elif gen == 0:
+            out.append((
+                "Семейство AMD не распознано: AMD Vanilla не гарантирует "
+                "загрузку — уточните модель CPU.",
+                "AMD family not recognised: AMD Vanilla does not guarantee "
+                "booting — check the CPU model."))
+        elif "zen 5" in cn_low:
+            out.append((
+                "Ryzen 9000 (Zen 5): AMD Vanilla заявлен до Zen 4 — патчей для "
+                "Zen 5 нет, загрузка не гарантирована.",
+                "Ryzen 9000 (Zen 5): AMD Vanilla is listed up to Zen 4 — there "
+                "are no Zen 5 patches, so booting is not guaranteed."))
+        if (igpu is not None and (igpu.vendor or "").lower() == "amd"
+                and dgpu is None and gen != 0
+                and not nootedred_supported(cpu.name)):
+            out.append((
+                "AMD iGPU RDNA2/RDNA3 (Ryzen 6000/7000/8000, 7020/7520): "
+                "NootedRed поддерживает только Vega — без дискретной AMD "
+                "ускорения не будет.",
+                "AMD RDNA2/RDNA3 iGPU (Ryzen 6000/7000/8000, 7020/7520): "
+                "NootedRed supports Vega only, so there is no acceleration "
+                "without an AMD dGPU."))
+            gpu_explained = True
+    elif ((getattr(cpu, "vendor", "") or "").lower() == "intel" and gen >= 12
+          and ("meteor" in cn_low or "arrow" in cn_low)):
+        out.append((
+                "Intel Meteor/Arrow Lake: официальной поддержки в macOS нет, "
+                "работает только экспериментально; iGPU без драйвера — нужна "
+                "дискретная AMD.",
+                "Intel Meteor/Arrow Lake: macOS has no official support, it "
+                "works experimentally at best; the iGPU has no driver — an AMD "
+                "dGPU is required."))
+        gpu_explained = True
+
+    if (dgpu is not None and (dgpu.vendor or "").lower() == "amd"
+            and not amd_gpu_supported(getattr(dgpu, "device_id", ""),
+                                      getattr(dgpu, "name", ""))):
+        out.append((
+            "AMD RDNA3/RDNA4 (RX 7000/9000) и старые GCN: драйвера в macOS нет — "
+            "нужна Polaris/Vega/Navi 1x–2x.",
+            "AMD RDNA3/RDNA4 (RX 7000/9000) and old GCN have no macOS driver — "
+            "use Polaris/Vega/Navi 1x–2x."))
+        gpu_explained = True
+
+    if dgpu is not None and (dgpu.vendor or "").lower() == "nvidia":
+        if major >= 12 and not any("Web Driver" in ru or "Web Driver" in en
+                                   for ru, en in out):
+            out.append((
+                "NVIDIA без драйвера для этой macOS: отключите карту "
+                "(-wegnoegpu) и используйте поддерживаемую AMD или iGPU.",
+                "NVIDIA has no driver for this macOS: disable the card "
+                "(-wegnoegpu) and use a supported AMD GPU or the iGPU."))
+        gpu_explained = True
+
+    if not gpu_explained:
+        accel = False
+        if dgpu is not None and (dgpu.vendor or "").lower() == "amd":
+            accel = amd_gpu_supported(getattr(dgpu, "device_id", ""),
+                                      getattr(dgpu, "name", ""))
+        if igpu is not None and (igpu.vendor or "").lower() == "intel":
+            accel = accel or (2 <= gen <= 10)
+        if igpu is not None and (igpu.vendor or "").lower() == "amd":
+            accel = accel or nootedred_supported(cpu.name)
+        if not accel:
+            out.append((
+                "Нет GPU с драйвером macOS: система не получит ускорения — "
+                "нужна AMD Polaris/Vega/Navi или Intel iGPU до Comet Lake.",
+                "No GPU with a macOS driver: there will be no acceleration — "
+                "use AMD Polaris/Vega/Navi or an Intel iGPU up to Comet Lake."))
+
+    # --- Wi-Fi без штатного драйвера ---
+    net = getattr(profile, "net", None)
+    if net is not None:
+        chip = (getattr(net, "wifi_chipset", "") or "").lower()
+        if chip and wifi_unsupported(chip, getattr(net, "wifi_name", "") or ""):
+            out.append((
+                f"Wi-Fi ({chip}) не поддерживается macOS: замените модуль на "
+                "Intel AX200/AX210 (itlwm) или BCM94360.",
+                f"Wi-Fi ({chip}) is not supported by macOS: replace the module "
+                "with Intel AX200/AX210 (itlwm) or BCM94360."))
     return out

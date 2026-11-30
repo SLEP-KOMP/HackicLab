@@ -64,7 +64,10 @@ _CODENAMES = {
 
 def parse_intel_model(name: str) -> tuple[int, str]:
     """(generation, codename) из строки модели Intel CPU; (0, '') если неизвестно."""
-    low = name.lower()
+    # Windows отдаёт «Intel(R) Core(TM) Ultra 7 155H»: без чистки «(TM)» и «(R)»
+    # правило «core ultra» не срабатывало и CPU Ultra уезжал в Core 2.
+    low = re.sub(r"\((?:tm|r)\)|[®™]", "", name.lower())
+    low = re.sub(r"\s+", " ", low).strip()
 
     if "core ultra" in low:
         # Meteor Lake (Core Ultra 1xx) и Arrow Lake (Core Ultra 2xx).
@@ -127,7 +130,7 @@ def infer_intel_gen(name: str) -> tuple[int, str, str]:
     n = name.lower()
     rules = [
         (("15th", "arrow", "core ultra 200"), 15, "Arrow Lake", "Arrow Lake"),
-        (("core ultra",), 14, "Meteor Lake", "Meteor Lake"),
+        (("core ultra",), 12, "Meteor Lake", "Meteor Lake"),
         (("14th", "raptor lake refresh"), 14, "Raptor Lake Refresh", "Raptor Lake"),
         (("13th", "raptor"), 13, "Raptor Lake", "Raptor Lake"),
         (("12th", "alder"), 12, "Alder Lake", "Alder Lake"),

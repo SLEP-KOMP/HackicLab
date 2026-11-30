@@ -1,3 +1,15 @@
+## Что нового в 1.4.0
+
+- Проверена база реальных конфигураций hackmate-hwdb: 64 лога, 45 конфигураций, автосборка EFI проходит для всех.
+- Intel Core Ultra (Meteor Lake, Arrow Lake): «Core(TM) Ultra» в имени Windows больше не сбивает разбор — раньше такой CPU определялся как Core 2 с потолком High Sierra.
+- Intel 12-го поколения и новее: автоматически включается ProvideCurrentCpuInfo — без него ядро не видит P- и E-ядра.
+- CpuTopologyRebuild больше не добавляется для Meteor Lake: кекст поддерживает Alder/Raptor/Arrow Lake, а не Meteor.
+- NootedRed ставится только для Vega APU (Ryzen 2000–5000, 7030/7035/7330/7430/7530): RDNA2/RDNA3 iGPU (Ryzen 6000/7000/8000) больше не получают ложной надежды.
+- Новые предупреждения: Ryzen 9000 (Zen 5) без патчей AMD Vanilla; AMD вне Zen (Excavator/Jaguar) и iGPU R4/R5; Meteor/Arrow Lake как экспериментальные; AMD RDNA3/RDNA4 (RX 7000/9000) и старый GCN; отсутствие GPU с драйвером macOS; Wi-Fi Realtek/MediaTek без драйвера.
+- По базе: 28 из 45 конфигураций собираются с графическим ускорением, 17 — без (iGPU Xe, NVIDIA, RDNA3/RDNA4).
+
+Файлы релиза: `HackicLab_1.4.0_windows_x64.exe`, `HackicLab_1.4.0_macos_apple_silicon.zip`, `HackicLab_1.4.0_macos_intel.zip` (+ `.sha256`).
+
 ## Что нового в 1.3.0
 
 - Определение процессоров Intel Core Ultra (Meteor Lake, Arrow Lake) и Xeon W; поколения 11–15 больше не схлопываются в старые ключи.
@@ -15,4 +27,5 @@
 - Broadcom Wi-Fi на Tahoe: набор OCLP и его root-патч драйвер не возвращают — в EFI он больше не кладётся, вместо него отдельное предупреждение и патч.
 
 Файлы релиза: `HackicLab_1.3.0_windows_x64.exe`, `HackicLab_1.3.0_macos_apple_silicon.zip`, `HackicLab_1.3.0_macos_intel.zip` (+ `.sha256`).
+
 

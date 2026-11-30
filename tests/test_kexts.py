@@ -425,5 +425,30 @@ class AmdNaviKextTests(unittest.TestCase):
                 self.assertFalse({"NootRX", "WhateverGreen"} <= set(names), target)
 
 
+
+class HwdbKextTests(unittest.TestCase):
+    def test_rdna2_apu_skips_nootedred(self):
+        profile = HardwareProfile(platform="laptop")
+        profile.cpu = CPUInfo(name="AMD Ryzen 7 7735HS", vendor="amd",
+                              generation=12, codename="Zen 4")
+        profile.igpu = GPUInfo(name="AMD Radeon 680M", vendor="amd", is_integrated=True)
+        names = [e.name for e in select_kexts(profile, target_macos="Tahoe")]
+        self.assertNotIn("NootedRed", names)
+
+    def test_meteor_lake_skips_cpu_topology_rebuild(self):
+        profile = HardwareProfile(platform="laptop")
+        profile.cpu = CPUInfo(name="Intel(R) Core(TM) Ultra 7 155H", vendor="intel",
+                              generation=12, codename="Meteor Lake")
+        names = [e.name for e in select_kexts(profile, target_macos="Sequoia")]
+        self.assertNotIn("CpuTopologyRebuild", names)
+
+    def test_alder_lake_keeps_cpu_topology_rebuild(self):
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="Intel Core i5-13500", vendor="intel",
+                              generation=13, codename="Raptor Lake")
+        names = [e.name for e in select_kexts(profile, target_macos="Sequoia")]
+        self.assertIn("CpuTopologyRebuild", names)
+
+
 if __name__ == "__main__":
     unittest.main()
