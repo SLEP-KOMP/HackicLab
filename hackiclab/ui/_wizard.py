@@ -549,7 +549,7 @@ class WizardMixin:
             self.wiz_macos_hint.setText(tr.t("wizard.macos.no_profile"))
             return
         from ..knowledge.mac_range import ORDER as MACOS_ORDER
-        from ..knowledge.oc_platforms import MACOS_VERSIONS, max_macos_for
+        from ..knowledge.oc_platforms import BUILDABLE_MACOS, max_macos_for
         # Потолок — та же функция, что у сборки: у AMD и Skylake-X он выше,
         # чем «поколение по таблице», и список версий расходился с результатом.
         ceiling = max_macos_for(profile)
@@ -561,7 +561,7 @@ class WizardMixin:
 
         limit = rank(ceiling)
         self.wiz_macos_hint.setText(tr.t("wizard.macos.hint").format(max=ceiling))
-        for entry in MACOS_VERSIONS:
+        for entry in BUILDABLE_MACOS:
             name = entry.get("name", "")
             if limit >= 0 and rank(name) > limit:
                 continue

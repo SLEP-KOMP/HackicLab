@@ -299,11 +299,12 @@ def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> by
             k["Emulate"]["Cpuid1Mask"] = bytes([0xFF] * 4 + [0] * 12)
             k["Emulate"]["DummyPowerManagement"] = True
 
-    # Broadcom Wi-Fi на Sonoma 14+: штатный IOSkywalkFamily не даёт
+    # Broadcom Wi-Fi на Sonoma/Sequoia: штатный IOSkywalkFamily не даёт
     # загрузиться legacy-драйверу из набора OCLP — исключаем его на 23.x+.
+    # На macOS 26 (Tahoe) набор OCLP не работает вовсе, поэтому и блок не нужен.
     if ((profile.net.wifi_chipset or "").lower() == "broadcom"
             and _patch_on(options, "wifi_broadcom_efi")
-            and _macos_major(_target_of(options, profile)) >= 14):
+            and 14 <= _macos_major(_target_of(options, profile)) < 26):
         k["Block"] = [{
             "Arch": "x86_64",
             "Comment": "Broadcom legacy Wi-Fi: IOSkywalk downgrade",

@@ -84,7 +84,9 @@ def max_macos_for(profile: HardwareProfile) -> str:
 
 # Версии macOS с их кодовыми именами
 MACOS_VERSIONS: list[dict] = [
-    {"name": "macOS Golden Gate", "version": "27", "release": 2026},
+    # Golden Gate — только Apple Silicon: ядро и драйверы без x86-64, поэтому
+    # EFI для неё на Hackintosh не собирается (флаг buildable).
+    {"name": "macOS Golden Gate", "version": "27", "release": 2026, "buildable": False},
     {"name": "macOS Tahoe", "version": "26", "release": 2025},
     {"name": "macOS Sequoia", "version": "15", "release": 2024},
     {"name": "macOS Sonoma", "version": "14", "release": 2023},
@@ -95,3 +97,8 @@ MACOS_VERSIONS: list[dict] = [
     {"name": "macOS Mojave", "version": "10.14", "release": 2018},
     {"name": "macOS High Sierra", "version": "10.13", "release": 2017},
 ]
+
+#: Версии, под которые можно собрать EFI на x86 (все, кроме Golden Gate).
+BUILDABLE_MACOS: tuple[dict, ...] = tuple(
+    v for v in MACOS_VERSIONS if v.get("buildable", True)
+)

@@ -101,18 +101,37 @@ P_WIFI_BCM_EFI = Patch(
     source="OpenCore-Legacy-Patcher payloads, Dortania",
 )
 
-#: Root-патч OCLP: возвращает драйвер Wi-Fi в систему.
+#: Root-патч OCLP: возвращает драйвер Wi-Fi в систему (Sonoma/Sequoia).
 P_WIFI_BCM_ROOT = Patch(
     "wifi_broadcom_root", "wifi", "system",
-    "Broadcom Wi-Fi: root-патч OCLP",
-    "Broadcom Wi-Fi: OCLP root patch",
-    "После установки запустить OpenCore Legacy Patcher → Post-Install Root "
-    "Patch, иначе набор кекстов не заработает. Нужны SIP 03080000 и "
-    "SecureBootModel Disabled; root-патч повторять после каждого обновления.",
-    "After installation run OpenCore Legacy Patcher → Post-Install Root Patch, "
-    "otherwise the kext set does nothing. Requires SIP 03080000 and "
-    "SecureBootModel Disabled; re-apply the root patch after every update.",
+    "Broadcom Wi-Fi: root-патч OCLP (Sonoma/Sequoia)",
+    "Broadcom Wi-Fi: OCLP root patch (Sonoma/Sequoia)",
+    "На Sonoma и Sequoia после установки запустить OpenCore Legacy Patcher → "
+    "Post-Install Root Patch, иначе набор кекстов не заработает. Нужны SIP "
+    "03080000 и SecureBootModel Disabled; root-патч повторять после каждого "
+    "обновления. На macOS 26 этот способ больше не возвращает драйвер.",
+    "On Sonoma and Sequoia run OpenCore Legacy Patcher → Post-Install Root "
+    "Patch after installation, otherwise the kext set does nothing. Requires "
+    "SIP 03080000 and SecureBootModel Disabled; re-apply after every update. "
+    "On macOS 26 this no longer restores the driver.",
     source="5T33Z0 WiFi_Sonoma, chriswayg Broadcom guide",
+)
+
+#: macOS 26: набор OCLP и его root-патч Broadcom больше не работают.
+P_WIFI_BCM_TAHOE = Patch(
+    "wifi_broadcom_tahoe", "wifi", "system",
+    "Broadcom Wi-Fi на macOS 26: отдельный root-патч",
+    "Broadcom Wi-Fi on macOS 26: a separate root patch",
+    "На Tahoe OCLP-набор из IOSkywalkFamily/IO80211FamilyLegacy драйвер не "
+    "возвращает. Рабочие варианты сообщества — SimpleBCM (laobamac) или "
+    "OCLP-CustoMac; AppleVTD-проекты (BroadcomVTD) на AMD недоступны. Пока "
+    "патча нет, Wi-Fi не поднимется: альтернатива — Intel-модуль с itlwm.",
+    "On Tahoe the OCLP set (IOSkywalkFamily/IO80211FamilyLegacy) no longer "
+    "restores the driver. Community options are SimpleBCM (laobamac) or "
+    "OCLP-CustoMac; AppleVTD-based projects (BroadcomVTD) do not work on AMD. "
+    "Until a patch is applied Wi-Fi stays down — use an Intel module with itlwm.",
+    auto=False,
+    source="perez987/Fenvi-wifi-back-on-Sonoma-Sequoia-Tahoe, laobamac SimpleBCM",
 )
 
 #: Звук: AppleALC требует layout-id, иначе звука нет.
@@ -226,6 +245,7 @@ CATALOG: tuple[Patch, ...] = (
     P_WIFI_BCM_EFI, P_WIFI_BCM_ROOT, P_AUDIO_ALCID,
     P_GPU_NAVI_AGDP, P_SECURITY_FOR_ROOT, P_OCLP_AMFI,
     P_AUDIO_TAHOE, P_BT_INTEL_26, P_OTA_REVPATCH, P_WIFI_BCM_COMPANION,
+    P_WIFI_BCM_TAHOE,
 )
 
 
@@ -314,9 +334,14 @@ def plan(profile, target_macos: str = "") -> list[Patch]:
     if _is_rx580_2048sp(profile):
         out += [P_GPU_RX580_SPOOF, P_GPU_RX580_VBIOS]
     if _is_broadcom(profile) and major >= 14:
-        out += [P_WIFI_BCM_EFI, P_WIFI_BCM_ROOT]
-        if major >= 15:
-            out.append(P_WIFI_BCM_COMPANION)
+        if major >= 26:
+            # На Tahoe OCLP-набор драйвер не возвращает: кексты не кладём,
+            # предупреждаем и предлагаем отдельный root-патч.
+            out.append(P_WIFI_BCM_TAHOE)
+        else:
+            out += [P_WIFI_BCM_EFI, P_WIFI_BCM_ROOT]
+            if major >= 15:
+                out.append(P_WIFI_BCM_COMPANION)
     if _has_audio(profile):
         out.append(P_AUDIO_ALCID)
         if major >= 26:

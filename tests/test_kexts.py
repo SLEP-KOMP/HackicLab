@@ -276,12 +276,19 @@ class AmdAndLegacyWifiTests(unittest.TestCase):
         self.assertIn("NVMeFix", with_nvme)
         self.assertNotIn("NVMeFix", without)
 
-    def test_broadcom_legacy_set_from_sonoma(self):
-        """Apple вырезала Broadcom в macOS 14; Ventura ещё работает нативно."""
-        for target in ("Sonoma", "Tahoe"):
+    def test_broadcom_legacy_set_from_sonoma_to_sequoia(self):
+        """Apple вырезала Broadcom в macOS 14; Ventura ещё работает нативно.
+
+        В macOS 26 (Tahoe) набор OCLP перестал возвращать драйвер, поэтому
+        кексты не кладём: нужен отдельный root-патч (SimpleBCM/OCLP-CustoMac).
+        """
+        for target in ("Sonoma", "Sequoia"):
             names = [k.name for k in select_kexts(_amd_profile(), target_macos=target)]
             for kext in ("AMFIPass", "IOSkywalkFamily", "IO80211FamilyLegacy"):
                 self.assertIn(kext, names, target)
+        tahoe = [k.name for k in select_kexts(_amd_profile(), target_macos="Tahoe")]
+        for kext in ("AMFIPass", "IOSkywalkFamily", "IO80211FamilyLegacy"):
+            self.assertNotIn(kext, tahoe, "Tahoe")
 
     def test_broadcom_on_ventura_needs_no_legacy_set(self):
         names = [k.name for k in select_kexts(_amd_profile(), target_macos="Ventura")]

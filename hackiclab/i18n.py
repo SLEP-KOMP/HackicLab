@@ -514,7 +514,7 @@ T = {
         "build.ku_failed": "Не удалось проверить обновления: {err}",
         "build.range": "Рекомендуем: {recommended}. Минимум — {lowest}, потолок по железу — {highest}.",
         "build.macos_maybe_incompat": "Версия может быть несовместима с вашим железом",
-        "build.macos27_warning": "macOS 27 Golden Gate не запускается нативно: только через Liberator или другой патчер. Нужны x86-64 примерно с 2011 года, 8 ГБ ОЗУ и NVIDIA GTX 16/RTX 20 или новее.",
+        "build.macos27_warning": "macOS 27 Golden Gate выпускается только для Apple Silicon: поддержка Intel в ней прекращена, x86-64-ядра нет. На Hackintosh она не загрузится — максимальная версия для этого железа macOS 26 Tahoe.",
         "build.gpu_nvidia_warning": "Видеокарта NVIDIA не поддерживается macOS 11 и новее: нужно либо OCLP, либо более старая macOS, иначе аппаратного ускорения не будет.",
         "build.macos_auto": "— Авто (максимум для железа) —",
         # usb wizard
@@ -1335,7 +1335,7 @@ T = {
         "build.ku_failed": "Update check failed: {err}",
         "build.range": "Recommended: {recommended}. Minimum — {lowest}, hardware ceiling — {highest}.",
         "build.macos_maybe_incompat": "Version may be incompatible with your hardware",
-        "build.macos27_warning": "macOS 27 Golden Gate does not run natively: only via Liberator or another patcher. Requires x86-64 from about 2011, 8 GB RAM and NVIDIA GTX 16/RTX 20 or newer.",
+        "build.macos27_warning": "macOS 27 Golden Gate ships for Apple silicon only: Intel support has ended and there is no x86-64 kernel. It will not boot on a Hackintosh — the maximum for this hardware is macOS 26 Tahoe.",
         "build.gpu_nvidia_warning": "NVIDIA GPUs are unsupported on macOS 11 and newer: use OCLP or an older macOS, otherwise there is no hardware acceleration.",
         "build.macos_auto": "— Auto (max for hardware) —",
         # usb wizard

@@ -5,6 +5,11 @@ High Sierra, а iMacPro1,1 не «доживает» до Tahoe (iMac Pro 2017 �
 Sequoia, но уже вычеркнут из списка Tahoe). Таблица — только те
 модели, которые встречаются в SMBIOS_MAP/_AMD_DESKTOP_SMBIOS; сверять с
 официальными списками Apple при добавлении новых.
+
+Golden Gate (27) здесь не встречается ни у одной модели: система ставится
+только на Apple Silicon, Intel-модели (и MacPro7,1 в том числе) в ней
+отсутствуют. Поэтому потолок у всех — Tahoe, а подробности для пользователя
+пишет ``mac_range``.
 """
 
 from __future__ import annotations
@@ -53,14 +58,21 @@ def support(model: str) -> tuple[str, str] | None:
 
 
 def supports(model: str, macos: str) -> bool:
-    """Поддерживает ли модель указанную macOS (неизвестная модель — да)."""
+    """Поддерживает ли модель указанную macOS (неизвестная модель — да).
+
+    Разрыв в списке версий — это отсутствие модели в этой системе, а не
+    «поддерживается»: иначе iMacPro1,1 считался бы живым в Golden Gate.
+    """
     rng = support(model)
     if rng is None:
         return True
     need = index_of(macos)
     if need < 0:
         return True
-    return index_of(rng[0]) <= need <= index_of(rng[1])
+    lo, hi = index_of(rng[0]), index_of(rng[1])
+    if lo < 0 or hi < 0:
+        return True
+    return lo <= need <= hi
 
 
 def pick(candidates: list[str], macos: str) -> str:

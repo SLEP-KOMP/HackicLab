@@ -107,7 +107,15 @@ class Analyzer:
                     known_names.add(e.name)
                     required.append(e)
         present = self._discover_kexts(folder)
+        # Сверяемся с тем, что сборщик реально положил бы в EFI для этой macOS.
+        # На Tahoe набор OCLP для Broadcom не нужен: Apple данных адресов
+        # больше не поддерживает, и OCLP их не возвращает — такие «пропажи»
+        # не должны выглядеть ошибкой аудита.
+        built = [e.name for e in select_kexts(
+            self.profile, "itlwm", usb_toolbox=True, target_macos=self.target_macos)]
         for e in required:
+            if e.name not in built:
+                continue
             nm = e.bundle_name or e.name
             if nm not in present and e.name not in present:
                 self.issues.append(AnalysisIssue(

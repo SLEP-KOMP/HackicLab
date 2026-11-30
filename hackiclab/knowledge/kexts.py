@@ -298,17 +298,22 @@ def _fit_smbios(model: str, target: str, ladder: tuple[str, ...]) -> str:
 
 
 _BRCM_LEGACY_FROM = _MACOS_ORDER.index("Sonoma")
+#: Последняя система, где набор OCLP для Broadcom ещё работает (Sequoia).
+_BRCM_LEGACY_TO = _MACOS_ORDER.index("Sequoia")
 
 
 def _needs_brcm_legacy(target_macos: str = "") -> bool:
-    """Нужен ли набор OCLP для Broadcom: с macOS 14 Apple убрала драйверы.
+    """Нужен ли набор OCLP для Broadcom: драйверы есть только в Sonoma/Sequoia.
 
-    До Sonoma (включая Ventura) BCM4360/43602 работают нативно.
-    Пустая цель считается актуальной macOS — тогда набор тоже нужен.
+    До Sonoma (включая Ventura) BCM4360/43602 работают нативно. На macOS 26
+    (Tahoe) набор OCLP из этих кекстов больше не работает — нужен отдельный
+    root-патч, поэтому «набор в EFI» в сборку под Tahoe не кладём.
+    Пустая цель («Авто») — это максимальная macOS, то есть Tahoe: набор нужен.
     """
     if not target_macos:
         return True
-    return _macos_idx(target_macos) >= _BRCM_LEGACY_FROM
+    idx = _macos_idx(target_macos)
+    return _BRCM_LEGACY_FROM <= idx <= _BRCM_LEGACY_TO
 
 
 def macos_in_range(entry: KextEntry, target_macos: str = "") -> bool:

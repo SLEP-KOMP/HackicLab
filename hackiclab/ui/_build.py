@@ -57,9 +57,9 @@ class BuildPageMixin:
         mv = QVBoxLayout(mb)
         mrow = QHBoxLayout()
         self.macos_combo = QComboBox()
-        from ..knowledge.oc_platforms import MACOS_VERSIONS
+        from ..knowledge.oc_platforms import BUILDABLE_MACOS
         self.macos_combo.addItem(tr.t("build.macos_auto"), "")
-        for mver in MACOS_VERSIONS:
+        for mver in BUILDABLE_MACOS:
             # номер версии в подписи: по «15» ориентироваться проще, чем по имени
             self.macos_combo.addItem(
                 f"{mver['name']} ({mver['version']})", mver["name"])

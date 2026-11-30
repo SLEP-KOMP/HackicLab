@@ -20,6 +20,13 @@ def warnings_for(profile, target: str = "") -> list[tuple[str, str]]:
     if cpu is None:
         return out
     gen = int(getattr(cpu, "generation", 0) or 0)
+    # Пустая цель — это «авто», то есть потолок железа, а не Tahoe по умолчанию.
+    if not str(target or "").strip():
+        try:
+            from .oc_platforms import max_macos_for
+            target = max_macos_for(profile)
+        except Exception:
+            target = ""
     major = _macos_major(target)
 
     if (getattr(cpu, "vendor", "") == "intel" and gen < 4 and major >= 12):
@@ -69,4 +76,20 @@ def warnings_for(profile, target: str = "") -> list[tuple[str, str]]:
             "и SecureBootModel Disabled (или iBridged).",
             "OTA updates on macOS 14.4+: RestrictEvents, revpatch=sbvmm and "
             "SecureBootModel Disabled (or iBridged) are required."))
+        if major >= 27:
+            # Golden Gate — только Apple Silicon: ядра x86-64 там нет.
+            out.append((
+                "macOS 27 Golden Gate поддерживает только Apple Silicon: на "
+                "Hackintosh она не загрузится. Потолок для x86 — macOS 26 Tahoe.",
+                "macOS 27 Golden Gate supports Apple silicon only: it will not boot "
+                "on a Hackintosh. The x86 ceiling is macOS 26 Tahoe."))
+        net = getattr(profile, "net", None)
+        if net is not None and (getattr(net, "wifi_chipset", "") or "").lower() == "broadcom":
+            out.append((
+                "Broadcom Wi-Fi на macOS 26: набор OCLP прекратил работать, "
+                "root-патч Wi-Fi для Tahoe вышел/выходит отдельно. Без него Wi-Fi "
+                "не поднимется — альтернатива: Intel-модуль (itlwm + HeliPort).",
+                "Broadcom Wi-Fi on macOS 26: the OCLP set no longer works and a "
+                "Tahoe Wi-Fi root patch ships separately. Without it Wi-Fi stays "
+                "down — alternative: an Intel module (itlwm + HeliPort)."))
     return out

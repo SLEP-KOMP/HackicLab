@@ -47,8 +47,12 @@ class PatchPlanMixin(unittest.TestCase):
     def test_broadcom_set_only_from_sonoma(self):
         p = _ryzen_rx580()
         self.assertNotIn("wifi_broadcom_efi", self.ids(p, "Ventura"))
-        for target in ("Sonoma", "Sequoia", "Tahoe"):
+        for target in ("Sonoma", "Sequoia"):
             self.assertIn("wifi_broadcom_efi", self.ids(p, target), target)
+        # macOS 26: набор OCLP драйвер не возвращает — вместо него отдельный патч
+        tahoe = self.ids(p, "Tahoe")
+        self.assertNotIn("wifi_broadcom_efi", tahoe)
+        self.assertIn("wifi_broadcom_tahoe", tahoe)
 
     def test_rx580_2048sp_gets_both_gpu_patches(self):
         ids = self.ids(_ryzen_rx580(), "Sonoma")
