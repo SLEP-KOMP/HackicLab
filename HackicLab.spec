@@ -58,6 +58,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
+    version=str(SPEC_DIR / "version_info.txt"),
     name=EXE_NAME,
     debug=False,
     bootloader_ignore_signals=False,
