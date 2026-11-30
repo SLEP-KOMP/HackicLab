@@ -129,6 +129,82 @@ def pick_wifi(enabled: list[str]) -> str:
     return names[0]
 
 
+def _pnp_keys(value) -> tuple[str, str]:
+    """Полный PNP id без экземпляра и укороченный VEN&DEV для сверки."""
+    low = str(value or "").strip().lower()
+    full = "\\".join(low.split("\\")[:2])
+    m = re.search(r"ven_[0-9a-f]{4}&dev_[0-9a-f]{4}", low)
+    return full, (m.group(0) if m else full)
+
+
+def _effective_vram(adapter_ram, pnp: str,
+                    reg_vram: dict[str, int]) -> int:
+    """Реальный объём VRAM: реестр важнее WMI, если он больше AdapterRAM."""
+    vram = int(adapter_ram or 0)
+    full, dev = _pnp_keys(pnp)
+    real = reg_vram.get(full) or reg_vram.get(dev)
+    return real if real and real > vram else vram
+
+
+def _registry_vram_bytes() -> dict[str, int]:
+    """Объём VRAM из реестра драйвера: PNP device id -> байты.
+
+    WMI ``Win32_VideoController.AdapterRAM`` — 32-битное поле, поэтому карты
+    на 6/8/16 ГБ показывают 4096 МБ или 0. Драйвер пишет реальный объём в
+    ``HardwareInformation.qwMemorySize`` (REG_QWORD, Windows 10+), а старые
+    драйверы — в ``HardwareInformation.MemorySize`` (REG_BINARY, 4/8 байт).
+    Ключи сопоставляем по ``MatchingDeviceId`` (VEN/DEV/SUBSYS).
+    """
+    try:
+        import winreg
+    except Exception:
+        return {}
+    base = (r"SYSTEM\CurrentControlSet\Control\Class"
+            r"\{4d36e968-e325-11ce-bfc1-08002be10318}")
+    out: dict[str, int] = {}
+    try:
+        root = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base)
+    except OSError:
+        return out
+
+    index = 0
+    while True:
+        try:
+            sub = winreg.EnumKey(root, index)
+        except OSError:
+            break
+        index += 1
+        if not re.fullmatch(r"\d{4}", sub):
+            continue
+        try:
+            key = winreg.OpenKey(root, sub)
+        except OSError:
+            continue
+        with key:
+            try:
+                match = winreg.QueryValueEx(key, "MatchingDeviceId")[0]
+            except OSError:
+                continue
+            size = 0
+            for value in ("HardwareInformation.qwMemorySize",
+                          "HardwareInformation.MemorySize"):
+                try:
+                    data = winreg.QueryValueEx(key, value)[0]
+                except OSError:
+                    continue
+                if isinstance(data, int) and data > 0:
+                    size = data
+                elif isinstance(data, (bytes, bytearray)) and len(data) in (4, 8):
+                    size = int.from_bytes(data, "little")
+                if size > 0:
+                    break
+            if size > 0:
+                full, dev = _pnp_keys(match)
+                out[full] = size
+                out[dev] = size
+    return out
+
+
 class WindowsScanner:
     """Собирает HardwareProfile текущего Windows-хоста."""
 
@@ -305,6 +381,7 @@ class WindowsScanner:
             controllers = raw
 
         entries = []
+        reg_vram = _registry_vram_bytes()
         for c in controllers:
             if not isinstance(c, dict):
                 continue
@@ -314,10 +391,11 @@ class WindowsScanner:
                 m = re.search(r"VEN_([0-9A-Fa-f]{4})&DEV_([0-9A-Fa-f]{4})", pnp)
                 if m:
                     name = f"PCI Device {m.group(1)}:{m.group(2)}"
+            vram = _effective_vram(c.get("AdapterRAM") or 0, pnp, reg_vram)
             entries.append({
                 "name": name,
                 "pnp": pnp,
-                "vram": c.get("AdapterRAM") or 0,
+                "vram": vram,
             })
 
         igpu, dgpu = self._classify_gpus(entries)
