@@ -328,5 +328,5 @@ class MergedPagesTests(unittest.TestCase):
         profile.net = NetInfo(wifi_chipset="broadcom", bt_native_apple=True)
         self.win._wiz_state()["profile"] = profile
         self.win._wiz_build_wifi_options()
-        self.assertEqual(self.win._wiz_state()["wifi"], "none")
+        self.assertEqual(self.win._wiz_state()["wifi"], "native")
         self.assertEqual(self.win.wiz_wifi_box.count(), 1)

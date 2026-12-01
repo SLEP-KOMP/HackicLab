@@ -293,6 +293,15 @@ class WizardMixin:
             layout.addWidget(chk)
             if not chk.isChecked():
                 state["wifi"] = "itlwm"
+        elif chipset == "broadcom":
+            state["wifi"] = "native"
+            from ..knowledge import wifi_bt
+            info = wifi_bt.support(getattr(net, "wifi_name", "") or "", chipset)
+            text = str(info.get("kexts") or "")
+            layout.addWidget(_muted(
+                self,
+                text or tr.t("build.wifi_auto").format(mode="native / AirportBrcmFixup"),
+            ))
         elif chipset in ("mediatek", "realtek", "qualcomm"):
             state["wifi"] = "none"
             layout.addWidget(_muted(self, tr.t("validate.wifi_unsupported_desc")))

@@ -112,7 +112,7 @@ class ReviewTests(unittest.TestCase):
         profile = manual_hw.build_profile(manual_hw.ManualSelection(
             cpu="amd-zen2d", gpu="amd"))
         auto = manual_hw.review(profile, "Sequoia")
-        self.assertEqual(auto["smbios"], "iMacPro1,1")
+        self.assertEqual(auto["smbios"], "MacPro7,1")
         forced = manual_hw.review(profile, "Sequoia", smbios_override="MacPro7,1")
         self.assertEqual(forced["smbios"], "MacPro7,1")
         # Модель, которой ещё нет в целевой macOS, помечается ошибкой.

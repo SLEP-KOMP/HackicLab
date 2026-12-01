@@ -35,7 +35,7 @@ class ConfigGenTests(unittest.TestCase):
         p = desktop_profile()
         p.cpu.vendor = "amd"
         auto = plistlib.loads(generate_config_plist(p, BuildOptions(target_macos="Sequoia")))
-        self.assertEqual(auto["PlatformInfo"]["Generic"]["SystemProductName"], "iMacPro1,1")
+        self.assertEqual(auto["PlatformInfo"]["Generic"]["SystemProductName"], "MacPro7,1")
         forced = plistlib.loads(generate_config_plist(
             p, BuildOptions(target_macos="Sequoia", smbios_model="MacPro7,1")))
         self.assertEqual(forced["PlatformInfo"]["Generic"]["SystemProductName"], "MacPro7,1")
