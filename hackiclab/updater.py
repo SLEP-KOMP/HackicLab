@@ -67,8 +67,8 @@ class _RateLimited(Exception):
 
 @dataclass(frozen=True)
 class UpdateInfo:
-    version: str          # "1.0.2"
-    tag: str              # "v1.0.2"
+    version: str          # "1.0.2.0"
+    tag: str              # "v1.0.2.0"
     notes: str            # текст релиза
     page_url: str         # страница релиза
     asset_url: str        # прямая ссылка на EXE (может быть пустой)
@@ -158,7 +158,7 @@ def _remote_size(url: str) -> int:
 
 
 def parse_version(text: str) -> tuple[int, ...]:
-    """«v1.0.2» / «1.0.2-beta» → (1, 0, 2). Нечисловые хвосты отбрасываются."""
+    """«v1.0.2.0» / «1.0.2.0-beta» → (1, 0, 2, 0). Нечисловые хвосты отбрасываются."""
     raw = (text or "").strip().lstrip("vV")
     parts: list[int] = []
     for chunk in raw.replace("-", ".").replace("_", ".").split("."):
@@ -377,7 +377,7 @@ def _info_from_tag(tag: str) -> Optional[UpdateInfo]:
 
 _ATOM_LINK = re.compile(r'<link[^>]*rel="alternate"[^>]*href="([^"]+)"', re.I)
 #: Тег релиза в записи ленты: единственное надёжное место — <id> вида
-#: ``tag:github.com,2008:Repository/123/v1.3.0``.
+#: ``tag:github.com,2008:Repository/123/v1.4.0.4``.
 _ATOM_ID = re.compile(
     r"<id>tag:github\.com,2008:Repository/\d+/([^<]+)</id>", re.I)
 

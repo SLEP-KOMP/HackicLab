@@ -9,7 +9,7 @@
 
 Файлы релиза: `HackicLab_1.4.0.4_windows_x64.exe`, `HackicLab_1.4.0.4_macos_apple_silicon.zip`, `HackicLab_1.4.0.4_macos_intel.zip` (+ `.sha256`).
 
-## Что нового в 1.4.0
+### Базовые изменения
 
 - Объём видеопамяти больше не обрезается до 4 ГБ: WMI `AdapterRAM` — 32-битное поле, поэтому карты на 6/8/16 ГБ показывали 4096 МБ или 0. Сканер берёт реальный размер из реестра драйвера (`HardwareInformation.qwMemorySize`, старые драйверы — `MemorySize`), с откатом на WMI, если ключа нет.
 - Исправление общее для всех видеокарт (AMD, NVIDIA, Intel), а не только для RX 580 2048SP.
@@ -22,9 +22,7 @@
 - Новые предупреждения: Ryzen 9000 (Zen 5) без патчей AMD Vanilla; AMD вне Zen (Excavator/Jaguar) и iGPU R4/R5; Meteor/Arrow Lake как экспериментальные; AMD RDNA3/RDNA4 (RX 7000/9000) и старый GCN; отсутствие GPU с драйвером macOS; Wi-Fi Realtek/MediaTek без драйвера.
 - По базе: 28 из 45 конфигураций собираются с графическим ускорением, 17 — без (iGPU Xe, NVIDIA, RDNA3/RDNA4).
 
-Файлы релиза: `HackicLab_1.4.0_windows_x64.exe`, `HackicLab_1.4.0_macos_apple_silicon.zip`, `HackicLab_1.4.0_macos_intel.zip` (+ `.sha256`).
-
-## Что нового в 1.3.0
+## Что нового в 1.3.0.2
 
 - Определение процессоров Intel Core Ultra (Meteor Lake, Arrow Lake) и Xeon W; поколения 11–15 больше не схлопываются в старые ключи.
 - Встроенная графика подставляется автоматически; Broadwell (5-е поколение) получил ig-platform-id.
@@ -40,7 +38,7 @@
 - Golden Gate (27) выходит только для Apple Silicon: в списке целей сборки её больше нет, а SMBIOS-диапазоны не засчитывают разрыв версий.
 - Broadcom Wi-Fi на Tahoe: набор OCLP и его root-патч драйвер не возвращают — в EFI он больше не кладётся, вместо него отдельное предупреждение и патч.
 
-Файлы релиза: `HackicLab_1.3.0_windows_x64.exe`, `HackicLab_1.3.0_macos_apple_silicon.zip`, `HackicLab_1.3.0_macos_intel.zip` (+ `.sha256`).
+Файлы релиза: `HackicLab_1.3.0.2_windows_x64.exe`, `HackicLab_1.3.0.2_macos_apple_silicon.zip`, `HackicLab_1.3.0.2_macos_intel.zip` (+ `.sha256`).
 
 
 

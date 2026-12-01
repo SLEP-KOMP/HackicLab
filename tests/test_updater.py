@@ -152,14 +152,14 @@ class ParseReleaseTests(unittest.TestCase):
         feed = (
             '<feed><link rel="alternate" href="https://github.com/SLEP-KOMP/'
             'HackicLab/releases"/><entry><id>tag:github.com,2008:Repository/'
-            '1457460896/v1.3.0</id><link rel="alternate" href="https://github.com/'
-            'SLEP-KOMP/HackicLab/releases/tag/v1.3.0"/></entry>'
-            '<entry><id>tag:github.com,2008:Repository/1457460896/v1.2.1</id>'
+            '1457460896/v1.4.0.4</id><link rel="alternate" href="https://github.com/'
+            'SLEP-KOMP/HackicLab/releases/tag/v1.4.0.4"/></entry>'
+            '<entry><id>tag:github.com,2008:Repository/1457460896/v1.2.1.0</id>'
             '</entry></feed>'
         )
         with mock.patch.object(updater, "_http",
                                return_value=(200, {}, feed.encode("utf-8"))):
-            self.assertEqual(updater._fetch_atom_tag(), "v1.3.0")
+            self.assertEqual(updater._fetch_atom_tag(), "v1.4.0.4")
 
     def test_atom_tag_without_id_uses_entry_link(self):
         feed = ('<feed><entry><link rel="alternate" href="https://github.com/'

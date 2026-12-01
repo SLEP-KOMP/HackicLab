@@ -23,6 +23,12 @@ class VersionRuleTests(unittest.TestCase):
         self.assertEqual(numbers, versioning.parse_version(__version__))
         self.assertEqual(numbers[3], BUILD)
 
+    def test_release_tag_has_four_numbers(self):
+        self.assertEqual(versioning.release_tag(__version__), f"v{__version__}")
+        self.assertEqual(versioning.release_tag("1.4.0.4"), "v1.4.0.4")
+        with self.assertRaises(ValueError):
+            versioning.release_tag("1.4.0")
+
     def test_text_version_matches_numbers(self):
         text = versioning.file_version_text(__version__, BUILD)
         numbers = versioning.file_version(__version__, BUILD)

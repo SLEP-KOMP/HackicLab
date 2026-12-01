@@ -336,7 +336,7 @@ SOURCES: dict[str, Source] = {
         "Разбор зависаний, паник ядра и ошибок загрузки OpenCore",
         "Diagnosing hangs, kernel panics and OpenCore boot failures",
     ),
-    # --- добавлено в 1.2.1: базы моделей и пост-установка ---
+    # --- добавлено в 1.2.1.0: базы моделей и пост-установка ---
     "appledb": Source(
         "appledb",
         "https://appledb.dev/",
