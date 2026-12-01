@@ -55,11 +55,11 @@ MAX_MACOS_BY_GEN: dict[int, str] = {
     8: "Sequoia",       # Coffee Lake: MacBook Pro 2018 / mini 2018 — не в Tahoe
     9: "Sequoia",       # Coffee Lake Refresh: iMac 2019 — не в Tahoe
     10: "Tahoe",        # Comet Lake: iMac 2020 — последний Intel-мак в Tahoe
-    11: "Sequoia",  # Tiger Lake: iGPU без драйвера, нужен dGPU (как и у 12–15)
-    12: "Sequoia",  # Alder Lake: только с dGPU и патчами ядра
-    13: "Sequoia",  # Raptor Lake
-    14: "Sequoia",  # Raptor Lake Refresh
-    15: "Sequoia",  # Arrow Lake: в Tahoe таких Mac нет, только патчами
+    11: "Sequoia",  # Tiger Lake: iGPU без драйвера, нужен dGPU
+    12: "Tahoe",    # Alder Lake: с dGPU и патчами ядра, как в гайдах Z790
+    13: "Tahoe",    # Raptor Lake: подтверждено сборками Z790 под macOS 26
+    14: "Tahoe",    # Raptor Lake Refresh
+    15: "Sequoia",  # Arrow Lake: стабильных сборок под Tahoe нет
 }
 
 # AMD не имеет Apple-платформы: потолок задаётся патчами AMD Vanilla и GPU.

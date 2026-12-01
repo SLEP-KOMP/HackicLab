@@ -15,6 +15,15 @@ AMD_PREFIXES: tuple[tuple[str, str, bool, str, str], ...] = (
     ("73f", "Navi 23", True, "Navi 23: NootRX вместо WhateverGreen.", "Navi 23: NootRX instead of WhateverGreen."),
     ("687", "Vega", True, "Vega: нативно, нужен SMBIOS iMacPro1,1.", "Vega: native, use iMacPro1,1."),
     ("69a", "Vega", True, "Vega: нативно.", "Vega: native."),
+    ("743", "Navi 24", False,
+     "Navi 24 (RX 6400/6500 XT): драйвера в macOS нет.",
+     "Navi 24 (RX 6400/6500 XT): no macOS driver."),
+    ("744", "Navi 31", False,
+     "Navi 31 (RX 7900): драйвера в macOS нет.",
+     "Navi 31 (RX 7900): no macOS driver."),
+    ("748", "Navi 33", False,
+     "Navi 33 (RX 7600): драйвера в macOS нет.",
+     "Navi 33 (RX 7600): no macOS driver."),
 )
 
 
@@ -102,6 +111,9 @@ def amd_gpu_supported(device_id: str = "", name: str = "") -> bool:
                 return ok
     low = (name or "").lower()
     if re.search(r"\brx\s*9\d{3}", low) or re.search(r"\brx\s*7\d{3}", low):
+        return False
+    # Navi 24 (RX 6400/6500 XT) не имеет драйвера, хотя это не 7000-я серия.
+    if re.search(r"\brx\s*6[45]\d{2}\b", low):
         return False
     if re.search(r"\br[79]\s*3\d{2}\b", low):
         return False

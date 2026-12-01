@@ -100,7 +100,7 @@ CONFIGS: tuple[HwConfig, ...] = (
         "Intel Coffee Lake · i5-9400 + UHD 630 + RX 580",
         cpu="Intel Core i5-9400 / i5-9600K",
         gpu="UHD 630 (iGPU) + Radeon RX 580",
-        macos="Ventura 13 – Sonoma 14",
+        macos="Ventura 13 – Sequoia 15",
         status=STATUS_NATIVE,
         kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
         ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF не нужен"),
@@ -112,7 +112,7 @@ CONFIGS: tuple[HwConfig, ...] = (
                 "provides acceleration. Use SMBIOS iMac19,1 or iMacPro1,1 with a "
                 "headless iGPU.",
         sources=("oc_guide", "gpu_amd", "efi_subhead"),
-        url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/comet-lake.html",
+        url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/coffee-lake.html",
     ),
     HwConfig(
         "intel_skylake",
@@ -140,7 +140,7 @@ CONFIGS: tuple[HwConfig, ...] = (
         "Intel Comet Lake · i5-10400 + UHD 630 + RX 6600",
         cpu="Intel Core i5-10400 / i7-10700",
         gpu="UHD 630 + Radeon RX 6600 (Navi 23)",
-        macos="Monterey 12 – Sonoma 14",
+        macos="Monterey 12 – Tahoe 26",
         status=STATUS_NATIVE,
         kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
         ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
@@ -180,7 +180,7 @@ CONFIGS: tuple[HwConfig, ...] = (
         "AMD Ryzen 5 3600 · B450 + RX 6600",
         cpu="AMD Ryzen 5 3600 (Zen 2)",
         gpu="Radeon RX 6600",
-        macos="Ventura 13 – Sonoma 14",
+        macos="Ventura 13 – Sequoia 15",
         status=STATUS_PATCHED,
         kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "AppleMCEReporterDisabler"),
         ssdts=("SSDT-EC-USBX",),
@@ -199,7 +199,7 @@ CONFIGS: tuple[HwConfig, ...] = (
         "AMD Ryzen 7 5800X · B550 + RX 6800",
         cpu="AMD Ryzen 7 5800X (Zen 3)",
         gpu="Radeon RX 6800 (Navi 21)",
-        macos="Monterey 12.1 – Sonoma 14",
+        macos="Monterey 12.1 – Sequoia 15",
         status=STATUS_PATCHED,
         kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "AppleMCEReporterDisabler"),
         ssdts=("SSDT-EC-USBX",),
@@ -218,7 +218,7 @@ CONFIGS: tuple[HwConfig, ...] = (
         "AMD Ryzen 5 2600 · B450 + RX 580",
         cpu="AMD Ryzen 5 2600 (Zen+)",
         gpu="Radeon RX 580 (Polaris)",
-        macos="Catalina 10.15 – Ventura 13",
+        macos="Catalina 10.15 – Sequoia 15",
         status=STATUS_PATCHED,
         kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "AppleMCEReporterDisabler"),
         ssdts=("SSDT-EC-USBX",),
@@ -341,7 +341,7 @@ CONFIGS: tuple[HwConfig, ...] = (
         "Intel NUC10i7FNH · i7-10710U + UHD 620",
         cpu="Intel Core i7-10710U (Comet Lake-U)",
         gpu="UHD Graphics 620",
-        macos="Big Sur 11 – Sonoma 14",
+        macos="Big Sur 11 – Sequoia 15",
         status=STATUS_PATCHED,
         kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
         ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
@@ -381,7 +381,7 @@ CONFIGS: tuple[HwConfig, ...] = (
         "Threadripper 1950X · X399 + RX 580",
         cpu="AMD Ryzen Threadripper 1950X (Zen)",
         gpu="Radeon RX 580",
-        macos="Catalina 10.15 – Big Sur 11",
+        macos="Catalina 10.15 – Ventura 13",
         status=STATUS_LIMITED,
         kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "AppleMCEReporterDisabler"),
         ssdts=("SSDT-EC-USBX",),
@@ -406,7 +406,7 @@ _STRUCT: dict[str, dict] = {
                           "igpu": "1912", "macos_min": "Big Sur", "macos_max": "Monterey"},
     "intel_comet_lake": {"vendor": "intel", "generation": 10, "platform": "desktop",
                              "igpu": "9BC5", "dgpu": "73FF", "macos_min": "Monterey",
-                             "macos_max": "Sequoia"},
+                             "macos_max": "Tahoe"},
     "intel_haswell": {"vendor": "intel", "generation": 4, "platform": "desktop",
                           "igpu": "0412", "macos_min": "Catalina", "macos_max": "Monterey"},
     "amd_ryzen_3600": {"vendor": "amd", "generation": 10, "platform": "desktop",
@@ -440,7 +440,7 @@ CONFIGS = tuple(replace(c, **_STRUCT[c.key]) for c in CONFIGS if c.key in _STRUC
 )
 
 # Новые записи каталога: старые платформы, свежие десктопы и ещё ноутбуки.
-CONFIGS = (*CONFIGS, HwConfig("intel_sandy_desktop", CAT_DESKTOP_INTEL, "Intel Sandy Bridge · i5-2500K + HD 3000", "Intel Sandy Bridge · i5-2500K + HD 3000", cpu="Intel Core i5-2500K / i7-2600K", gpu="HD Graphics 3000", macos="High Sierra 10.13", status=STATUS_LIMITED, kexts=("FakeSMC", "WhateverGreen", "AppleALC", "IntelMausiEthernet"), ssdts=("SSDT-EC",), quirks=("Kernel: AppleCpuPmCfgLock, AppleXcpmCfgLock",), note="Только High Sierra: драйвер HD 3000 в более новых системах удалён. " "Для Sandy Bridge используется FakeSMC, а не VirtualSMC.", note_en="High Sierra only: the HD 3000 driver was removed later. Sandy Bridge " "uses FakeSMC instead of VirtualSMC.", sources=("oc_guide", "gpu_guide"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/sandy-bridge.html", vendor="intel", generation=2, platform="desktop", igpu="0126", macos_min="High Sierra", macos_max="High Sierra"), HwConfig("intel_ivy_desktop", CAT_DESKTOP_INTEL, "Intel Ivy Bridge · i5-3570K + HD 4000", "Intel Ivy Bridge · i5-3570K + HD 4000", cpu="Intel Core i5-3570K / i7-3770K", gpu="HD Graphics 4000", macos="Mojave 10.14 – Catalina 10.15", status=STATUS_LIMITED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausiEthernet"), ssdts=("SSDT-EC", "SSDT-PLUG"), quirks=("Kernel: AppleCpuPmCfgLock",), note="Catalina — последняя система с драйвером HD 4000. Big Sur и новее " "только через OCLP и без аппаратного ускорения графики.", note_en="Catalina is the last release with an HD 4000 driver. Big Sur and " "newer only via OCLP and without graphics acceleration.", sources=("oc_guide", "gpu_guide", "oclp"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/ivy-bridge.html", vendor="intel", generation=3, platform="desktop", igpu="0162", macos_min="Mojave", macos_max="Catalina"), HwConfig("intel_kaby_desktop", CAT_DESKTOP_INTEL, "Intel Kaby Lake · i5-7600K + HD 630", "Intel Kaby Lake · i5-7600K + HD 630", cpu="Intel Core i5-7600K / i7-7700K", gpu="HD Graphics 630", macos="Big Sur 11 – Ventura 13", status=STATUS_NATIVE, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX"), quirks=("DeviceProperties: AAPL,ig-platform-id 0x59120000",), note="Стабильный десктоп без дискретной карты: HD 630 тянет интерфейс, " "SMBIOS — iMac18,3. Sonoma требует OCLP из-за платформы 2017 года.", note_en="A stable desktop without a dGPU: HD 630 drives the UI, SMBIOS " "iMac18,3. Sonoma needs OCLP because the platform is 2017-era.", sources=("oc_guide", "gpu_guide", "oclp"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/kaby-lake.html", vendor="intel", generation=7, platform="desktop", igpu="5912", macos_min="Big Sur", macos_max="Ventura"), HwConfig("intel_raptor_desktop", CAT_DESKTOP_INTEL, "Intel Raptor Lake · i5-13600K + RX 6600", "Intel Raptor Lake · i5-13600K + RX 6600", cpu="Intel Core i5-13600K / i7-13700K", gpu="Radeon RX 6600 (iGPU не поддерживается)", macos="Ventura 13 – Sonoma 14", status=STATUS_PATCHED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi", "CpuTopologyRebuild", "RestrictEvents"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX"), quirks=("Kernel: ProvideCurrentCpuInfo", "Booter: ResizeAppleGpuBars=0"), note="Нужны патчи топологии P+E ядер (CpuTopologyRebuild) и dGPU: iGPU " "Alder/Raptor не имеет драйвера. SMBIOS — MacPro7,1.", note_en="P+E core topology patches (CpuTopologyRebuild) and a dGPU are " "required: Alder/Raptor iGPUs have no driver. Use MacPro7,1 SMBIOS.", sources=("oc_guide", "gpu_amd", "oclp"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/comet-lake.html", vendor="intel", generation=13, platform="desktop", dgpu="73FF", macos_min="Ventura", macos_max="Sonoma"), HwConfig("amd_zen1_1600", CAT_DESKTOP_AMD, "AMD Ryzen 5 1600 · B350 + RX 570", "AMD Ryzen 5 1600 · B350 + RX 570", cpu="AMD Ryzen 5 1600 (Zen)", gpu="Radeon RX 570 (Polaris)", macos="Catalina 10.15 – Ventura 13", status=STATUS_PATCHED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "AppleMCEReporterDisabler"), ssdts=("SSDT-EC-USBX", "SSDT-PLUG"), quirks=("Kernel: AMD Vanilla (Zen)",), note="Zen первого поколения капризнее Zen 2/3: патчи подбираются под " "конкретное число ядер, а часть плат требует RebuildAppleMemoryMap.", note_en="First-gen Zen is pickier than Zen 2/3: patches depend on the core " "count and some boards need RebuildAppleMemoryMap.", sources=("oc_amd", "amd_osx", "efi_subhead"), url="https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html", vendor="amd", generation=8, platform="desktop", dgpu="67DF", macos_min="Catalina", macos_max="Ventura"), HwConfig("laptop_thinkpad_t440p", CAT_LAPTOP, "Lenovo ThinkPad T440p · i5-4300M + HD 4600", "Lenovo ThinkPad T440p · i5-4300M + HD 4600", cpu="Intel Core i5-4300M (Haswell)", gpu="HD Graphics 4600", macos="Catalina 10.15 – Monterey 12", status=STATUS_PATCHED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "VoodooPS2Controller", "SMCBatteryManager"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"), quirks=("Kernel: AppleCpuPmCfgLock",), note="Классический Haswell-ноутбук: работает до Monterey, дальше нужен OCLP. " "Аккуратно с Wi-Fi: штатный Intel 7260 требует itlwm.", note_en="A classic Haswell laptop: works up to Monterey, then OCLP. Mind the " "Wi-Fi: the stock Intel 7260 needs itlwm.", sources=("oc_guide", "laptop_guide", "itlwm_compat"), url="https://dortania.github.io/OpenCore-Install-Guide/config-laptop.plist/haswell.html", vendor="intel", generation=4, platform="laptop", igpu="0416", macos_min="Catalina", macos_max="Monterey"), HwConfig("mini_nuc7", CAT_MINI, "Intel NUC7i5BNH · i5-7260U + Iris Plus 640", "Intel NUC7i5BNH · i5-7260U + Iris Plus 640", cpu="Intel Core i5-7260U (Kaby Lake-U)", gpu="Iris Plus 640", macos="Big Sur 11 – Ventura 13", status=STATUS_PATCHED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi", "itlwm"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX"), quirks=("DeviceProperties: ig-platform-id 0x59260000",), note="Компактный вариант под macOS без дискретной карты. Wi-Fi Intel 8265 " "работает через itlwm + HeliPort, Bluetooth — через IntelBluetoothFirmware.", note_en="A compact macOS box without a dGPU. The Intel 8265 Wi-Fi works via " "itlwm + HeliPort, Bluetooth via IntelBluetoothFirmware.", sources=("oc_guide", "itlwm_compat"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/kaby-lake.html", vendor="intel", generation=7, platform="mini", igpu="5926", macos_min="Big Sur", macos_max="Ventura"), HwConfig("ws_x299_skylake_x", CAT_WORKSTATION, "Intel Core i9-7900X · X299 + RX 580", "Intel Core i9-7900X · X299 + RX 580", cpu="Intel Core i9-7900X (Skylake-X)", gpu="Radeon RX 580", macos="Monterey 12 – Sonoma 14", status=STATUS_NATIVE, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX"), quirks=("Kernel: AppleXcpmCfgLock",), note="Skylake-X поддерживается iMac Pro 2017 вплоть до Sonoma/Sequoia: " "SMBIOS iMacPro1,1, ускорение только через dGPU.", note_en="Skylake-X is covered by the 2017 iMac Pro up to Sonoma/Sequoia: use " "iMacPro1,1 SMBIOS, acceleration only via the dGPU.", sources=("oc_guide", "gpu_guide", "tonymacx86"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/skylake.html", vendor="intel", generation=6, platform="workstation", dgpu="67DF", macos_min="Monterey", macos_max="Sequoia"))
+CONFIGS = (*CONFIGS, HwConfig("intel_sandy_desktop", CAT_DESKTOP_INTEL, "Intel Sandy Bridge · i5-2500K + HD 3000", "Intel Sandy Bridge · i5-2500K + HD 3000", cpu="Intel Core i5-2500K / i7-2600K", gpu="HD Graphics 3000", macos="High Sierra 10.13", status=STATUS_LIMITED, kexts=("FakeSMC", "WhateverGreen", "AppleALC", "IntelMausiEthernet"), ssdts=("SSDT-EC",), quirks=("Kernel: AppleCpuPmCfgLock, AppleXcpmCfgLock",), note="Только High Sierra: драйвер HD 3000 в более новых системах удалён. " "Для Sandy Bridge используется FakeSMC, а не VirtualSMC.", note_en="High Sierra only: the HD 3000 driver was removed later. Sandy Bridge " "uses FakeSMC instead of VirtualSMC.", sources=("oc_guide", "gpu_guide"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/sandy-bridge.html", vendor="intel", generation=2, platform="desktop", igpu="0126", macos_min="High Sierra", macos_max="High Sierra"), HwConfig("intel_ivy_desktop", CAT_DESKTOP_INTEL, "Intel Ivy Bridge · i5-3570K + HD 4000", "Intel Ivy Bridge · i5-3570K + HD 4000", cpu="Intel Core i5-3570K / i7-3770K", gpu="HD Graphics 4000", macos="Mojave 10.14 – Catalina 10.15", status=STATUS_LIMITED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausiEthernet"), ssdts=("SSDT-EC", "SSDT-PLUG"), quirks=("Kernel: AppleCpuPmCfgLock",), note="Catalina — последняя система с драйвером HD 4000. Big Sur и новее " "только через OCLP и без аппаратного ускорения графики.", note_en="Catalina is the last release with an HD 4000 driver. Big Sur and " "newer only via OCLP and without graphics acceleration.", sources=("oc_guide", "gpu_guide", "oclp"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/ivy-bridge.html", vendor="intel", generation=3, platform="desktop", igpu="0162", macos_min="Mojave", macos_max="Catalina"), HwConfig("intel_kaby_desktop", CAT_DESKTOP_INTEL, "Intel Kaby Lake · i5-7600K + HD 630", "Intel Kaby Lake · i5-7600K + HD 630", cpu="Intel Core i5-7600K / i7-7700K", gpu="HD Graphics 630", macos="Big Sur 11 – Ventura 13", status=STATUS_NATIVE, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX"), quirks=("DeviceProperties: AAPL,ig-platform-id 0x59120000",), note="Стабильный десктоп без дискретной карты: HD 630 тянет интерфейс, " "SMBIOS — iMac18,3. Sonoma требует OCLP из-за платформы 2017 года.", note_en="A stable desktop without a dGPU: HD 630 drives the UI, SMBIOS " "iMac18,3. Sonoma needs OCLP because the platform is 2017-era.", sources=("oc_guide", "gpu_guide", "oclp"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/kaby-lake.html", vendor="intel", generation=7, platform="desktop", igpu="5912", macos_min="Big Sur", macos_max="Ventura"), HwConfig("intel_raptor_desktop", CAT_DESKTOP_INTEL, "Intel Raptor Lake · i5-13600K + RX 6600", "Intel Raptor Lake · i5-13600K + RX 6600", cpu="Intel Core i5-13600K / i7-13700K", gpu="Radeon RX 6600 (iGPU не поддерживается)", macos="Ventura 13 – Tahoe 26", status=STATUS_PATCHED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi", "CpuTopologyRebuild", "RestrictEvents"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX"), quirks=("Kernel: ProvideCurrentCpuInfo", "Booter: ResizeAppleGpuBars=0"), note="Нужны патчи топологии P+E ядер (CpuTopologyRebuild) и dGPU: iGPU " "Alder/Raptor не имеет драйвера. SMBIOS — MacPro7,1; на Tahoe сборка идёт с теми же патчами.", note_en="P+E core topology patches (CpuTopologyRebuild) and a dGPU are " "required: Alder/Raptor iGPUs have no driver. Use MacPro7,1 SMBIOS; Tahoe builds use the same patches.", sources=("oc_guide", "gpu_amd", "alder_lake_guide"), url="https://chriswayg.gitbook.io/opencore-visual-beginners-guide/advanced-topics/using-alder-lake", vendor="intel", generation=13, platform="desktop", dgpu="73FF", macos_min="Ventura", macos_max="Tahoe"), HwConfig("amd_zen1_1600", CAT_DESKTOP_AMD, "AMD Ryzen 5 1600 · B350 + RX 570", "AMD Ryzen 5 1600 · B350 + RX 570", cpu="AMD Ryzen 5 1600 (Zen)", gpu="Radeon RX 570 (Polaris)", macos="Catalina 10.15 – Ventura 13", status=STATUS_PATCHED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "AppleMCEReporterDisabler"), ssdts=("SSDT-EC-USBX", "SSDT-PLUG"), quirks=("Kernel: AMD Vanilla (Zen)",), note="Zen первого поколения капризнее Zen 2/3: патчи подбираются под " "конкретное число ядер, а часть плат требует RebuildAppleMemoryMap.", note_en="First-gen Zen is pickier than Zen 2/3: patches depend on the core " "count and some boards need RebuildAppleMemoryMap.", sources=("oc_amd", "amd_osx", "efi_subhead"), url="https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html", vendor="amd", generation=8, platform="desktop", dgpu="67DF", macos_min="Catalina", macos_max="Ventura"), HwConfig("laptop_thinkpad_t440p", CAT_LAPTOP, "Lenovo ThinkPad T440p · i5-4300M + HD 4600", "Lenovo ThinkPad T440p · i5-4300M + HD 4600", cpu="Intel Core i5-4300M (Haswell)", gpu="HD Graphics 4600", macos="Catalina 10.15 – Monterey 12", status=STATUS_PATCHED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "VoodooPS2Controller", "SMCBatteryManager"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"), quirks=("Kernel: AppleCpuPmCfgLock",), note="Классический Haswell-ноутбук: работает до Monterey, дальше нужен OCLP. " "Аккуратно с Wi-Fi: штатный Intel 7260 требует itlwm.", note_en="A classic Haswell laptop: works up to Monterey, then OCLP. Mind the " "Wi-Fi: the stock Intel 7260 needs itlwm.", sources=("oc_guide", "laptop_guide", "itlwm_compat"), url="https://dortania.github.io/OpenCore-Install-Guide/config-laptop.plist/haswell.html", vendor="intel", generation=4, platform="laptop", igpu="0416", macos_min="Catalina", macos_max="Monterey"), HwConfig("mini_nuc7", CAT_MINI, "Intel NUC7i5BNH · i5-7260U + Iris Plus 640", "Intel NUC7i5BNH · i5-7260U + Iris Plus 640", cpu="Intel Core i5-7260U (Kaby Lake-U)", gpu="Iris Plus 640", macos="Big Sur 11 – Ventura 13", status=STATUS_PATCHED, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi", "itlwm"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX"), quirks=("DeviceProperties: ig-platform-id 0x59260000",), note="Компактный вариант под macOS без дискретной карты. Wi-Fi Intel 8265 " "работает через itlwm + HeliPort, Bluetooth — через IntelBluetoothFirmware.", note_en="A compact macOS box without a dGPU. The Intel 8265 Wi-Fi works via " "itlwm + HeliPort, Bluetooth via IntelBluetoothFirmware.", sources=("oc_guide", "itlwm_compat"), url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/kaby-lake.html", vendor="intel", generation=7, platform="mini", igpu="5926", macos_min="Big Sur", macos_max="Ventura"), HwConfig("ws_x299_skylake_x", CAT_WORKSTATION, "Intel Core i9-7900X · X299 + RX 580", "Intel Core i9-7900X · X299 + RX 580", cpu="Intel Core i9-7900X (Skylake-X)", gpu="Radeon RX 580", macos="Monterey 12 – Sequoia 15", status=STATUS_NATIVE, kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"), ssdts=("SSDT-PLUG", "SSDT-EC-USBX"), quirks=("Kernel: AppleXcpmCfgLock",), note="Skylake-X поддерживается iMac Pro 2017 вплоть до Sonoma/Sequoia: " "SMBIOS iMacPro1,1, ускорение только через dGPU.", note_en="Skylake-X is covered by the 2017 iMac Pro up to Sonoma/Sequoia: use " "iMacPro1,1 SMBIOS, acceleration only via the dGPU.", sources=("oc_guide", "gpu_guide", "tonymacx86"), url="https://dortania.github.io/OpenCore-Install-Guide/config-HEDT/skylake-x.html", vendor="intel", generation=6, platform="workstation", dgpu="67DF", macos_min="Monterey", macos_max="Sequoia"))
 
 
 # Pentium/Celeron и APU Cezanne: то, чего не хватало по итогам сообщество.
@@ -477,8 +477,9 @@ CONFIGS = (*CONFIGS,
                 "is Realtek 2.5G via LucyRTL8125Ethernet. CpuTopologyRebuild plus "
                 "ProvideCurrentCpuInfo are required; SMBIOS MacPro7,1 (iMac20,1 or "
                 "MacPro7,1 on Tahoe).",
-        sources=("oc_guide", "gpu_guide", "itlwm_compat", "applealc_codecs"),
-        url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/comet-lake.html",
+        sources=("oc_guide", "gpu_guide", "itlwm_compat", "applealc_codecs",
+                 "alder_lake_guide"),
+        url="https://chriswayg.gitbook.io/opencore-visual-beginners-guide/advanced-topics/using-alder-lake",
         vendor="intel", generation=14, platform="desktop", dgpu="73FF",
         macos_min="Sequoia", macos_max="Tahoe",
     ),
@@ -518,8 +519,9 @@ CONFIGS = (*CONFIGS,
                 "Sequoia. RX 6900 XT needs agdpmod=pikera; XTXH variants (0x73AF) must "
                 "be spoofed to 6900 XT. CpuTopologyRebuild and ProvideCurrentCpuInfo are "
                 "required; SMBIOS MacPro7,1.",
-        sources=("oc_guide", "gpu_amd", "itlwm_compat", "applealc_codecs"),
-        url="https://dortania.github.io/OpenCore-Install-Guide/macos-limits.html",
+        sources=("oc_guide", "gpu_amd", "itlwm_compat", "applealc_codecs",
+                 "alder_lake_guide"),
+        url="https://chriswayg.gitbook.io/opencore-visual-beginners-guide/advanced-topics/using-alder-lake",
         vendor="intel", generation=14, platform="desktop", dgpu="73BF",
         macos_min="Sequoia", macos_max="Tahoe",
     ),

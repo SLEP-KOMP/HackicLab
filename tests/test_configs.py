@@ -39,6 +39,32 @@ class CatalogIntegrityTests(unittest.TestCase):
             if c.url:
                 self.assertTrue(c.url.startswith("https://"), c.key)
 
+    def test_display_range_matches_structured_bounds(self):
+        """Подпись macOS не должна обещать версию вне min/max или терять потолок."""
+        for c in cfg.all_configs():
+            if not c.macos_min and not c.macos_max:
+                continue
+            self.assertIn(c.macos_min, c.macos, c.key)
+            self.assertIn(c.macos_max, c.macos, c.key)
+
+    def test_structured_range_is_ordered(self):
+        from hackiclab.knowledge.mac_range import index_of
+
+        for c in cfg.all_configs():
+            if not c.macos_min and not c.macos_max:
+                continue
+            self.assertGreaterEqual(index_of(c.macos_max), index_of(c.macos_min), c.key)
+
+    def test_no_duplicate_hardware_entries(self):
+        combos = [(c.vendor, c.generation, c.platform, c.cpu.lower(), c.gpu.lower())
+                  for c in cfg.all_configs()]
+        self.assertEqual(len(combos), len(set(combos)))
+
+    def test_workstation_and_desktop_urls_point_to_matching_guides(self):
+        by_key = {c.key: c for c in cfg.all_configs()}
+        self.assertIn("coffee-lake", by_key["intel_coffee_lake"].url)
+        self.assertTrue(by_key["ws_x299_skylake_x"].url.endswith("skylake-x.html"))
+
 
 class CatalogFilterTests(unittest.TestCase):
     def test_search_matches_vendor_and_model(self):

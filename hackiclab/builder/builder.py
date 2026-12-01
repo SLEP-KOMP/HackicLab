@@ -572,7 +572,15 @@ class EFIBuilder:
             "manifest": str(manifest) if manifest is not None else "",
             "dir": str(target),
         }
-        res.warnings = list(layout.warnings) + list(dl.log)
+        # Журнал загрузок — это не предупреждения: иначе UI показывал каждую
+        # строку «скачано …» как проблему сборки. Оставляем его в статистике.
+        # При этом уже собранные предупреждения (например, kexts_missing)
+        # нельзя затирать: иначе EFI без обязательного кекста считался бы
+        # полностью успешным.
+        res.stats["download_log"] = list(dl.log)
+        res.warnings = list(dict.fromkeys(
+            [*res.warnings, *layout.warnings]
+        ))
         try:
             from .history import record_build
             record_build(self.plan, res)

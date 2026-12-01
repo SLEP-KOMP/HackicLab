@@ -167,13 +167,15 @@ DefinitionBlock ("", "SSDT", 2, "CORP", "SsdtPmc", 0x00001000)
 '''
 
 _TEMPLATES["SSDT-AWAC"] = '''
-DefinitionBlock ("", "SSDT", 2, "CORP", "SsdtAwac", 0x00001000)
+DefinitionBlock ("", "SSDT", 2, "DRTNIA", "AWAC", 0x00000000)
 {{
-    External (AWAC, DeviceObj)
+    External (STAS, IntObj)
     Scope (\\_SB)
     {{
-        // Switch AWAC clock to RTC
-        Name (RTC0, 0x00)
+        If (_OSI ("Darwin"))
+        {{
+            STAS = One
+        }}
     }}
 }}
 '''

@@ -59,6 +59,20 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(profile.dgpu.vendor, "nvidia")
         self.assertIsNone(profile.igpu)
 
+    def test_navi_device_ids_are_unique_and_labelled_correctly(self):
+        options = {g.device_id.lower(): g for g in manual_hw.GPU_OPTIONS if g.device_id}
+        self.assertEqual(len(options), len([g for g in manual_hw.GPU_OPTIONS if g.device_id]))
+        self.assertIn("Navi 23", options["73ff"].title)
+        self.assertIn("Navi 24", options["743f"].title)
+        self.assertIn("Navi 21", options["73bf"].title)
+
+    def test_unsupported_navi_24_is_reported(self):
+        from hackiclab.knowledge.gpu_support import amd_gpu_supported
+
+        self.assertFalse(amd_gpu_supported("743F", "AMD Radeon RX 6500 XT"))
+        self.assertFalse(amd_gpu_supported("", "AMD Radeon RX 6400"))
+        self.assertTrue(amd_gpu_supported("73FF", "AMD Radeon RX 6600"))
+
 
 class ReviewTests(unittest.TestCase):
     def test_laptop_gets_backlight_and_battery_tables(self):

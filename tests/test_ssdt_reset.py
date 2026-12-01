@@ -66,6 +66,38 @@ class UsbResetTests(unittest.TestCase):
         self.assertEqual(build_usb_reset("Scope (_SB) { }"), "")
 
 
+class AwacTests(unittest.TestCase):
+    def test_template_switches_clock_to_rtc(self):
+        from hackiclab.builder import ssdt_factory
+
+        dsl = ssdt_factory.render_template("SSDT-AWAC")
+        self.assertIn("External (STAS, IntObj)", dsl)
+        self.assertIn("STAS = One", dsl)
+        self.assertNotIn("Name (RTC0", dsl)
+
+    def test_bundled_aml_is_built(self):
+        from hackiclab.builder.ssdt_factory import SSDTFactory
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile
+
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="Intel Core i5-9400", vendor="intel", generation=9)
+        path = SSDTFactory(profile)._bundled_aml_path("SSDT-AWAC")
+        self.assertIsNotNone(path)
+        self.assertEqual(path.read_bytes()[:4], b"SSDT")
+
+    def test_awac_dropped_only_when_dsdt_has_none(self):
+        from hackiclab.builder.ssdt_factory import SSDTFactory
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile
+
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="Intel Core i5-9400", vendor="intel", generation=9)
+        self.assertIn("SSDT-AWAC", SSDTFactory(profile)._effective_names())
+        self.assertNotIn(
+            "SSDT-AWAC",
+            SSDTFactory(profile, dsdt_text="Scope (_SB) { }")._effective_names(),
+        )
+
+
 class PipelineTests(unittest.TestCase):
     def _profile(self):
         from hackiclab.scanner.models import CPUInfo, HardwareProfile
