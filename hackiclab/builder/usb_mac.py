@@ -204,11 +204,50 @@ def write_efi_to_usb(source_efi: Path, device: str, skip_format: bool = False,
     return res
 
 
-def list_backups() -> list[Path]:
-    root = _backup_root()
+def list_backups(backup_root: Optional[Path] = None) -> list[Path]:
+    root = Path(backup_root) if backup_root else _backup_root()
     if not root.is_dir():
         return []
     return sorted(root.glob("EFI-*"), reverse=True)
+
+
+def export_backups(dest_dir: Path, backup_root: Optional[Path] = None) -> Path:
+    """Сохраняет все резервные копии EFI в отдельную папку пользователя."""
+    from datetime import datetime
+
+    backups = list_backups(backup_root)
+    if not backups:
+        raise RuntimeError("Резервных копий нет — сохранять нечего.")
+    dest = Path(dest_dir)
+    if not dest.is_dir():
+        raise RuntimeError(f"Папка для сохранения недоступна: {dest}")
+    root = Path(backup_root) if backup_root else _backup_root()
+    try:
+        dest.resolve().relative_to(root.resolve())
+    except ValueError:
+        pass
+    else:
+        raise RuntimeError(
+            "Выберите папку вне каталога резервных копий, иначе очистка удалит и сохранённое.")
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    out = dest / f"HackicLab-EFI-backups-{stamp}"
+    suffix = 1
+    while out.exists():
+        out = dest / f"HackicLab-EFI-backups-{stamp}-{suffix}"
+        suffix += 1
+    out.mkdir()
+    for src in backups:
+        shutil.copytree(str(src), str(out / src.name))
+    return out
+
+
+def clear_backups(backup_root: Optional[Path] = None) -> int:
+    """Удаляет все резервные копии EFI и возвращает их число."""
+    backups = list_backups(backup_root)
+    for path in backups:
+        shutil.rmtree(str(path))
+    return len(backups)
 
 
 def _find_free_drive_letter() -> str:

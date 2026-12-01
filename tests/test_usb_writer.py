@@ -155,10 +155,6 @@ class ConfirmPhraseTests(unittest.TestCase):
         self.assertEqual(MainWindow._confirm_phrase(cast(MainWindow, None), "F:", "9"), "WRITE F:")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class BackupTests(unittest.TestCase):
     def test_list_backups_sorted_by_time(self):
         import os
@@ -187,6 +183,49 @@ class BackupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(RuntimeError):
                 restore_backup(Path(tmp) / "missing", "Z")
+
+    def test_export_and_clear_backups(self):
+        import tempfile
+        from pathlib import Path
+
+        from hackiclab.builder.usb_writer import (
+            clear_backups,
+            export_backups,
+            list_backups,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "backups"
+            for name in ("EFI-old", "EFI-new"):
+                efi = root / name / "OC"
+                efi.mkdir(parents=True)
+                (efi / "config.plist").write_text(name, encoding="utf-8")
+            dest = Path(tmp) / "export"
+            dest.mkdir()
+
+            out = export_backups(dest, backup_root=root)
+            self.assertEqual(
+                (out / "EFI-old" / "OC" / "config.plist").read_text(encoding="utf-8"),
+                "EFI-old")
+            self.assertEqual(clear_backups(backup_root=root), 2)
+            self.assertEqual(list_backups(root), [])
+            self.assertTrue(out.is_dir())
+
+    def test_export_rejects_empty_and_inside_source(self):
+        import tempfile
+        from pathlib import Path
+
+        from hackiclab.builder.usb_writer import export_backups
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "backups"
+            root.mkdir()
+            with self.assertRaises(RuntimeError):
+                export_backups(Path(tmp), backup_root=root)
+            (root / "EFI-1").mkdir()
+            with self.assertRaises(RuntimeError):
+                export_backups(root, backup_root=root)
+
 
 class RecoveryBestEffortTests(unittest.TestCase):
     def test_recovery_failure_keeps_write_successful(self):
@@ -224,3 +263,7 @@ class RecoveryLogThrottleTests(unittest.TestCase):
         progress = [m for m in log if "% downloaded" in m]
         self.assertLessEqual(len(progress), 12)
         self.assertIn("100.0% downloaded", progress[-1])
+
+
+if __name__ == "__main__":
+    unittest.main()

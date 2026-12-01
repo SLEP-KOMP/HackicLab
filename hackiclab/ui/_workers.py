@@ -83,7 +83,7 @@ class USBWriteWorker(QThread):
 
     def __init__(self, source_efi: Path, device: str, skip_format: bool,
                  recovery_macos: str = "", drive_letter: str = "",
-                 make_usb_map: bool = False, iso_path: str = ""):
+                 make_usb_map: bool = False):
         super().__init__()
         self.source_efi = source_efi
         self.device = device
@@ -91,16 +91,9 @@ class USBWriteWorker(QThread):
         self.recovery_macos = recovery_macos
         self.drive_letter = drive_letter
         self.make_usb_map = make_usb_map
-        self.iso_path = iso_path
 
     def run(self):
         try:
-            if self.iso_path:
-                from ..builder.usb_writer import write_iso_to_usb
-                res = write_iso_to_usb(Path(self.iso_path), self.device,
-                                       log=self._log)
-                self.done.emit(res)
-                return
             from ..builder.usb_backend import write_efi_to_usb
             res = write_efi_to_usb(self.source_efi, self.device,
                                    skip_format=self.skip_format,

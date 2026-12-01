@@ -1,15 +1,13 @@
-"""Тесты каталога полных установщиков macOS и ISO-записи."""
+"""Тесты каталога полных установщиков macOS."""
 
 from __future__ import annotations
 
-import tempfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
 import _bootstrap  # noqa: F401
 
-from hackiclab.builder import installers, usb_writer
+from hackiclab.builder import installers
 
 
 def _item(version: str, product: str, size: int = 1000) -> installers.FullInstaller:
@@ -43,24 +41,6 @@ class InstallerCatalogTests(unittest.TestCase):
         path = installers.package_path(item)
         self.assertEqual(path.name, "InstallAssistant-15.8.3-142-1_.._bad.pkg")
         self.assertEqual(path.parent, installers.installers_dir())
-
-
-class IsoWriterTests(unittest.TestCase):
-    def test_rejects_small_image_before_touching_disk(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            iso = Path(tmp) / "bad.iso"
-            iso.write_bytes(b"not an image")
-            with self.assertRaises(RuntimeError):
-                usb_writer.write_iso_to_usb(iso, "DISK 99")
-
-    def test_missing_image_rejected(self):
-        with self.assertRaises(RuntimeError):
-            usb_writer.write_iso_to_usb(Path("no-such-file.iso"), "DISK 99")
-
-    def test_writer_result_type(self):
-        result = usb_writer.USBWriteResult(ok=True, target_letter="DISK 3")
-        self.assertTrue(result.ok)
-        self.assertEqual(result.target_letter, "DISK 3")
 
 
 if __name__ == "__main__":

@@ -95,8 +95,8 @@ class WindowTests(unittest.TestCase):
 
     def test_nav_has_groups_and_all_pages(self):
         titles = self.win._nav_titles()
-        # 10 пунктов: добавлена вкладка «Для админов»
-        self.assertEqual(len(titles), 10)
+        # 11 пунктов: добавлены «Для админов» и «Установщики»
+        self.assertEqual(len(titles), 11)
         self.assertEqual(titles[0], tr.t("nav.auto"))
         self.assertIn(tr.t("usbmap.nav"), titles)
         headers = [self.win.nav.item(i) for i in range(self.win.nav.count())
