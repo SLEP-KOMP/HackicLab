@@ -98,6 +98,8 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: HackicLab_macOS_${{ matrix.label }}
+          retention-days: 14
+          if-no-files-found: error
           path: |
             HackicLab_${{ steps.app.outputs.version }}_macos_${{ matrix.label }}.zip
             HackicLab_${{ steps.app.outputs.version }}_macos_${{ matrix.label }}.zip.sha256

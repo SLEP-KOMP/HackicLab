@@ -97,6 +97,15 @@ python main.py
 ## Тесты
 
 ```powershell
+python tests/run_blocks.py --list
+python tests/run_blocks.py --block smoke
+python tests/run_blocks.py --block all
+```
+
+Каждый модуль запускается отдельным процессом. `smoke` — быстрый обязательный
+блок, `all` — полный прогон перед релизом. Полный прогон также доступен напрямую:
+
+```powershell
 python -m unittest discover -s tests -t tests -v
 ```
 

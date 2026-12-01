@@ -20,14 +20,31 @@
 
 ## Тесты
 
-Полный прогон — из корня, иначе не находится `_bootstrap`:
+Тесты запускаются блоками, каждый модуль — в отдельном процессе. Это
+изолирует побочные эффекты и не скрывает падения остальных модулей:
+
+```
+python tests/run_blocks.py --list
+python tests/run_blocks.py --block smoke
+python tests/run_blocks.py --block knowledge
+python tests/run_blocks.py --block builder
+python tests/run_blocks.py --block ui
+python tests/run_blocks.py --block usb
+python tests/run_blocks.py --block platform
+python tests/run_blocks.py --block all
+```
+
+`smoke` — быстрый обязательный блок перед любым коммитом; `all` — перед
+релизом. В CI на каждый push в `master` и pull request запускается `smoke`.
+Полный прогон из корня (медленный, ~110 минут, 680+ тестов):
 
 ```
 python -m unittest discover -s tests -t tests
 ```
 
-Медленный (~110 минут, 680+ тестов). Быстрее — точечно:
-`python -m unittest discover -s tests -t tests -p "test_<имя>.py"`.
+Точечно: `python -m unittest discover -s tests -t tests -p "test_<имя>.py"`.
+Новый тестовый файл должен быть добавлен хотя бы в один блок `BLOCKS` в
+`tests/run_blocks.py`; иначе `--list` сообщит об этом.
 
 Тесты `test_i18n.py` сканируют весь пакет `hackiclab/ui/`, а не один
 `main_window.py`.
