@@ -6,6 +6,9 @@
 - Сборка больше не теряет предупреждение об отсутствующих кекстах: EFI без обязательного кекста не считается полностью успешным.
 - NootRX для Navi 22/23 подхватывается из папки «Загрузки», если официальный сайт ChefKiss блокирует автоматическую загрузку.
 - Проверены полные сборки Coffee Lake, Z790 и Ryzen 5800X: `ocvalidate` без ошибок, аудит целостности EFI и запись на USB пройдены.
+- Новая вкладка «Установщики»: Recovery и полный `InstallAssistant.pkg` из каталога Apple, докачка, проверка размера и общий кэш.
+- В «Запись на USB» добавлен тип установщика: Recovery или готовый bootable ISO. ISO пишется raw-образом; EFI/OpenCore должен быть внутри ISO.
+- Полный `InstallAssistant.pkg` на Windows скачивается, но загрузочную флешку из него создаёт macOS `createinstallmedia`; для Windows используйте готовый ISO.
 
 Файлы релиза: `HackicLab_1.4.0.4_windows_x64.exe`, `HackicLab_1.4.0.4_macos_apple_silicon.zip`, `HackicLab_1.4.0.4_macos_intel.zip` (+ `.sha256`).
 

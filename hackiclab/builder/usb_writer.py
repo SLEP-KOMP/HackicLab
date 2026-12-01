@@ -779,6 +779,66 @@ def write_efi_to_usb(source_efi: Path, device: str, skip_format: bool = False,
         return res
 
 
+def write_iso_to_usb(iso_path: Path, device: str, log=None,
+                     backup: bool = True) -> USBWriteResult:
+    """Пишет готовый bootable ISO raw-образом на USB.
+
+    ISO должен уже содержать EFI/OpenCore: после raw-записи разделы не
+    пересобираются и чужой EFI в образ добавить нельзя.
+    """
+    res = USBWriteResult(ok=False)
+    iso = Path(iso_path)
+    if not iso.is_file() or iso.stat().st_size < 1024 * 1024:
+        raise RuntimeError(f"ISO-образ не найден или слишком мал: {iso}")
+    disk = _resolve_disk_number(device)
+    _assert_usb_target(device, disk)
+    info = _disk_info(disk)
+    disk_size = int(info.get("Size") or 0)
+    if disk_size and iso.stat().st_size > disk_size:
+        raise RuntimeError(
+            f"ISO весит {iso.stat().st_size / 1024 ** 3:.1f} ГБ, "
+            f"а флешка — {disk_size / 1024 ** 3:.1f} ГБ"
+        )
+    if log:
+        log(f"Очищаю диск {disk}…")
+    code, out = _run_diskpart(f"select disk {disk}\nclean\n")
+    if code != 0:
+        raise RuntimeError(f"diskpart clean: {_diskpart_reason(out)}")
+    if log:
+        log(f"Пишу {iso.name} ({iso.stat().st_size / 1024 ** 3:.1f} ГБ) на диск {disk}…")
+    raw = rf"\\.\PhysicalDrive{disk}"
+    flags = os.O_WRONLY | getattr(os, "O_BINARY", 0)
+    fd = os.open(raw, flags)
+    total = iso.stat().st_size
+    done = 0
+    last_pct = -10
+    try:
+        with iso.open("rb") as src:
+            while True:
+                chunk = src.read(4 * 1024 * 1024)
+                if not chunk:
+                    break
+                os.write(fd, chunk)
+                done += len(chunk)
+                pct = int(done * 100 / total) if total else 100
+                if log and pct >= last_pct + 5:
+                    last_pct = pct
+                    log(f"  ISO: {pct}%")
+        try:
+            os.fsync(fd)
+        except OSError:
+            pass
+    finally:
+        os.close(fd)
+    if done != total:
+        raise RuntimeError(f"записано {done} из {total} байт")
+    res.ok = True
+    res.target_letter = f"DISK {disk}"
+    if log:
+        log(f"ISO записан на диск {disk}. EFI должен быть внутри образа.")
+    return res
+
+
 def install_recovery_layer(target_letter: str, macos_name: str, log=None) -> str:
     """Windows-обёртка: корень флешки берётся по букве диска."""
     letter = target_letter.rstrip(":\\")

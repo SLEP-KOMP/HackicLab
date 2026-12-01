@@ -62,6 +62,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_gprw.py",
         "test_integrity.py",
         "test_integrity_kext_updates.py",
+        "test_installers.py",
         "test_irq_conflicts.py",
         "test_kext_assets.py",
         "test_kext_manual.py",
@@ -77,6 +78,7 @@ BLOCKS: dict[str, list[str]] = {
     "ui": [
         "test_drivers_picker.py",
         "test_i18n.py",
+        "test_installers_ui.py",
         "test_themes.py",
         "test_ui_ports_storage.py",
         "test_validate_ui.py",

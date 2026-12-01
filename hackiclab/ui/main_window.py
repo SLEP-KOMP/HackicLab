@@ -37,6 +37,7 @@ from ._common import (  # noqa: F401
 # --- Миксины ---
 from ._core import CoreMixin
 from ._donate import DonateMixin
+from ._installers import InstallersMixin
 from ._manual import ManualBuildMixin
 from ._ports import PortsMixin
 from ._settings import SettingsMixin
@@ -48,8 +49,8 @@ from ._workers import BuildWorker  # noqa: F401
 
 
 class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildPageMixin,
-                 PortsMixin, UsbMixin, SourcesMixin, AnalyzeMixin, DonateMixin, AdminMixin,
-                 SettingsMixin, QMainWindow):
+                 PortsMixin, UsbMixin, InstallersMixin, SourcesMixin, AnalyzeMixin, DonateMixin,
+                 AdminMixin, SettingsMixin, QMainWindow):
     _WIFI_INTEL = (
         ("itlwm", "wizard.wifi.itlwm", "wizard.wifi.itlwm_desc"),
         ("airport", "wizard.wifi.airport", "wizard.wifi.airport_desc"),
@@ -85,6 +86,7 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
             ("nav.validate", "✅", "nav.validate.sub"),
             ("usbmap.nav", "🔌", "usbmap.nav.sub"),
             ("usb.nav", "💾", "usb.nav.sub"),
+            ("nav.installers", "⬇", "nav.installers.sub"),
         )),
         ("nav.group.more", (
             ("nav.sources", "📚", "nav.sources.sub"),
@@ -97,7 +99,7 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
 
     _WORKER_ATTRS = ("_worker_scan", "_worker_build", "_usb_worker", "_worker_usb",
                      "_worker_val", "_worker_audit", "_worker_an",
-                     "_worker_wiz", "usb_list_worker",
+                     "_worker_wiz", "usb_list_worker", "_installer_worker",
                      "_upd_worker", "_upd_dl")
 
     _SEV = {0: "ℹ", 1: "⚠", 2: "✖"}

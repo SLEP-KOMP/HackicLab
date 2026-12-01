@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMessageBox,
@@ -115,6 +116,31 @@ class UsbMixin:
         # --- 3.5. macOS Recovery (полноценный установщик) ---
         rec_card = self._card(page)
         rcv = QVBoxLayout(rec_card)
+        media_row = QHBoxLayout()
+        media_row.addWidget(_h2(page, tr.t("usb.media")))
+        self.usb_media = QComboBox()
+        self.usb_media.addItem(tr.t("usb.media_recovery"), "recovery")
+        self.usb_media.addItem(tr.t("usb.media_iso"), "iso")
+        saved_media = self.usb_media.findData(str(uistate.get("usb_media", "recovery")))
+        if saved_media >= 0:
+            self.usb_media.setCurrentIndex(saved_media)
+        media_row.addWidget(self.usb_media, 1)
+        rcv.addLayout(media_row)
+
+        self.usb_iso_row = QWidget(page)
+        iso_row = QHBoxLayout(self.usb_iso_row)
+        iso_row.setContentsMargins(0, 0, 0, 0)
+        iso_row.addWidget(_h2(page, tr.t("usb.iso")))
+        self.usb_iso_edit = QLineEdit()
+        self.usb_iso_edit.setPlaceholderText(tr.t("usb.iso_placeholder"))
+        iso_row.addWidget(self.usb_iso_edit, 1)
+        iso_btn = QPushButton(tr.t("usb.browse_iso"))
+        iso_btn.clicked.connect(self._pick_iso)
+        iso_row.addWidget(iso_btn)
+        rcv.addWidget(self.usb_iso_row)
+        self.usb_iso_hint = _muted(page, tr.t("usb.iso_hint")); self.usb_iso_hint.setWordWrap(True)
+        rcv.addWidget(self.usb_iso_hint)
+
         rec_row = QHBoxLayout()
         self.usb_recovery_chk = QCheckBox(tr.t("usb.include_recovery"))
         self.usb_recovery_chk.setChecked(bool(uistate.get("usb_recovery", True)))
@@ -145,6 +171,8 @@ class UsbMixin:
         rcv.addLayout(ver_row)
         self.usb_recovery_chk.toggled.connect(self._usb_recovery_toggle)
         self.usb_recovery_ver.setEnabled(self.usb_recovery_chk.isChecked())
+        self.usb_media.currentIndexChanged.connect(self._usb_media_change)
+        self._usb_media_change()
         v.addWidget(rec_card)
 
         # --- 3.6. История сборок ---
@@ -483,8 +511,28 @@ class UsbMixin:
         self.usb_mode_desc.setText(tr.t(key))
         uistate.save(usb_mode=mode)
     def _usb_recovery_toggle(self, on: bool):
+        on = bool(on) and self.usb_media.currentData() != "iso"
         self.usb_recovery_ver.setEnabled(bool(on))
         uistate.save(usb_recovery=bool(on))
+
+    def _usb_media_change(self):
+        iso = self.usb_media.currentData() == "iso"
+        self.usb_iso_row.setVisible(iso)
+        self.usb_iso_hint.setVisible(iso)
+        self.usb_recovery_chk.setVisible(not iso)
+        self.usb_recovery_ver.setVisible(not iso)
+        self.usb_recovery_chk.setEnabled(not iso)
+        if iso:
+            self.usb_recovery_chk.setChecked(False)
+        uistate.save(usb_media=self.usb_media.currentData() or "recovery")
+
+    def _pick_iso(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, tr.t("usb.iso"), "",
+            "ISO / IMG (*.iso *.img *.dmg);;"
+            f"{tr.t('file.all_files')}")
+        if path:
+            self.usb_iso_edit.setText(path)
     def _pick_efi_source(self):
         d = QFileDialog.getExistingDirectory(self, tr.t("usb.source"))
         if d:
@@ -492,11 +540,18 @@ class UsbMixin:
             uistate.save(usb_source=d)
     def _usb_start(self):
         """Проверка входных данных и запуск подтверждения."""
-        # Сканирование для записи готовой EFI не нужно: источник — папка с EFI.
-        src = self.usb_source.text().strip()
-        if not src or src == "—" or not Path(src).is_dir():
-            QMessageBox.warning(self, tr.t("usb.title"), tr.t("usb.need_source"))
-            return
+        iso_mode = self.usb_media.currentData() == "iso"
+        if iso_mode:
+            iso = Path(self.usb_iso_edit.text().strip())
+            if not iso.is_file():
+                QMessageBox.warning(self, tr.t("usb.title"), tr.t("usb.need_iso"))
+                return
+        else:
+            # Сканирование для записи готовой EFI не нужно: источник — папка с EFI.
+            src = self.usb_source.text().strip()
+            if not src or src == "—" or not Path(src).is_dir():
+                QMessageBox.warning(self, tr.t("usb.title"), tr.t("usb.need_source"))
+                return
         idx = self.usb_combo.currentIndex()
         if idx < 0 or not getattr(self, "usb_devices", None):
             QMessageBox.warning(self, tr.t("usb.title"), tr.t("usb.no_devices"))
@@ -520,6 +575,8 @@ class UsbMixin:
         """Экран/диалог подтверждения: ввод фразы WRITE <device>."""
         from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLineEdit, QPushButton
         mode = self.usb_mode.currentData() or "full"
+        iso_mode = self.usb_media.currentData() == "iso"
+        iso_path = self.usb_iso_edit.text().strip() if iso_mode else ""
 
         dlg = QDialog(self)
         dlg.setWindowTitle(tr.t("usb.confirm_title"))
@@ -546,9 +603,14 @@ class UsbMixin:
         action = {"full": tr.t("usb.mode_full"),
                   "formatted": tr.t("usb.mode_formatted"),
                   "repair": tr.t("usb.mode_repair")}.get(mode, "")
+        if iso_mode:
+            action = tr.t("usb.media_iso")
         dlgv.addWidget(_h2(dlg, f"{tr.t('usb.confirm_action')}: {action}"))
 
-        if mode == "full":
+        if iso_mode:
+            warn = _val(dlg, "⚠  " + tr.t("usb.warn_iso")); warn.setObjectName("err")
+            dlgv.addWidget(warn)
+        elif mode == "full":
             warn = _val(dlg, "⚠  " + tr.t("usb.warn_erase")); warn.setObjectName("err")
             dlgv.addWidget(warn)
         elif mode == "repair":
@@ -577,7 +639,7 @@ class UsbMixin:
             gb = float(match.group(1).replace(",", ".")) if match else 0.0
         except (TypeError, ValueError):
             gb = 0.0
-        recovery_on = bool(self.usb_recovery_chk.isChecked())
+        recovery_on = bool(self.usb_recovery_chk.isChecked()) and not iso_mode
         if recovery_on and 0 < gb < 8:
             notes.append(tr.t("usb.warn_small_stick").format(
                 size=getattr(dev, "size", "") or "?"))
@@ -613,7 +675,7 @@ class UsbMixin:
         cancel_btn.clicked.connect(dlg.reject)
 
         if dlg.exec() == QDialog.DialogCode.Accepted:
-            self._usb_run(device, mode, planned)
+            self._usb_run(device, mode, planned, iso_path=iso_path)
 
     def _usb_source_last(self):
         """Берёт папку последней сборки как источник EFI."""
@@ -692,20 +754,23 @@ class UsbMixin:
                 tr.t("usb.verify_bad").format(count=report.drift))
 
     def _usb_run(self, device: str, mode: str, planned_letter: str = "",
-                 make_usb_map: bool = False):
-        """Запуск записи EFI на флешку в фоновом потоке."""
+                 make_usb_map: bool = False, iso_path: str = ""):
+        """Запуск записи EFI или ISO на флешку в фоновом потоке."""
         if getattr(self, "_usb_worker", None) and self._usb_worker.isRunning():
             return
         self.usb_progress.setVisible(True)
         self.usb_log.clear()
-        self.usb_log.appendPlainText(tr.t("usb.running"))
-        source = Path(self.usb_source.text())
+        self.usb_log.appendPlainText(
+            tr.t("usb.iso_running") if iso_path else tr.t("usb.running"))
+        source = Path(self.usb_source.text()) if self.usb_source.text().strip() else Path(".")
         skip_format = (mode in ("formatted", "repair"))
         recovery_macos = ""
-        if getattr(self, "usb_recovery_chk", None) and self.usb_recovery_chk.isChecked():
+        if not iso_path and getattr(self, "usb_recovery_chk", None) \
+                and self.usb_recovery_chk.isChecked():
             recovery_macos = self.usb_recovery_ver.currentData() or ""
         self._usb_worker = USBWriteWorker(source, device, skip_format, recovery_macos,
-                                          planned_letter, make_usb_map)
+                                          planned_letter, make_usb_map,
+                                          iso_path=iso_path)
         self._usb_worker.signal.connect(self._usb_worker_log)
         self._usb_worker.done.connect(self._usb_done)
         self._usb_worker.failed.connect(self._usb_failed)

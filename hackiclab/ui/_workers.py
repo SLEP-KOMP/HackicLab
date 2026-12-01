@@ -14,6 +14,7 @@ from PySide6.QtCore import QThread, Signal
 
 from ..analyzer import Analyzer
 from ..builder import BuildPlan, EFIBuilder
+from ..i18n import tr
 from ..scanner import Scanner
 
 
@@ -82,7 +83,7 @@ class USBWriteWorker(QThread):
 
     def __init__(self, source_efi: Path, device: str, skip_format: bool,
                  recovery_macos: str = "", drive_letter: str = "",
-                 make_usb_map: bool = False):
+                 make_usb_map: bool = False, iso_path: str = ""):
         super().__init__()
         self.source_efi = source_efi
         self.device = device
@@ -90,9 +91,16 @@ class USBWriteWorker(QThread):
         self.recovery_macos = recovery_macos
         self.drive_letter = drive_letter
         self.make_usb_map = make_usb_map
+        self.iso_path = iso_path
 
     def run(self):
         try:
+            if self.iso_path:
+                from ..builder.usb_writer import write_iso_to_usb
+                res = write_iso_to_usb(Path(self.iso_path), self.device,
+                                       log=self._log)
+                self.done.emit(res)
+                return
             from ..builder.usb_backend import write_efi_to_usb
             res = write_efi_to_usb(self.source_efi, self.device,
                                    skip_format=self.skip_format,
@@ -106,6 +114,69 @@ class USBWriteWorker(QThread):
 
     def _log(self, msg: str):
         self.signal.emit(msg)
+
+
+class InstallerDownloadWorker(QThread):
+    """Скачивание Recovery или полного InstallAssistant.pkg в фоне."""
+
+    done = Signal(str)
+    failed = Signal(str)
+    progress = Signal(int, str)
+
+    def __init__(self, kind: str, version_name: str):
+        super().__init__()
+        self.kind = kind
+        self.version_name = version_name
+
+    def run(self):
+        try:
+            from ..builder.installers import (
+                download_full_installer,
+                installer_for_major,
+                installers_dir,
+                major_from_name,
+            )
+            from ..builder.recovery import download_recovery, recovery_version_for_target
+
+            version = recovery_version_for_target(self.version_name)
+            if version is None:
+                self.failed.emit(tr.t("installers.unknown_version").format(
+                    name=self.version_name))
+                return
+            if self.kind == "recovery":
+                dest = installers_dir() / "recovery" / version.cache_key
+                self.progress.emit(-1, f"Recovery {version.name}")
+                ok, msg = download_recovery(
+                    version, dest,
+                    progress_cb=lambda line: self.progress.emit(-1, line),
+                )
+                if not ok:
+                    self.failed.emit(msg)
+                    return
+                self.done.emit(str(dest))
+                return
+
+            major = major_from_name(self.version_name)
+            if major is None:
+                self.failed.emit(tr.t("installers.unknown_version").format(
+                    name=self.version_name))
+                return
+            item = installer_for_major(major, force=True)
+            if item is None:
+                self.failed.emit(tr.t("installers.no_full").format(major=major))
+                return
+            self.progress.emit(0, tr.t("installers.full_size").format(
+                display=item.display, size=item.size_gb))
+
+            def _pct(done: int, total: int):
+                percent = int(done * 100 / total) if total else 0
+                self.progress.emit(percent, tr.t("installers.gb_progress").format(
+                    done=done / 1024 ** 3, total=total / 1024 ** 3))
+
+            path = download_full_installer(item, progress=_pct)
+            self.done.emit(str(path))
+        except Exception as exc:
+            self.failed.emit(str(exc))
 
 
 class ValidateWorker(QThread):
