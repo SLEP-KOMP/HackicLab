@@ -116,28 +116,31 @@ class InstallerDownloadWorker(QThread):
     failed = Signal(str)
     progress = Signal(int, str)
 
-    def __init__(self, kind: str, version_name: str):
+    def __init__(self, kind: str, version_name: str, dest_dir: str = ""):
         super().__init__()
         self.kind = kind
         self.version_name = version_name
+        self.dest_dir = dest_dir
 
     def run(self):
         try:
             from ..builder.installers import (
+                default_download_dir,
                 download_full_installer,
                 installer_for_major,
-                installers_dir,
                 major_from_name,
             )
             from ..builder.recovery import download_recovery, recovery_version_for_target
 
+            root = Path(self.dest_dir) if self.dest_dir else default_download_dir()
+            root.mkdir(parents=True, exist_ok=True)
             version = recovery_version_for_target(self.version_name)
             if version is None:
                 self.failed.emit(tr.t("installers.unknown_version").format(
                     name=self.version_name))
                 return
             if self.kind == "recovery":
-                dest = installers_dir() / "recovery" / version.cache_key
+                dest = root / "recovery" / version.cache_key
                 self.progress.emit(-1, f"Recovery {version.name}")
                 ok, msg = download_recovery(
                     version, dest,
@@ -166,7 +169,7 @@ class InstallerDownloadWorker(QThread):
                 self.progress.emit(percent, tr.t("installers.gb_progress").format(
                     done=done / 1024 ** 3, total=total / 1024 ** 3))
 
-            path = download_full_installer(item, progress=_pct)
+            path = download_full_installer(item, progress=_pct, dest_dir=root)
             self.done.emit(str(path))
         except Exception as exc:
             self.failed.emit(str(exc))

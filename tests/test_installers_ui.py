@@ -29,6 +29,10 @@ class InstallersUiTests(unittest.TestCase):
         self.assertTrue(hasattr(self.window, "page_installers"))
         self.assertGreater(self.window.installer_version.count(), 0)
         self.assertEqual(self.window.installer_kind.count(), 2)
+        self.assertTrue(hasattr(self.window, "installer_dest_label"))
+        self.assertTrue(hasattr(self.window, "installer_pick_btn"))
+        self.assertEqual(self.window.installer_dest_label.text(),
+                         str(self.window._installer_destination()))
 
     def test_usb_page_has_only_recovery(self):
         self.window._go_page(self.window.page_usb)

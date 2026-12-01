@@ -1,7 +1,10 @@
 """Тесты ручного ввода железа: профиль, проверки и страница."""
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import _bootstrap  # noqa: F401
 
@@ -139,6 +142,28 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("iMac19,1", manual_hw.smbios_options(intel))
 
 
+class PlatformFilterTests(unittest.TestCase):
+    def test_cpu_options_are_split_by_platform(self):
+        desktop = manual_hw.cpu_options_for(False)
+        laptop = manual_hw.cpu_options_for(True)
+        self.assertTrue(desktop and laptop)
+        self.assertTrue(all(option.platform == "desktop" for option in desktop))
+        self.assertTrue(all(option.platform == "laptop" for option in laptop))
+        self.assertNotIn("intel-8kr", {option.key for option in desktop})
+        self.assertIn("intel-8kr", {option.key for option in laptop})
+
+    def test_gpu_options_are_split_by_platform(self):
+        desktop = {option.key for option in manual_hw.gpu_options_for(False)}
+        laptop = {option.key for option in manual_hw.gpu_options_for(True)}
+        self.assertIn("3e98", desktop)
+        self.assertNotIn("591b", desktop)
+        self.assertIn("591b", laptop)
+        self.assertNotIn("3e98", laptop)
+        # Дискретные карты подходят обеим платформам.
+        self.assertIn("6fdf", desktop)
+        self.assertIn("6fdf", laptop)
+
+
 class PageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -180,6 +205,39 @@ class PageTests(unittest.TestCase):
                   for i in range(self.win.manual_smbios.count())]
         self.assertNotIn("MacBookPro16,1", models)
         self.assertIn("iMac19,1", models)
+
+    def test_laptop_toggle_filters_hardware(self):
+        self.win.manual_laptop.setChecked(False)
+        self.win._manual_refresh()
+        desktop = [self.win.manual_cpu.itemData(i)
+                   for i in range(self.win.manual_cpu.count())]
+        self.assertTrue(desktop)
+        self.assertTrue(all(manual_hw.CPU_BY_KEY[key].platform == "desktop"
+                            for key in desktop))
+        self.assertFalse(self.win.manual_touchpad.isEnabled())
+
+        self.win.manual_laptop.setChecked(True)
+        self.win._manual_refresh()
+        laptop = [self.win.manual_cpu.itemData(i)
+                  for i in range(self.win.manual_cpu.count())]
+        self.assertTrue(laptop)
+        self.assertTrue(all(manual_hw.CPU_BY_KEY[key].platform == "laptop"
+                            for key in laptop))
+        self.assertTrue(self.win.manual_touchpad.isEnabled())
+
+    def test_save_profile_uses_selected_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "my-hardware.json"
+            self.win.profile = manual_hw.build_profile(manual_hw.ManualSelection(
+                cpu="intel-8d"))
+            with mock.patch(
+                "hackiclab.ui._analyze.QFileDialog.getSaveFileName",
+                return_value=(str(out), ""),
+            ):
+                self.win._save_profile()
+            self.assertTrue(out.is_file())
+            self.assertIn("intel", out.read_text(encoding="utf-8").lower())
+
 
 class FillFromScanTests(unittest.TestCase):
     """Кнопка «Взять из сканирования» переносит железо в ручную форму."""

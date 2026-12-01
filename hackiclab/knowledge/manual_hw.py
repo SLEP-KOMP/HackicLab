@@ -208,20 +208,31 @@ class GpuOption:
     device_id: str = ""
     integrated: bool = False
     note: str = ""
+    platform: str = ""  # пусто — подходит и ПК, и ноутбуку
 
 
 GPU_OPTIONS: tuple[GpuOption, ...] = (
     GpuOption("", "Авто / как iGPU процессора"),
-    GpuOption("5916", "Intel HD 620 (Kaby Lake)", "intel", "5916", True),
-    GpuOption("591b", "Intel HD 630 (Kaby Lake, ноутбук)", "intel", "591B", True),
-    GpuOption("5917", "Intel HD 620 (Kaby Lake-R)", "intel", "5917", True),
-    GpuOption("3ea0", "Intel UHD 620 (Whiskey Lake)", "intel", "3EA0", True),
-    GpuOption("3e98", "Intel UHD 630 (Coffee Lake)", "intel", "3E98", True),
-    GpuOption("9bca", "Intel UHD 620 (Comet Lake)", "intel", "9BCA", True),
-    GpuOption("9bc4", "Intel UHD 630 (Comet Lake)", "intel", "9BC4", True),
-    GpuOption("0166", "Intel HD 4000 (Ivy Bridge)", "intel", "0166", True),
-    GpuOption("0416", "Intel HD 4600 (Haswell)", "intel", "0416", True),
-    GpuOption("1916", "Intel HD 520 (Skylake)", "intel", "1916", True),
+    GpuOption("5916", "Intel HD 620 (Kaby Lake)", "intel", "5916", True,
+              platform="laptop"),
+    GpuOption("591b", "Intel HD 630 (Kaby Lake, ноутбук)", "intel", "591B", True,
+              platform="laptop"),
+    GpuOption("5917", "Intel HD 620 (Kaby Lake-R)", "intel", "5917", True,
+              platform="laptop"),
+    GpuOption("3ea0", "Intel UHD 620 (Whiskey Lake)", "intel", "3EA0", True,
+              platform="laptop"),
+    GpuOption("3e98", "Intel UHD 630 (Coffee Lake)", "intel", "3E98", True,
+              platform="desktop"),
+    GpuOption("9bca", "Intel UHD 620 (Comet Lake)", "intel", "9BCA", True,
+              platform="laptop"),
+    GpuOption("9bc4", "Intel UHD 630 (Comet Lake)", "intel", "9BC4", True,
+              platform="desktop"),
+    GpuOption("0166", "Intel HD 4000 (Ivy Bridge)", "intel", "0166", True,
+              platform="desktop"),
+    GpuOption("0416", "Intel HD 4600 (Haswell)", "intel", "0416", True,
+              platform="desktop"),
+    GpuOption("1916", "Intel HD 520 (Skylake)", "intel", "1916", True,
+              platform="laptop"),
     GpuOption("amd", "AMD Radeon (iGPU или дискретная)", "amd", "", False),
     GpuOption("6fdf", "AMD Radeon RX 580 2048SP", "amd", "6FDF", False,
               "Нет драйвера: патч device-id или правка VBIOS на RX 570"),
@@ -248,6 +259,19 @@ GPU_OPTIONS: tuple[GpuOption, ...] = (
 )
 
 GPU_BY_KEY = {option.key: option for option in GPU_OPTIONS}
+
+
+def cpu_options_for(laptop: bool) -> tuple[CpuOption, ...]:
+    """Только настольные или только ноутбучные процессоры."""
+    want = "laptop" if laptop else "desktop"
+    return tuple(option for option in CPU_OPTIONS if option.platform == want)
+
+
+def gpu_options_for(laptop: bool) -> tuple[GpuOption, ...]:
+    """Графика для выбранной платформы; дискретные карты общие."""
+    want = "laptop" if laptop else "desktop"
+    return tuple(option for option in GPU_OPTIONS
+                 if not option.platform or option.platform == want)
 
 ETHERNET_OPTIONS = (
     ("", "Нет / неизвестно"),

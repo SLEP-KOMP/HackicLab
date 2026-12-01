@@ -59,9 +59,18 @@ class FullInstaller:
 
 
 def installers_dir() -> Path:
+    """Кэш каталога и метаданных Apple (не сами установщики)."""
     path = cache_dir() / "installers"
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def default_download_dir() -> Path:
+    """Куда сохранять скачанные установщики по умолчанию — папка «Загрузки»."""
+    downloads = Path.home() / "Downloads"
+    folder = downloads if downloads.is_dir() else Path.home()
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
 def _ssl_context() -> ssl.SSLContext:
@@ -211,19 +220,22 @@ def major_from_name(name: str) -> Optional[int]:
     return int(match.group(1)) if match else None
 
 
-def package_path(installer: FullInstaller) -> Path:
+def package_path(installer: FullInstaller, dest_dir: Optional[Path] = None) -> Path:
     safe_version = re.sub(r"[^A-Za-z0-9._-]+", "_", installer.version)
     safe_product = re.sub(r"[^A-Za-z0-9._-]+", "_", installer.product)
-    return installers_dir() / f"InstallAssistant-{safe_version}-{safe_product}.pkg"
+    root = Path(dest_dir) if dest_dir else default_download_dir()
+    root.mkdir(parents=True, exist_ok=True)
+    return root / f"InstallAssistant-{safe_version}-{safe_product}.pkg"
 
 
 def download_full_installer(
     installer: FullInstaller,
     progress: Optional[Callable[[int, int], None]] = None,
     cancel: Optional[Callable[[], bool]] = None,
+    dest_dir: Optional[Path] = None,
 ) -> Path:
     """Скачивает InstallAssistant.pkg с докачкой и проверкой размера."""
-    out = package_path(installer)
+    out = package_path(installer, dest_dir)
     if out.is_file() and out.stat().st_size == installer.pkg_size:
         return out
     part = out.with_suffix(out.suffix + ".part")
@@ -272,5 +284,8 @@ def download_full_installer(
     return out
 
 
-def cached_installers() -> list[Path]:
-    return sorted(installers_dir().glob("InstallAssistant-*.pkg"))
+def cached_installers(dest_dir: Optional[Path] = None) -> list[Path]:
+    root = Path(dest_dir) if dest_dir else default_download_dir()
+    if not root.is_dir():
+        return []
+    return sorted(root.glob("InstallAssistant-*.pkg"))

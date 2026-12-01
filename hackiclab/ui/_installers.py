@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
+    QFileDialog,
     QHBoxLayout,
     QMessageBox,
     QPlainTextEdit,
@@ -15,12 +18,32 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import uistate
 from ..i18n import tr
 from ._common import _h2, _muted
 from ._workers import InstallerDownloadWorker
 
 
 class InstallersMixin:
+    def _installer_destination(self) -> Path:
+        from ..builder.installers import default_download_dir
+
+        raw = str(uistate.get("installers_dir", "") or "").strip()
+        path = Path(raw) if raw else default_download_dir()
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            path = default_download_dir()
+        return path
+
+    def _installer_pick(self):
+        folder = QFileDialog.getExistingDirectory(
+            self, tr.t("installers.pick_title"), str(self._installer_destination()))
+        if not folder:
+            return
+        uistate.save(installers_dir=folder)
+        self.installer_dest_label.setText(str(Path(folder)))
+
     def _build_installers(self):
         page = QWidget()
         v = QVBoxLayout(page)
@@ -55,13 +78,20 @@ class InstallersMixin:
         self.installer_open_btn.setObjectName("ghost")
         self.installer_open_btn.clicked.connect(self._installer_open)
         btn_row.addWidget(self.installer_open_btn)
+        self.installer_pick_btn = QPushButton(tr.t("installers.pick"))
+        self.installer_pick_btn.setObjectName("ghost")
+        self.installer_pick_btn.setToolTip(tr.t("installers.pick_hint"))
+        self.installer_pick_btn.clicked.connect(self._installer_pick)
+        btn_row.addWidget(self.installer_pick_btn)
         btn_row.addStretch()
         cv.addLayout(btn_row)
 
-        from ..builder.installers import installers_dir
-        cache = _muted(page, f"{tr.t('installers.cache')}: {installers_dir()}")
-        cache.setWordWrap(True)
-        cv.addWidget(cache)
+        dest_row = QHBoxLayout()
+        dest_row.addWidget(_h2(page, tr.t("installers.dest")))
+        self.installer_dest_label = _muted(page, str(self._installer_destination()))
+        self.installer_dest_label.setWordWrap(True)
+        dest_row.addWidget(self.installer_dest_label, 1)
+        cv.addLayout(dest_row)
         v.addWidget(card)
 
         self.installer_progress = QProgressBar()
@@ -115,7 +145,8 @@ class InstallersMixin:
         self.installer_progress.setRange(0, 0 if kind == "recovery" else 100)
         self.installer_progress.setValue(0)
         self.installer_download_btn.setEnabled(False)
-        self._installer_worker = InstallerDownloadWorker(kind, version)
+        self._installer_worker = InstallerDownloadWorker(
+            kind, version, dest_dir=str(self._installer_destination()))
         self._installer_worker.progress.connect(self._installer_progress)
         self._installer_worker.done.connect(self._installer_done)
         self._installer_worker.failed.connect(self._installer_failed)
@@ -145,5 +176,4 @@ class InstallersMixin:
         QMessageBox.critical(self, tr.t("installers.title"), error)
 
     def _installer_open(self):
-        from ..builder.installers import installers_dir
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(installers_dir())))
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._installer_destination())))

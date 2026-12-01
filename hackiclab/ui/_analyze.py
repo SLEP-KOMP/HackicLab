@@ -192,22 +192,37 @@ class AnalyzeMixin:
                 cv.addWidget(vv)
             self.hw_grid.addWidget(c)
         self.scan_save_btn.setVisible(True)
+        self.scan_save_btn.setEnabled(True)
         self._fill_sources_ctx()
         self._wiz_state()["profile"] = profile
         self._wiz_update_hint()
+        if hasattr(self, "_manual_update_scan_hint"):
+            self._manual_update_scan_hint()
         self.statusBar().showMessage(tr.t("scan.done"), 3000)
     def _save_profile(self):
         if not self.profile:
             return
+        from datetime import datetime
+
+        folder = Path.home() / "Downloads"
+        if not folder.is_dir():
+            folder = Path.home()
+        default = folder / f"HackicLab-profile-{datetime.now():%Y%m%d-%H%M}.json"
+        path, _ = QFileDialog.getSaveFileName(
+            self, tr.t("scan.save_title"), str(default),
+            f"{tr.t('file.json')};;{tr.t('file.all_files')}")
+        if not path:
+            return
+        out = Path(path)
+        if out.suffix.lower() != ".json":
+            out = out.with_suffix(".json")
         try:
             import json
-
-            from ..builder.cache_manager import profiles_dir
-            p = profiles_dir() / "profile.json"
-            p.write_text(json.dumps(self.profile.to_dict(), ensure_ascii=False, indent=2))
-            self.statusBar().showMessage(f"{tr.t('scan.saved')}: {p}", 4000)
+            out.write_text(json.dumps(self.profile.to_dict(), ensure_ascii=False, indent=2),
+                           encoding="utf-8")
+            self.statusBar().showMessage(f"{tr.t('scan.saved')}: {out}", 4000)
         except Exception as e:
-            QMessageBox.warning(self, "HackicLab", str(e))
+            QMessageBox.warning(self, tr.t("scan.save_title"), str(e))
     def _on_macos_change(self):
         """Подсвечивает возможную несовместимость выбранной macOS-версии с железом."""
         target = self.macos_combo.currentData() or ""

@@ -103,6 +103,13 @@ class WindowTests(unittest.TestCase):
                    if self.win._nav_rows[i] < 0]
         self.assertEqual(len(headers), 2)
 
+    def test_scan_hint_opens_manual_build(self):
+        self.win._wiz_scan_ready(True)
+        self.assertFalse(self.win.wiz_scan_next.isHidden())
+        self.win.wiz_manual_btn.click()
+        self.assertTrue(self.win.stack.currentWidget().isAncestorOf(
+            self.win.manual_cpu))
+
     def test_every_nav_row_opens_its_page(self):
         for page, row in self.win._page_rows.items():
             self.win.nav.setCurrentRow(row)

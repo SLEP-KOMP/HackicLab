@@ -23,22 +23,95 @@ from PySide6.QtWidgets import (
 
 from ..i18n import tr
 from ..knowledge import manual_hw
-from ._common import _h2, _val
+from ._common import _h2, _muted, _val
 
 
 class ManualBuildMixin:
+    def _manual_update_scan_hint(self, loaded: bool = False) -> None:
+        label = getattr(self, "manual_scan_hint", None)
+        if label is None:
+            return
+        if loaded:
+            key = "manual.scan_hint_loaded"
+        elif getattr(self, "profile", None) is not None:
+            key = "manual.scan_hint_ready"
+        else:
+            key = "manual.scan_hint_missing"
+        label.setText(tr.t(key))
+
+    def _manual_go_scan(self) -> None:
+        if hasattr(self, "_wiz_show"):
+            self._wiz_show(0)
+        self._go_page(self.page_auto)
+
+    def _manual_fill_cpus(self, laptop: bool, preferred: str = "") -> None:
+        combo = getattr(self, "manual_cpu", None)
+        if combo is None:
+            return
+        wanted = preferred or str(combo.currentData() or "")
+        fallback = "intel-8kr" if laptop else "intel-8d"
+        combo.blockSignals(True)
+        combo.clear()
+        for option in manual_hw.cpu_options_for(laptop):
+            combo.addItem(manual_hw.ui_title(option.title, tr.current), option.key)
+        index = combo.findData(wanted)
+        if index < 0:
+            index = combo.findData(fallback)
+        combo.setCurrentIndex(max(0, index))
+        combo.blockSignals(False)
+
+    def _manual_fill_gpus(self, laptop: bool, preferred: str = "") -> None:
+        combo = getattr(self, "manual_gpu", None)
+        if combo is None:
+            return
+        wanted = preferred or str(combo.currentData() or "")
+        combo.blockSignals(True)
+        combo.clear()
+        for option in manual_hw.gpu_options_for(laptop):
+            combo.addItem(manual_hw.ui_title(option.title, tr.current), option.key)
+        index = combo.findData(wanted)
+        combo.setCurrentIndex(max(0, index))
+        combo.blockSignals(False)
+
+    def _manual_laptop_changed(self, laptop: bool) -> None:
+        current = manual_hw.CPU_BY_KEY.get(str(self.manual_cpu.currentData() or ""))
+        preferred = ""
+        if current is not None:
+            if current.vendor == "amd":
+                preferred = "amd-zen2m" if laptop else "amd-zen2d"
+            else:
+                preferred = "intel-8kr" if laptop else "intel-8d"
+        self._manual_fill_cpus(bool(laptop), preferred)
+        self._manual_fill_gpus(bool(laptop))
+        self.manual_touchpad.setEnabled(bool(laptop))
+        if laptop:
+            if str(self.manual_touchpad.currentData() or "") == "none":
+                self._select_data(self.manual_touchpad, "ps2")
+        else:
+            self._select_data(self.manual_touchpad, "none")
+        self.manual_platform_hint.setText(
+            tr.t("manual.platform_laptop" if laptop else "manual.platform_desktop"))
+        self._manual_refresh()
+
     def _manual_from_scan(self) -> None:
         """Заполняет ручную форму железом из последнего сканирования."""
         profile = getattr(self, "profile", None)
         if profile is None:
+            self._manual_update_scan_hint()
             self.statusBar().showMessage(tr.t("manual.need_scan"), 6000)
             return
         cpu = getattr(profile, "cpu", None)
         vendor = (getattr(cpu, "vendor", "") or "").lower()
         generation = int(getattr(cpu, "generation", 0) or 0)
         laptop = profile.platform == "laptop"
+        self.manual_laptop.blockSignals(True)
         self.manual_laptop.setChecked(laptop)
+        self.manual_laptop.blockSignals(False)
+        self.manual_platform_hint.setText(
+            tr.t("manual.platform_laptop" if laptop else "manual.platform_desktop"))
+        self.manual_touchpad.setEnabled(laptop)
         self.manual_cores.setValue(max(2, min(64, int(getattr(cpu, "core_count", 0) or getattr(cpu, "cores", 4) or 4))))
+        key = ""
         if vendor == "amd":
             key = f"amd-zen{generation - 8 if generation > 8 else 1}d"
             if generation == 10:
@@ -48,12 +121,10 @@ class ManualBuildMixin:
             elif generation == 12:
                 key = "amd-zen4d"
             key = key.replace("d", "m") if laptop else key
-            if not self._select_data(self.manual_cpu, key):
-                self._select_data(self.manual_cpu, "amd-zen2d")
         elif vendor == "intel":
             key = manual_hw.intel_option_key(generation, laptop)
-            if not self._select_data(self.manual_cpu, key):
-                self._select_data(self.manual_cpu, "intel-8d" if not laptop else "intel-7m")
+        self._manual_fill_cpus(laptop, key)
+        self._manual_fill_gpus(laptop)
 
         gpu = getattr(profile, "dgpu", None) or getattr(profile, "igpu", None)
         gpu_key = ""
@@ -84,7 +155,7 @@ class ManualBuildMixin:
         self._select_data(self.manual_wifi, wifi)
 
         touch = str(getattr(profile, "touchpad_type", "") or "none")
-        if self.manual_touchpad.findData(touch) < 0:
+        if not laptop or self.manual_touchpad.findData(touch) < 0:
             touch = "ps2" if laptop else "none"
         self._select_data(self.manual_touchpad, touch)
 
@@ -98,6 +169,7 @@ class ManualBuildMixin:
             idx = self.manual_tb_model.findText(model)
         self.manual_tb_model.setCurrentIndex(idx if idx >= 0 else 0)
         self._manual_refresh()
+        self._manual_update_scan_hint(loaded=True)
     def _build_manual(self):
         # Страница встроена в «Ручную сборку» как шаг 1, поэтому без своего
         # заголовка и внешних отступов: их уже даёт страница-хозяин.
@@ -105,9 +177,18 @@ class ManualBuildMixin:
         v = QVBoxLayout(page)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(10)
+        scan_row = QHBoxLayout()
         from_scan = QPushButton(tr.t("manual.from_scan"))
         from_scan.clicked.connect(self._manual_from_scan)
-        v.addWidget(from_scan, alignment=Qt.AlignmentFlag.AlignLeft)
+        scan_row.addWidget(from_scan)
+        self.manual_scan_hint = _muted(page, "")
+        self.manual_scan_hint.setWordWrap(True)
+        scan_row.addWidget(self.manual_scan_hint, 1)
+        self.manual_go_scan_btn = QPushButton(tr.t("manual.go_scan"))
+        self.manual_go_scan_btn.setObjectName("ghost")
+        self.manual_go_scan_btn.clicked.connect(self._manual_go_scan)
+        scan_row.addWidget(self.manual_go_scan_btn)
+        v.addLayout(scan_row)
 
         cols = QHBoxLayout()
         cols.setSpacing(18)
@@ -116,7 +197,7 @@ class ManualBuildMixin:
         cols.addLayout(form, 3)
 
         self.manual_cpu = QComboBox()
-        for option in manual_hw.CPU_OPTIONS:
+        for option in manual_hw.cpu_options_for(False):
             self.manual_cpu.addItem(manual_hw.ui_title(option.title, tr.current), option.key)
         default_index = self.manual_cpu.findData("intel-8d")
         if default_index >= 0:
@@ -127,8 +208,11 @@ class ManualBuildMixin:
 
         row = QHBoxLayout()
         self.manual_laptop = QCheckBox(tr.t("manual.laptop"))
-        self.manual_laptop.toggled.connect(self._manual_refresh)
+        self.manual_laptop.setToolTip(tr.t("manual.laptop_hint"))
+        self.manual_laptop.toggled.connect(self._manual_laptop_changed)
         row.addWidget(self.manual_laptop)
+        self.manual_platform_hint = _muted(page, tr.t("manual.platform_desktop"))
+        row.addWidget(self.manual_platform_hint)
         row.addSpacing(12)
         row.addWidget(QLabel(tr.t("manual.cores")))
         self.manual_cores = QSpinBox()
@@ -140,7 +224,7 @@ class ManualBuildMixin:
         form.addLayout(row)
 
         self.manual_gpu = QComboBox()
-        for option in manual_hw.GPU_OPTIONS:
+        for option in manual_hw.gpu_options_for(False):
             self.manual_gpu.addItem(manual_hw.ui_title(option.title, tr.current), option.key)
         self._make_searchable(self.manual_gpu)
         self.manual_gpu.currentIndexChanged.connect(self._manual_refresh)
@@ -183,6 +267,10 @@ class ManualBuildMixin:
         self.manual_touchpad = QComboBox()
         for value, title in manual_hw.TOUCHPAD_OPTIONS:
             self.manual_touchpad.addItem(manual_hw.ui_title(title, tr.current), value)
+        self.manual_touchpad.setEnabled(False)
+        none_index = self.manual_touchpad.findData("none")
+        if none_index >= 0:
+            self.manual_touchpad.setCurrentIndex(none_index)
         self._make_searchable(self.manual_touchpad)
         self.manual_touchpad.currentIndexChanged.connect(self._manual_refresh)
         self._manual_field(page, form, "manual.touchpad", self.manual_touchpad)
@@ -235,6 +323,7 @@ class ManualBuildMixin:
         v.addLayout(cols, 1)
 
         self._manual_refresh()
+        self._manual_update_scan_hint()
         return page
     def _manual_field(self, page, layout, label_key: str, widget):
         row = QHBoxLayout()

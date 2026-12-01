@@ -159,6 +159,19 @@ class WizardMixin:
         row.addWidget(self.wiz_scan_bar, 1)
         lay.addLayout(row)
 
+        self.wiz_scan_next = QWidget(page)
+        next_row = QHBoxLayout(self.wiz_scan_next)
+        next_row.setContentsMargins(0, 0, 0, 0)
+        self.wiz_scan_hint = _muted(page, tr.t("wizard.hw.next_hint"))
+        self.wiz_scan_hint.setWordWrap(True)
+        next_row.addWidget(self.wiz_scan_hint, 1)
+        self.wiz_manual_btn = QPushButton(tr.t("wizard.hw.open_manual"))
+        self.wiz_manual_btn.setObjectName("ghost")
+        self.wiz_manual_btn.clicked.connect(self._wiz_open_manual)
+        next_row.addWidget(self.wiz_manual_btn)
+        self.wiz_scan_next.setVisible(False)
+        lay.addWidget(self.wiz_scan_next)
+
         # Скан живёт здесь: отдельной страницы «Сканирование» больше нет,
         # а эти имена используют общие обработчики _do_scan/_scan_done.
         self.hw_grid = self.wiz_hw_rows
@@ -465,7 +478,9 @@ class WizardMixin:
             chip.style().polish(chip)
         self.wiz_back.setVisible(step > 0)
         self.wiz_next.setVisible(step < self.wiz_stack.count() - 1)
-        if step == 1:
+        if step == 0:
+            self._wiz_scan_ready(bool(state.get("profile")))
+        elif step == 1:
             self._wiz_fill_macos()
         elif step == 2:
             self._wiz_fill_target()
@@ -650,9 +665,21 @@ class WizardMixin:
                 model = getattr(device, "model", "") or getattr(device, "label", "") or "USB"
                 return f"{letter} · {model}"
         return "—"
+    def _wiz_scan_ready(self, ready: bool):
+        widget = getattr(self, "wiz_scan_next", None)
+        if widget is not None:
+            widget.setVisible(bool(ready))
+
+    def _wiz_open_manual(self):
+        """Переход в ручную сборку: форма заполняется кнопкой «Взять из сканирования»."""
+        self._go_page(self.page_build)
+        if hasattr(self, "_manual_update_scan_hint"):
+            self._manual_update_scan_hint()
+
     def _wiz_scan(self):
         if getattr(self, "_worker_scan", None) and self._worker_scan.isRunning():
             return
+        self._wiz_scan_ready(False)
         self.wiz_scan_btn.setEnabled(False)
         self.wiz_scan_bar.setVisible(True)
         self._worker_scan = ScanWorker()
@@ -666,10 +693,12 @@ class WizardMixin:
         self._wiz_fill_options()
         self._scan_done(profile)
         self._wiz_fill_hw()
+        self._wiz_scan_ready(True)
         self._wiz_update_hint()
     def _wiz_scan_failed(self, err):
         self.wiz_scan_btn.setEnabled(True)
         self.wiz_scan_bar.setVisible(False)
+        self._wiz_scan_ready(bool(self._wiz_state().get("profile")))
         QMessageBox.critical(self, tr.t("wizard.title"), str(err))
     def _wiz_refresh_usb(self):
         if getattr(self, "usb_list_worker", None) and self.usb_list_worker.isRunning():

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import _bootstrap  # noqa: F401
@@ -38,9 +40,17 @@ class InstallerCatalogTests(unittest.TestCase):
 
     def test_package_path_is_stable_and_safe(self):
         item = _item("15.8.3", "142-1/../bad")
-        path = installers.package_path(item)
-        self.assertEqual(path.name, "InstallAssistant-15.8.3-142-1_.._bad.pkg")
-        self.assertEqual(path.parent, installers.installers_dir())
+        with tempfile.TemporaryDirectory() as tmp:
+            path = installers.package_path(item, Path(tmp))
+            self.assertEqual(path.name, "InstallAssistant-15.8.3-142-1_.._bad.pkg")
+            self.assertEqual(path.parent, Path(tmp))
+
+    def test_default_download_dir_is_downloads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / "Downloads").mkdir()
+            with mock.patch.object(installers.Path, "home", return_value=home):
+                self.assertEqual(installers.default_download_dir(), home / "Downloads")
 
 
 if __name__ == "__main__":
