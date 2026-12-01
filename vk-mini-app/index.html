@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070d18">
+  <meta name="description" content="Предварительная проверка совместимости ПК с Hackintosh: CPU, GPU, Wi-Fi, macOS, SMBIOS, kext и ACPI.">
+  <title>HackicLab — проверка совместимости</title>
+  <link rel="icon" href="assets/logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="https://github.com/SLEP-KOMP/HackicLab" target="_blank" rel="noreferrer">
+        <img src="assets/logo.png" alt="HackicLab" width="42" height="42">
+        <span><strong>HackicLab</strong><small>Hackintosh EFI для PC</small></span>
+      </a>
+      <nav class="topnav" aria-label="Основная навигация">
+        <a href="#checkerSection">Проверка</a>
+        <a href="#support">Поддержка</a>
+        <a href="https://github.com/SLEP-KOMP/HackicLab/releases/latest" target="_blank" rel="noreferrer">Релиз</a>
+      </nav>
+      <span class="tag">VK Mini App</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">OpenCore · Windows · macOS 10.13–26</div>
+          <h1>Проверка совместимости ПК для Hackintosh</h1>
+          <p class="lead">Выберите процессор, видеокарту и целевую macOS. Приложение покажет потолок платформы, рекомендуемый SMBIOS, набор kext и ACPI, а также ограничения, которые обычно всплывают уже после установки.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#checkerSection">Проверить железо</a>
+            <a class="button button-quiet" href="https://github.com/SLEP-KOMP/HackicLab" target="_blank" rel="noreferrer">Исходники на GitHub</a>
+          </div>
+          <ul class="hero-points">
+            <li>База HackicLab: 46 профилей CPU и 14 семейств GPU</li>
+            <li>Проверка потолка macOS, SMBIOS и ключевых kext</li>
+            <li>Отдельный отчёт по рискам и следующим шагам</li>
+          </ul>
+        </div>
+
+        <aside class="hero-panel" aria-label="Возможности проверки">
+          <div class="panel-head">
+            <span>Предварительный отчёт</span>
+            <span class="pulse">online</span>
+          </div>
+          <div class="stat-grid">
+            <div><strong>46</strong><span>профилей CPU</span></div>
+            <div><strong>14</strong><span>семейств GPU</span></div>
+            <div><strong>9</strong><span>версий macOS</span></div>
+            <div><strong>6</strong><span>разделов EFI</span></div>
+          </div>
+          <div class="panel-list">
+            <span>CPU и потолок macOS</span>
+            <span>GPU и аппаратное ускорение</span>
+            <span>SMBIOS и совместимость модели</span>
+            <span>Kext, ACPI и риски загрузки</span>
+          </div>
+          <p class="panel-note">Это не заменяет сборку EFI. Финальную конфигурацию собирает и проверяет HackicLab для Windows.</p>
+        </aside>
+      </section>
+
+      <section id="checkerSection" class="section">
+        <div class="section-head">
+          <div>
+            <span class="kicker">01 / Проверка</span>
+            <h2>Соберите профиль железа</h2>
+          </div>
+          <p>Чем точнее данные, тем полезнее отчёт. Неизвестные параметры можно оставить по умолчанию.</p>
+        </div>
+
+        <form id="checker" class="card checker">
+          <div class="form-grid">
+            <fieldset class="field field-wide">
+              <legend class="label">Форм-фактор</legend>
+              <div class="segmented" role="group" aria-label="Форм-фактор">
+                <label><input type="radio" name="platform" value="desktop" checked><span>Настольный ПК</span></label>
+                <label><input type="radio" name="platform" value="laptop"><span>Ноутбук</span></label>
+              </div>
+            </fieldset>
+
+            <label class="field">
+              <span class="label">Процессор</span>
+              <select id="cpu" required></select>
+            </label>
+
+            <label class="field">
+              <span class="label">Видеокарта</span>
+              <select id="gpu" required></select>
+            </label>
+
+            <label class="field">
+              <span class="label">Wi-Fi</span>
+              <select id="wifi"></select>
+            </label>
+
+            <label class="field">
+              <span class="label">Целевая macOS</span>
+              <select id="macos" required></select>
+            </label>
+          </div>
+
+          <details class="advanced">
+            <summary>Дополнительные параметры <span>сеть, аудио, NVMe, Thunderbolt</span></summary>
+            <div class="form-grid advanced-grid">
+              <label class="field">
+                <span class="label">Ethernet</span>
+                <select id="ethernet"></select>
+              </label>
+              <label class="field">
+                <span class="label">Аудиокодек</span>
+                <select id="audio"></select>
+              </label>
+              <label class="field">
+                <span class="label">Накопитель</span>
+                <span class="check"><input type="checkbox" id="nvme" checked> NVMe SSD</span>
+              </label>
+              <label class="field">
+                <span class="label">Thunderbolt</span>
+                <span class="check"><input type="checkbox" id="thunderbolt"> Есть контроллер</span>
+              </label>
+              <label class="field" id="touchpadField">
+                <span class="label">Тачпад</span>
+                <select id="touchpad"></select>
+              </label>
+            </div>
+          </details>
+
+          <div class="form-footer">
+            <button class="button button-primary" type="submit">Проверить совместимость</button>
+            <button class="button button-quiet" type="button" id="reset">Сбросить</button>
+          </div>
+          <p class="hint">Оценка предварительная: итог зависит от BIOS, USB-маппинга, framebuffer и конкретной ревизии платы.</p>
+        </form>
+      </section>
+
+      <section id="result" class="card result hidden" aria-live="polite">
+        <div class="result-top">
+          <div class="result-badges">
+            <span id="statusBadge" class="badge"></span>
+            <span id="scoreText" class="score"></span>
+          </div>
+          <span class="result-kicker">Предварительный отчёт</span>
+        </div>
+        <h2 id="resultTitle"></h2>
+        <p id="resultSummary" class="summary"></p>
+
+        <div class="metric-grid">
+          <div><span>SMBIOS</span><strong id="smbios"></strong></div>
+          <div><span>Потолок CPU</span><strong id="cpuMax"></strong></div>
+          <div><span>Kext</span><strong id="kextCount"></strong></div>
+          <div><span>ACPI / SSDT</span><strong id="ssdtCount"></strong></div>
+        </div>
+
+        <div class="two-col">
+          <div class="block">
+            <h3>Блокеры</h3>
+            <ul id="blockers" class="issue-list"></ul>
+          </div>
+          <div class="block">
+            <h3>Предупреждения</h3>
+            <ul id="warnings" class="issue-list"></ul>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="block">
+            <h3>Конфигурация EFI</h3>
+            <span class="subhead">Kext</span>
+            <div id="kexts" class="chips"></div>
+            <span class="subhead">ACPI / SSDT</span>
+            <div id="ssdts" class="chips"></div>
+          </div>
+          <div class="block">
+            <h3>Что проверено</h3>
+            <ul id="checks" class="check-list"></ul>
+          </div>
+        </div>
+
+        <div class="block">
+          <h3>Дополнительно</h3>
+          <ul id="infoNotes" class="issue-list notes-list"></ul>
+        </div>
+
+        <div class="actions">
+          <a class="button button-primary" href="https://github.com/SLEP-KOMP/HackicLab/releases/latest" target="_blank" rel="noreferrer">Скачать HackicLab</a>
+          <button id="share" class="button button-quiet" type="button">Поделиться результатом</button>
+        </div>
+        <span id="shareText" class="sr-only" data-text=""></span>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="kicker">02 / Что входит</span>
+            <h2>Не только «подойдёт / не подойдёт»</h2>
+          </div>
+          <p>Отчёт строится по тем же блокам, с которыми работает сборщик EFI.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature"><span class="feature-num">01</span><h3>CPU и macOS</h3><p>Потолок поколения, совместимость с целевой системой и ограничения патчей.</p></article>
+          <article class="feature"><span class="feature-num">02</span><h3>GPU и ускорение</h3><p>Проверка дискретных AMD, iGPU Intel и APU. Отдельно — карты без драйвера.</p></article>
+          <article class="feature"><span class="feature-num">03</span><h3>SMBIOS</h3><p>Модель Mac, которая существует в выбранной macOS и подходит форм-фактору.</p></article>
+          <article class="feature"><span class="feature-num">04</span><h3>Kext</h3><p>Базовый набор, сеть, звук, NVMe и особенности AMD или ноутбука.</p></article>
+          <article class="feature"><span class="feature-num">05</span><h3>ACPI / SSDT</h3><p>PLUG, EC, USBX, PNLF, AWAC и другие таблицы, которые влияют на загрузку.</p></article>
+          <article class="feature"><span class="feature-num">06</span><h3>Риски</h3><p>Блокеры, предупреждения и список того, что проверить после установки.</p></article>
+        </div>
+      </section>
+
+      <section id="support" class="section">
+        <div class="section-head">
+          <div>
+            <span class="kicker">03 / Поддержка</span>
+            <h2>Что реально поддерживается</h2>
+          </div>
+          <p>Границы специально указаны честно: лучше увидеть ограничение до сборки, чем после.</p>
+        </div>
+        <div class="support-grid">
+          <article class="support-card">
+            <span class="support-label">CPU</span>
+            <h3>Intel 2–15 · AMD Zen 1–5</h3>
+            <p>Core i3/i5/i7/i9 и Core Ultra, Ryzen, Threadripper. Для Arrow Lake и Zen 5 статус — экспериментальный.</p>
+          </article>
+          <article class="support-card">
+            <span class="support-label">GPU</span>
+            <h3>AMD Polaris · Vega · Navi 1x–2x</h3>
+            <p>Intel iGPU — до Comet Lake. Navi 24, RDNA3 и современные NVIDIA не имеют драйвера macOS.</p>
+          </article>
+          <article class="support-card">
+            <span class="support-label">macOS</span>
+            <h3>10.13 High Sierra — 26 Tahoe</h3>
+            <p>Golden Gate (27) — только Apple Silicon; на Hackintosh не собирается. Потолок x86 — Tahoe.</p>
+          </article>
+          <article class="support-card">
+            <span class="support-label">Сеть</span>
+            <h3>Intel · Broadcom · Atheros</h3>
+            <p>MediaTek, Realtek и Qualcomm без драйвера: нужна замена модуля или USB-адаптер.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="callout">
+          <div>
+            <span class="kicker">04 / Ограничения</span>
+            <h2>Предварительная проверка, не гарантия загрузки</h2>
+            <p>Hackintosh зависит от BIOS, ревизии платы, USB-портов, framebuffer, питания и конкретной сборки OpenCore. Приложение показывает совместимость по базе HackicLab, но не проверяет ваш config.plist и не собирает EFI.</p>
+          </div>
+          <a class="button button-primary" href="https://github.com/SLEP-KOMP/HackicLab/releases/latest" target="_blank" rel="noreferrer">Открыть релиз</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>HackicLab · OpenCore · Windows / macOS</span>
+      <span class="footer-links">
+        <a href="https://vk.ru/club243866830" target="_blank" rel="noreferrer">Сообщество ВКонтакте</a>
+        <a href="https://github.com/SLEP-KOMP/HackicLab" target="_blank" rel="noreferrer">GitHub</a>
+      </span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

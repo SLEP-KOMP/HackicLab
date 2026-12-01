@@ -18,6 +18,7 @@ dist/
 
 # HackicLab runtime
 .hackiclab/
+.multitool/
 
 # Скриншоты и временные файлы в корне
 _shot_*.png
