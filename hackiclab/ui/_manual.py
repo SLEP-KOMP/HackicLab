@@ -89,8 +89,6 @@ class ManualBuildMixin:
                 self._select_data(self.manual_touchpad, "ps2")
         else:
             self._select_data(self.manual_touchpad, "none")
-        self.manual_platform_hint.setText(
-            tr.t("manual.platform_laptop" if laptop else "manual.platform_desktop"))
         self._manual_refresh()
 
     def _manual_from_scan(self) -> None:
@@ -107,8 +105,6 @@ class ManualBuildMixin:
         self.manual_laptop.blockSignals(True)
         self.manual_laptop.setChecked(laptop)
         self.manual_laptop.blockSignals(False)
-        self.manual_platform_hint.setText(
-            tr.t("manual.platform_laptop" if laptop else "manual.platform_desktop"))
         self.manual_touchpad.setEnabled(laptop)
         self.manual_cores.setValue(max(2, min(64, int(getattr(cpu, "core_count", 0) or getattr(cpu, "cores", 4) or 4))))
         key = ""
@@ -208,11 +204,8 @@ class ManualBuildMixin:
 
         row = QHBoxLayout()
         self.manual_laptop = QCheckBox(tr.t("manual.laptop"))
-        self.manual_laptop.setToolTip(tr.t("manual.laptop_hint"))
         self.manual_laptop.toggled.connect(self._manual_laptop_changed)
         row.addWidget(self.manual_laptop)
-        self.manual_platform_hint = _muted(page, tr.t("manual.platform_desktop"))
-        row.addWidget(self.manual_platform_hint)
         row.addSpacing(12)
         row.addWidget(QLabel(tr.t("manual.cores")))
         self.manual_cores = QSpinBox()
