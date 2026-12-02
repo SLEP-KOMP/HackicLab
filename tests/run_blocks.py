@@ -67,6 +67,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_kext_assets.py",
         "test_kext_manual.py",
         "test_kexts.py",
+        "test_matrix_regressions.py",
         "test_netboot.py",
         "test_oclp.py",
         "test_ocvalidate.py",

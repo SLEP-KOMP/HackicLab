@@ -140,9 +140,18 @@ class EFILayout:
         ]
 
     def _acpi_entries(self, acpi_names: list) -> list[dict]:
-        ordered = sorted(acpi_names,
-                         key=lambda n: (_ACPI_ORDER.get(_plain_name(n, ".aml"), 50),
-                                        _plain_name(n, ".aml")))
+        # config.plist ссылается на реальные файлы: встроенные таблицы бывают
+        # с суффиксом (SSDT-PNLF-UID14.aml), а генератор SSDT пишет имя шаблона
+        # (SSDT-PNLF). Если оставить в плане короткое имя, OpenCore не найдёт
+        # файл в ACPI/ и таблица молча не загрузится.
+        def _order(name: str) -> int:
+            stem = _plain_name(name, ".aml")
+            for prefix, rank in _ACPI_ORDER.items():
+                if stem == prefix or stem.startswith(prefix + "-"):
+                    return rank
+            return 50
+
+        ordered = sorted(acpi_names, key=lambda n: (_order(n), _plain_name(n, ".aml")))
         return [
             {
                 "Comment": Path(name).stem,

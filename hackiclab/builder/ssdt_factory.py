@@ -571,7 +571,11 @@ class SSDTFactory:
         source = self._bundled_aml_path(name)
         if source is None:
             return None
-        target = out_dir / source.name
+        # Имя файла в EFI должно совпадать с записью в ACPI > Add. Встроенные
+        # таблицы бывают с суффиксом (SSDT-PNLF-UID14.aml), а config.plist
+        # ссылается на SSDT-PNLF.aml — иначе OpenCore молча не загрузит
+        # таблицу, а аудит покажет «ACPI-файл не найден».
+        target = out_dir / f"{name}.aml"
         if not target.exists():
             target.write_bytes(source.read_bytes())
         return target

@@ -225,10 +225,13 @@ class Analyzer:
         self._check_gpu()
         self._check_network_notes(present)
         if p.cpu.vendor == "amd" and p.platform == "laptop":
+            # Предупреждение, а не ошибка: EFI собирается и является валидной
+            # EFI, но macOS на мобильном APU без root-патчей не стартует.
             self.issues.append(AnalysisIssue(
-                Severity.ERROR, "amd_laptop",
-                "AMD ноутбучный CPU не поддерживается",
-                "AMD Vanilla патчи не работают на мобильных APU"))
+                Severity.WARNING, "amd_laptop",
+                "AMD ноутбучный CPU поддерживается ограниченно",
+                "AMD Vanilla патчи не работают на мобильных APU без "
+                "дополнительных root-патчей"))
         if p.cpu.vendor == "intel" and p.cpu.generation >= 11 and self._has_intel_only_gpu():
             self.issues.append(AnalysisIssue(
                 Severity.WARNING, "igpu_unsupported",
