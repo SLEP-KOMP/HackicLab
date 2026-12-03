@@ -21,7 +21,7 @@
       <nav class="topnav" aria-label="Основная навигация">
         <a href="#checkerSection">Проверка</a>
         <a href="#support">Поддержка</a>
-        <a href="https://github.com/SLEP-KOMP/HackicLab/releases/latest" target="_blank" rel="noreferrer">Релиз</a>
+        <a href="https://github.com/SLEP-KOMP/HackicLab/releases" target="_blank" rel="noreferrer">Релиз</a>
       </nav>
       <span class="tag">VK Mini App</span>
     </header>
@@ -31,13 +31,14 @@
         <div class="hero-copy">
           <div class="eyebrow">OpenCore · Windows · macOS 10.13–26</div>
           <h1>Проверка совместимости ПК для Hackintosh</h1>
-          <p class="lead">Выберите процессор, видеокарту и целевую macOS. Приложение покажет потолок платформы, рекомендуемый SMBIOS, набор kext и ACPI, а также ограничения, которые обычно всплывают уже после установки.</p>
+          <p class="lead">Выберите процессор, видеокарту и целевую macOS. Приложение покажет потолок платформы, рекомендуемый SMBIOS, набор kext и ACPI, а также ограничения, которые обычно всплывают уже после установки. База сверена с 391 собранной EFI — авто- и ручная сборка, все версии macOS от High Sierra до Tahoe.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#checkerSection">Проверить железо</a>
             <a class="button button-quiet" href="https://github.com/SLEP-KOMP/HackicLab" target="_blank" rel="noreferrer">Исходники на GitHub</a>
           </div>
           <ul class="hero-points">
-            <li>База HackicLab: 46 профилей CPU и 14 семейств GPU</li>
+            <li>46 профилей CPU, 14 семейств GPU и 28 конфигураций железа</li>
+            <li>391 проверенная сборка EFI: авто и ручная, все версии macOS</li>
             <li>Проверка потолка macOS, SMBIOS и ключевых kext</li>
             <li>Отдельный отчёт по рискам и следующим шагам</li>
           </ul>
@@ -52,13 +53,15 @@
             <div><strong>46</strong><span>профилей CPU</span></div>
             <div><strong>14</strong><span>семейств GPU</span></div>
             <div><strong>9</strong><span>версий macOS</span></div>
-            <div><strong>6</strong><span>разделов EFI</span></div>
+            <div><strong>391</strong><span>EFI проверено</span></div>
           </div>
           <div class="panel-list">
             <span>CPU и потолок macOS</span>
             <span>GPU и аппаратное ускорение</span>
             <span>SMBIOS и совместимость модели</span>
             <span>Kext, ACPI и риски загрузки</span>
+            <span>28 конфигураций железа</span>
+            <span>OpenCanopy и recovery в проверке</span>
           </div>
           <p class="panel-note">Это не заменяет сборку EFI. Финальную конфигурацию собирает и проверяет HackicLab для Windows.</p>
         </aside>
@@ -187,7 +190,7 @@
         </div>
 
         <div class="actions">
-          <a class="button button-primary" href="https://github.com/SLEP-KOMP/HackicLab/releases/latest" target="_blank" rel="noreferrer">Скачать HackicLab</a>
+          <a class="button button-primary" href="https://github.com/SLEP-KOMP/HackicLab/releases" target="_blank" rel="noreferrer">Скачать HackicLab</a>
           <button id="share" class="button button-quiet" type="button">Поделиться результатом</button>
         </div>
         <span id="shareText" class="sr-only" data-text=""></span>
@@ -222,23 +225,23 @@
         <div class="support-grid">
           <article class="support-card">
             <span class="support-label">CPU</span>
-            <h3>Intel 2–15 · AMD Zen 1–5</h3>
+            <h3>46 профилей · Intel 2–15 · AMD Zen 1–5</h3>
             <p>Core i3/i5/i7/i9 и Core Ultra, Ryzen, Threadripper. Для Arrow Lake и Zen 5 статус — экспериментальный.</p>
           </article>
           <article class="support-card">
             <span class="support-label">GPU</span>
-            <h3>AMD Polaris · Vega · Navi 1x–2x</h3>
+            <h3>14 семейств · AMD Polaris — Navi 2x</h3>
             <p>Intel iGPU — до Comet Lake. Navi 24, RDNA3 и современные NVIDIA не имеют драйвера macOS.</p>
           </article>
           <article class="support-card">
             <span class="support-label">macOS</span>
-            <h3>10.13 High Sierra — 26 Tahoe</h3>
+            <h3>9 версий · 10.13 High Sierra — 26 Tahoe</h3>
             <p>Golden Gate (27) — только Apple Silicon; на Hackintosh не собирается. Потолок x86 — Tahoe.</p>
           </article>
           <article class="support-card">
-            <span class="support-label">Сеть</span>
-            <h3>Intel · Broadcom · Atheros</h3>
-            <p>MediaTek, Realtek и Qualcomm без драйвера: нужна замена модуля или USB-адаптер.</p>
+            <span class="support-label">Проверка</span>
+            <h3>391 EFI · 28 конфигураций</h3>
+            <p>Авто- и ручная сборка, все версии macOS, графическое меню OpenCanopy и recovery. ocvalidate, аудит EFI и анализ профиля — без ошибок.</p>
           </article>
         </div>
       </section>
@@ -248,9 +251,9 @@
           <div>
             <span class="kicker">04 / Ограничения</span>
             <h2>Предварительная проверка, не гарантия загрузки</h2>
-            <p>Hackintosh зависит от BIOS, ревизии платы, USB-портов, framebuffer, питания и конкретной сборки OpenCore. Приложение показывает совместимость по базе HackicLab, но не проверяет ваш config.plist и не собирает EFI.</p>
+            <p>Hackintosh зависит от BIOS, ревизии платы, USB-портов, framebuffer, питания и конкретной сборки OpenCore. Приложение показывает совместимость по базе HackicLab, но не проверяет ваш config.plist и не собирает EFI. Сама база сверена с 391 собранной EFI в 28 конфигурациях железа — от High Sierra до Tahoe.</p>
           </div>
-          <a class="button button-primary" href="https://github.com/SLEP-KOMP/HackicLab/releases/latest" target="_blank" rel="noreferrer">Открыть релиз</a>
+          <a class="button button-primary" href="https://github.com/SLEP-KOMP/HackicLab/releases" target="_blank" rel="noreferrer">Открыть релиз</a>
         </div>
       </section>
     </main>
