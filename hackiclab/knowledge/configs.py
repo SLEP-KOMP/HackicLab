@@ -591,6 +591,319 @@ CONFIGS = (*CONFIGS,
         vendor="intel", generation=0, platform="desktop", dgpu="68B8",
         macos_min="High Sierra", macos_max="High Sierra",
     ),
+    HwConfig(
+        "intel_z690_12900k",
+        CAT_DESKTOP_INTEL,
+        "Gigabyte Z690 Aorus Elite DDR4 · i9-12900K + RX 580",
+        "Gigabyte Z690 Aorus Elite DDR4 · i9-12900K + RX 580",
+        cpu="Intel Core i9-12900K (8P+8E, Alder Lake)",
+        gpu="Radeon RX 580 (Polaris 20)",
+        macos="Sequoia 15 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "CpuTopologyRebuild", "RestrictEvents", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: ProvideCurrentCpuInfo", "Booter: ResizeAppleGpuBars=0"),
+        note="Первый массовый вариант Alder Lake: гибридные ядра требуют "
+             "CpuTopologyRebuild и ProvideCurrentCpuInfo, иначе система видит "
+             "только P-ядра. UHD 770 (Xe) драйвера не имеет, картинку даёт RX 580. "
+             "Wi-Fi BRCM20702 нативный, Bluetooth иногда отваливается после сна — "
+             "лечится acpi-wake-type. SMBIOS MacPro7,1.",
+        note_en="The mainstream Alder Lake build: hybrid cores need "
+                "CpuTopologyRebuild and ProvideCurrentCpuInfo, otherwise only P-cores "
+                "are visible. UHD 770 (Xe) has no driver, so the RX 580 drives the "
+                "display. BRCM20702 Wi-Fi is native; Bluetooth occasionally drops after "
+                "sleep, fixed with acpi-wake-type. SMBIOS MacPro7,1.",
+        sources=("alder_lake_guide", "oc_guide", "gpu_amd", "wireless_guide"),
+        url="https://chriswayg.gitbook.io/opencore-visual-beginners-guide/advanced-topics/using-alder-lake",
+        vendor="intel", generation=12, platform="desktop", dgpu="67DF",
+        macos_min="Sequoia", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "intel_b660_12400",
+        CAT_DESKTOP_INTEL,
+        "Gigabyte B660M DS3H DDR4 · i5-12400 + RX 6600",
+        "Gigabyte B660M DS3H DDR4 · i5-12400 + RX 6600",
+        cpu="Intel Core i5-12400 (6P, Alder Lake)",
+        gpu="Radeon RX 6600 (Navi 23)",
+        macos="Ventura 13 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "CpuTopologyRebuild", "RestrictEvents", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: ProvideCurrentCpuInfo", "Booter: ResizeAppleGpuBars=0"),
+        note="Народная бюджетная связка: i5-12400 без E-ядер, поэтому "
+             "CpuTopologyRebuild не обязателен, но с ним стабильнее отображение "
+             "ядер. Звук ALC897 — AppleALC, начните с alcid=11. AX210 работает "
+             "через itlwm, AirDrop и Handoff недоступны. SMBIOS MacPro7,1.",
+        note_en="The affordable favourite: the i5-12400 has no E-cores, so "
+                "CpuTopologyRebuild is optional but keeps core reporting tidy. "
+                "ALC897 audio works with AppleALC, start at alcid=11. AX210 runs via "
+                "itlwm; AirDrop and Handoff are unavailable. SMBIOS MacPro7,1.",
+        sources=("alder_lake_guide", "oc_guide", "itlwm_compat", "applealc_codecs"),
+        url="https://chriswayg.gitbook.io/opencore-visual-beginners-guide/advanced-topics/using-alder-lake",
+        vendor="intel", generation=12, platform="desktop", dgpu="73FF",
+        macos_min="Ventura", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "intel_b660_i3_12100",
+        CAT_DESKTOP_INTEL,
+        "ASUS TUF B660M-PLUS D4 · i3-12100 + RX 580",
+        "ASUS TUF B660M-PLUS D4 · i3-12100 + RX 580",
+        cpu="Intel Core i3-12100 (4P, Alder Lake)",
+        gpu="Radeon RX 580 (Polaris 20)",
+        macos="Sequoia 15 – Tahoe 26",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "RestrictEvents"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Booter: ResizeAppleGpuBars=0",),
+        note="Самый дешёвый вход в Alder Lake: четыре P-ядра без гибридной "
+             "топологии, поэтому лишних патчей не нужно. BCM943602CS даёт "
+             "нативный Wi-Fi и AirDrop, ALC897 — AppleALC (alcid=11). "
+             "SMBIOS iMac20,1 или MacPro7,1.",
+        note_en="The cheapest way into Alder Lake: four P-cores without hybrid "
+                "topology, so no extra patches are needed. BCM943602CS provides "
+                "native Wi-Fi and AirDrop, ALC897 uses AppleALC (alcid=11). "
+                "SMBIOS iMac20,1 or MacPro7,1.",
+        sources=("oc_guide", "gpu_amd", "wireless_guide", "applealc_codecs"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/alder-lake.html",
+        vendor="intel", generation=12, platform="desktop", dgpu="67DF",
+        macos_min="Sequoia", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "amd_b550_5600x",
+        CAT_DESKTOP_AMD,
+        "MSI MAG B550 Tomahawk · Ryzen 5 5600X + RX 580",
+        "MSI MAG B550 Tomahawk · Ryzen 5 5600X + RX 580",
+        cpu="AMD Ryzen 5 5600X (Zen 3, 6 ядер)",
+        gpu="Radeon RX 580 (Polaris 20)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "RealtekRTL8125", "SMCAMDProcessor"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="Классика AM4: AMD-патчи ядра обязательны, иначе система не "
+             "стартует. Сеть 2.5G — LucyRTL8125Ethernet, звук ALC1200 — AppleALC "
+             "(alcid=11). BCM94360CD нативный до Ventura, на Sonoma и новее нужен "
+             "OCLP. SMBIOS MacPro7,1.",
+        note_en="AM4 classic: AMD kernel patches are mandatory or the system will "
+                "not boot. 2.5G networking uses LucyRTL8125Ethernet, ALC1200 audio "
+                "uses AppleALC (alcid=11). BCM94360CD is native up to Ventura and "
+                "needs OCLP on Sonoma and newer. SMBIOS MacPro7,1.",
+        sources=("oc_amd", "amd_osx", "itlwm_compat", "applealc_codecs"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html",
+        vendor="amd", generation=11, platform="desktop", dgpu="67DF",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "amd_x570_5950x",
+        CAT_DESKTOP_AMD,
+        "ASUS ROG Strix X570-E Gaming · Ryzen 9 5950X + RX 5700 XT",
+        "ASUS ROG Strix X570-E Gaming · Ryzen 9 5950X + RX 5700 XT",
+        cpu="AMD Ryzen 9 5950X (Zen 3, 16 ядер)",
+        gpu="Radeon RX 5700 XT (Navi 10)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "RealtekRTL8125", "SMCAMDProcessor"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="Шестнадцать ядер Zen 3: AMD Vanilla, SMCAMDProcessor для "
+             "мониторинга, Navi 10 требует agdpmod=pikera в boot-args. "
+             "Wi-Fi на плате Intel — через itlwm, AirDrop не будет. "
+             "SMBIOS MacPro7,1.",
+        note_en="Sixteen Zen 3 cores: AMD Vanilla plus SMCAMDProcessor for "
+                "monitoring, and Navi 10 needs agdpmod=pikera in boot-args. "
+                "On-board Intel Wi-Fi goes through itlwm, so no AirDrop. "
+                "SMBIOS MacPro7,1.",
+        sources=("oc_amd", "amd_osx", "gpu_amd", "itlwm_compat"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html",
+        vendor="amd", generation=11, platform="desktop", dgpu="731F",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "amd_x570_5900x",
+        CAT_DESKTOP_AMD,
+        "ASUS ROG Crosshair VIII Hero WiFi · Ryzen 9 5900X + RX 6800",
+        "ASUS ROG Crosshair VIII Hero WiFi · Ryzen 9 5900X + RX 6800",
+        cpu="AMD Ryzen 9 5900X (Zen 3, 12 ядер)",
+        gpu="Radeon RX 6800 (Navi 21)",
+        macos="Monterey 12 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "RealtekRTL8125", "SMCAMDProcessor", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="RDNA2 на X570: agdpmod=pikera обязателен, иначе чёрный экран "
+             "после загрузки драйвера. Wi-Fi платы (Intel AX200) — через itlwm, "
+             "Bluetooth через IntelBluetoothFirmware. SMBIOS MacPro7,1.",
+        note_en="RDNA2 on X570: agdpmod=pikera is required, otherwise a black "
+                "screen after the driver loads. Board Wi-Fi (Intel AX200) runs via "
+                "itlwm, Bluetooth via IntelBluetoothFirmware. SMBIOS MacPro7,1.",
+        sources=("oc_amd", "amd_osx", "gpu_amd", "itlwm_compat"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html",
+        vendor="amd", generation=11, platform="desktop", dgpu="73BF",
+        macos_min="Monterey", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "amd_b650_7600",
+        CAT_DESKTOP_AMD,
+        "ASRock B650M Pro RS WiFi · Ryzen 5 7600 + RX 6600",
+        "ASRock B650M Pro RS WiFi · Ryzen 5 7600 + RX 6600",
+        cpu="AMD Ryzen 5 7600 (Zen 4, 6 ядер)",
+        gpu="Radeon RX 6600 (Navi 23)",
+        macos="Ventura 13 – Tahoe 26",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "RealtekRTL8125", "SMCAMDProcessor"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="Первая AM5-платформа в каталоге: DDR5, PCIe 5.0 и Zen 4 работают, "
+             "но MediaTek MT7922 (штатный Wi-Fi) в macOS не поддерживается — "
+             "только Ethernet. Выключение и сон нестабильны, помогает "
+             "PowerTimeoutKernelPanic=false. SMBIOS MacPro7,1.",
+        note_en="The first AM5 platform in the catalog: DDR5, PCIe 5.0 and Zen 4 "
+                "work, but the stock MediaTek MT7922 Wi-Fi is unsupported in macOS — "
+                "Ethernet only. Shutdown and sleep are unstable; "
+                "PowerTimeoutKernelPanic=false helps. SMBIOS MacPro7,1.",
+        sources=("oc_amd", "amd_osx", "itlwm_compat"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html",
+        vendor="amd", generation=12, platform="desktop", dgpu="73FF",
+        macos_min="Ventura", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "mini_deskmini_x300",
+        CAT_MINI,
+        "ASRock DeskMini X300 · Ryzen 5 4650G + Vega 7",
+        "ASRock DeskMini X300 · Ryzen 5 4650G + Vega 7",
+        cpu="AMD Ryzen 5 4650G (Renoir, Zen 2)",
+        gpu="Radeon Vega 7 (интегрированная)",
+        macos="Big Sur 11 – Sonoma 14",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "NootedRed", "AppleALC",
+               "RealtekRTL8125"),
+        ssdts=("SSDT-EC-USBX",),
+        quirks=("Kernel: AMD Vanilla",),
+        note="Компактный APU-мини-ПК: графику даёт NootedRed, WhateverGreen не "
+             "нужен. Звук — alcid=13, DisplayPort не даёт картинку до загрузки "
+             "драйвера, поэтому монитор лучше вешать на HDMI. Микрофон и часть "
+             "багов NootedRed остаются. SMBIOS MacPro7,1.",
+        note_en="A compact APU mini-PC: NootedRed provides graphics and "
+                "WhateverGreen is not needed. Audio uses alcid=13, DisplayPort "
+                "stays dark until the driver loads, so prefer HDMI. The microphone "
+                "and some NootedRed bugs remain. SMBIOS MacPro7,1.",
+        sources=("oc_amd", "amd_osx"),
+        url="https://github.com/ChefKissInc/NootedRed",
+        vendor="amd", generation=10, platform="mini", igpu="1638",
+        macos_min="Big Sur", macos_max="Sonoma",
+    ),
+    HwConfig(
+        "ws_trx40_3960x",
+        CAT_WORKSTATION,
+        "MSI Creator TRX40 · Threadripper 3960X + RX 6950 XT",
+        "MSI Creator TRX40 · Threadripper 3960X + RX 6950 XT",
+        cpu="AMD Ryzen Threadripper 3960X (Zen 2, 24 ядра)",
+        gpu="Radeon RX 6950 XT (Navi 21, NootRX)",
+        macos="Monterey 12 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "NootRX", "AppleALC",
+               "RealtekRTL8125", "SMCAMDProcessor", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla", "Kernel: ProvideCurrentCpuInfo"),
+        note="HEDT на TRX40: 24 ядра, 10GbE и сон работают, но RX 6950 XT "
+             "заводится только через NootRX, а не WhateverGreen. Wi-Fi AX200 — "
+             "itlwm. SMBIOS MacPro7,1, иначе ломается управление питанием.",
+        note_en="TRX40 HEDT: 24 cores, 10GbE and sleep work, but the RX 6950 XT "
+                "needs NootRX rather than WhateverGreen. AX200 Wi-Fi runs via "
+                "itlwm. SMBIOS MacPro7,1, otherwise power management breaks.",
+        sources=("oc_amd", "amd_osx", "gpu_amd"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html",
+        vendor="amd", generation=10, platform="workstation", dgpu="73A5",
+        macos_min="Monterey", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "ws_x299_10980xe",
+        CAT_WORKSTATION,
+        "ASUS Pro WS X299 Sage II · i9-10980XE + RX 580",
+        "ASUS Pro WS X299 Sage II · i9-10980XE + RX 580",
+        cpu="Intel Core i9-10980XE (Cascade Lake-X, 18 ядер)",
+        gpu="Radeon RX 580 (Polaris 20)",
+        macos="Catalina 10.15 – Sequoia 15",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AppleXcpmCfgLock", "Kernel: AppleCpuPmCfgLock"),
+        note="X299 без разгона по шине: нужны AppleXcpmCfgLock и "
+             "AppleCpuPmCfgLock, иначе паника на старте. SMBIOS MacPro7,1; "
+             "Sidecar на этой модели не работает — ограничение macOS. "
+             "BCM943602CDP даёт нативный Wi-Fi.",
+        note_en="X299 without BCLK overclocking: AppleXcpmCfgLock and "
+                "AppleCpuPmCfgLock are required, otherwise it panics on boot. "
+                "SMBIOS MacPro7,1; Sidecar does not work on this model — a macOS "
+                "limitation. BCM943602CDP provides native Wi-Fi.",
+        sources=("oc_guide", "gpu_amd", "wireless_guide"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/skylake-x.html",
+        vendor="intel", generation=10, platform="workstation", dgpu="67DF",
+        macos_min="Catalina", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "laptop_x1c6",
+        CAT_LAPTOP,
+        "Lenovo ThinkPad X1 Carbon Gen 6 · i5-8250U + UHD 620",
+        "Lenovo ThinkPad X1 Carbon Gen 6 · i5-8250U + UHD 620",
+        cpu="Intel Core i5-8250U / i7-8550U (Kaby Lake-R)",
+        gpu="UHD 620 (iGPU)",
+        macos="Ventura 13 – Sequoia 15",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF", "SSDT-USB-Reset"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="Рабочая лошадка для ноутбука: звук ALC285 с layout-id 21, "
+             "батарея через SMCBatteryManager, тачпад по PS2. Wi-Fi — "
+             "BCM94360CS2 (нативный) или Intel AX200 через itlwm. Не работают "
+             "сканер отпечатков, WWAN и hot-plug USB 3.1 Gen2. SMBIOS "
+             "MacBookPro15,2.",
+        note_en="A dependable laptop build: ALC285 audio with layout-id 21, "
+                "battery via SMCBatteryManager, PS2 touchpad. Wi-Fi is either "
+                "BCM94360CS2 (native) or Intel AX200 via itlwm. The fingerprint "
+                "reader, WWAN and USB 3.1 Gen2 hot-plug do not work. SMBIOS "
+                "MacBookPro15,2.",
+        sources=("laptop_guide", "oc_guide", "applealc_codecs", "itlwm_compat"),
+        url="https://tylernguyen.github.io/x1c6-hackintosh/",
+        vendor="intel", generation=8, platform="laptop", igpu="5917",
+        macos_min="Ventura", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "laptop_xps9570",
+        CAT_LAPTOP,
+        "Dell XPS 15 9570 · i7-8750H + UHD 630",
+        "Dell XPS 15 9570 · i7-8750H + UHD 630",
+        cpu="Intel Core i7-8750H (Coffee Lake-H, 6 ядер)",
+        gpu="UHD 630 (iGPU), GeForce GTX 1050 Ti отключена",
+        macos="Ventura 13 – Sonoma 14",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF", "SSDT-USB-Reset"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="Шестиядерный ноутбук с отключённой Nvidia (-wegnoegpu): картинку "
+             "даёт UHD 630, звук ALC298, тачпад по PS2 с жестами. Wi-Fi AX200 "
+             "через itlwm — AirDrop нет, с Broadcom DW1830 работает. "
+             "Thunderbolt виден только при холодной загрузке. SMBIOS "
+             "MacBookPro15,1.",
+        note_en="A six-core laptop with the Nvidia GPU disabled (-wegnoegpu): the "
+                "UHD 630 drives the display, audio is ALC298, the touchpad works "
+                "over PS2 with gestures. AX200 Wi-Fi via itlwm has no AirDrop; "
+                "Broadcom DW1830 works fully. Thunderbolt is visible only on a cold "
+                "boot. SMBIOS MacBookPro15,1.",
+        sources=("laptop_guide", "oc_guide", "applealc_codecs", "itlwm_compat"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/config-laptop.plist/coffee-lake-plus.html",
+        vendor="intel", generation=9, platform="laptop", igpu="3E9B",
+        macos_min="Ventura", macos_max="Sonoma",
+    ),
 )
 
 
