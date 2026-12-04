@@ -341,6 +341,9 @@ def asset_variant(entry: KextEntry, target_macos: str = "") -> str:
     for name, fragment in entry.macos_assets:
         if _macos_idx(name) <= limit:
             best = fragment
+    # Сборки кончаются раньше: для Sequoia/Tahoe остаётся последняя
+    # доступная (Sonoma). Пустую подсказку отдавать нельзя — тогда
+    # pick_release_asset брал бы сборку «по алфавиту» (например Ventura).
     return best
 
 

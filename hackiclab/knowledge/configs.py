@@ -566,7 +566,7 @@ CONFIGS = (*CONFIGS,
                 "AMD kernel patches and sleep/USB checks are required as on other Ryzen.",
         sources=("oc_amd", "amd_osx"),
         url="https://github.com/ChefKissInc/NootedRed",
-        vendor="amd", generation=11, platform="desktop",
+        vendor="amd", generation=11, platform="desktop", igpu="1638",
         macos_min="Big Sur", macos_max="Sonoma",
     ),
     HwConfig(

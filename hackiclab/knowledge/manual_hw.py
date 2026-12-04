@@ -447,6 +447,11 @@ def build_profile(selection: ManualSelection) -> HardwareProfile:
     if gpu.vendor == "intel":
         profile.igpu = GPUInfo(name=gpu.title.split(" (")[0], vendor="intel",
                                device_id=gpu.device_id, is_integrated=True)
+    elif gpu.integrated:
+        # Встроенная графика APU (Vega/RDNA2 у Ryzen). NootedRed выбирается
+        # только по profile.igpu, поэтому её нельзя отправлять в dgpu.
+        profile.igpu = GPUInfo(name=gpu.title.split(" (")[0], vendor=gpu.vendor,
+                               device_id=gpu.device_id, is_integrated=True)
     elif gpu.vendor in ("amd", "nvidia"):
         profile.dgpu = GPUInfo(name=gpu.title.split(" (")[0], vendor=gpu.vendor,
                                device_id=gpu.device_id)

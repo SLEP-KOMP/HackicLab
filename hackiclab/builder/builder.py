@@ -338,6 +338,20 @@ class EFIBuilder:
             elif child.is_file():
                 child.unlink(missing_ok=True)
 
+        # Кекст засчитывается только если его папка реально оказалась в EFI:
+        # архив может скачаться, но не содержать нужного .kext (BrcmPatchRAM
+        # везёт BlueToolFixup, а имя папки в архиве бывает другим).
+        really_missing = [
+            name for name in missing
+            if not (kexts_dir / canonical_kext_name(name + ".kext")).is_dir()
+            and not (kexts_dir / (name + ".kext")).is_dir()
+        ]
+        if not really_missing and missing:
+            res.warnings[:] = [w for w in res.warnings
+                               if not w.startswith("kexts_missing:")]
+            res.stats["kexts_missing"] = []
+            self._log("Kexts: внутренние модули уже лежат в EFI — пропусков нет")
+
         # 2.6) Wi-Fi-профили Windows → WiFiConfig.plist для itlwm
         if (self.plan.options.wifi_kext_mode == "itlwm"
                 and (kexts_dir / "itlwm.kext").is_dir()):
