@@ -172,6 +172,19 @@ class DownloaderManualTests(unittest.TestCase):
 
         self.assertTrue(KEXT_DB["NootRX"].manual_url.startswith("https://chefkiss.dev/"))
 
+    def test_nootrx_mirror_matches_repo_file(self):
+        import hashlib
+
+        from hackiclab.knowledge.kexts import KEXT_DB
+
+        entry = KEXT_DB["NootRX"]
+        self.assertIn("NootRX-1.0.0-RELEASE.zip", entry.mirror_url)
+        repo = Path(__file__).resolve().parents[1]
+        archive = repo / "hackiclab" / "assets" / "kexts" / "NootRX-1.0.0-RELEASE.zip"
+        self.assertTrue(archive.is_file(), archive)
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest().upper()
+        self.assertEqual(digest, entry.mirror_sha256)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -150,16 +150,18 @@ _reg({
     "BrcmFirmwareData": KextEntry("BrcmFirmwareData", "acidanthera/BrcmPatchRAM", "BrcmPatchRAM-", "Broadcom BT firmware", internal=True),
 
     # Сборок в GitHub-релизах нет: проект переехал на git.chefkiss.dev, а сам
-    # сайт закрыт Cloudflare и из кода не скачивается. Пользователь жмёт
-    # «Ночная сборка» и получает Artifacts.zip (внутри NootRX-<версия>-RELEASE
-    # .zip), а инструмент подхватывает его из «Загрузок»
-    # (hackiclab/builder/kext_manual.py) и дальше держит в кэше.
+    # сайт закрыт Cloudflare и из кода не скачивается. Архив (неизменённый
+    # NootRX-1.0.0-RELEASE.zip из официального Artifacts.zip) лежит зеркалом в
+    # репозитории — см. hackiclab/assets/kexts/README.md. Лицензия ChefKiss Open
+    # Knowledge v2 разрешает дословные копии и запрещает производные.
     "NootRX": KextEntry(
         "NootRX", "ChefKissInc/NootRX", "NootRX-",
         "RDNA2 Navi 22/23 (RX 6600–6750) вместо WhateverGreen; вместе с "
-        "WhateverGreen не ставится. Скачайте Artifacts.zip кнопкой «Ночная "
-        "сборка» на chefkiss.dev — сборка подхватит архив из «Загрузок»",
+        "WhateverGreen не ставится",
         manual_url="https://chefkiss.dev/applehax/nootrx/",
+        mirror_url="https://raw.githubusercontent.com/SLEP-KOMP/HackicLab/"
+                   "master/hackiclab/assets/kexts/NootRX-1.0.0-RELEASE.zip",
+        mirror_sha256="2E39467B13D9EE57DC899989EE9FA0538F0156EECD93868DEDFAAC9BDCA6BA49",
     ),
     "NootedRed": KextEntry(
         "NootedRed", "ChefKissInc/NootedRed", "NootedRed",
