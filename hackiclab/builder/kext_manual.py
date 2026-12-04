@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import io
 import plistlib
 import shutil
 import zipfile
@@ -80,6 +81,23 @@ def _pick_kext(folder: Path, name: str) -> Optional[Path]:
     return candidates[0] if len(candidates) == 1 else None
 
 
+def _extract_zip(src: Path, dest: Path) -> str:
+    """Распаковывает zip без выхода за пределы папки. Возвращает текст ошибки."""
+    try:
+        with zipfile.ZipFile(str(src)) as z:
+            for member in z.namelist():
+                low = member.lower()
+                if "__macosx" in low or ".dsym" in low:
+                    continue
+                target = (dest / member).resolve()
+                if target != dest and dest not in target.parents:
+                    continue
+                z.extract(member, str(dest))
+    except (zipfile.BadZipFile, OSError):
+        return "это не zip-архив"
+    return ""
+
+
 def import_path(src: Path, name: str) -> tuple[Optional[Path], str]:
     """Кладёт кекст из файла в кэш. Возвращает (путь, сообщение)."""
     src = Path(src)
@@ -93,19 +111,20 @@ def import_path(src: Path, name: str) -> tuple[Optional[Path], str]:
         if src.is_dir():
             kext = src if src.name.endswith(".kext") else _pick_kext(src, name)
         elif src.suffix.lower() == ".zip":
-            try:
-                with zipfile.ZipFile(str(src)) as z:
-                    for member in z.namelist():
-                        low = member.lower()
-                        if "__macosx" in low or ".dsym" in low:
-                            continue
-                        target = (staging / member).resolve()
-                        if target != staging and staging not in target.parents:
-                            continue
-                        z.extract(member, str(staging))
-            except zipfile.BadZipFile:
-                return None, f"{src.name}: это не zip-архив"
+            why = _extract_zip(src, staging)
+            if why:
+                return None, f"{src.name}: {why}"
             kext = _pick_kext(staging, name)
+            if kext is None:
+                # официальные сборки иногда упакованы дважды: Artifacts.zip
+                # (NootRX) содержит NootRX-1.0.0-RELEASE.zip с самим кекстом.
+                for inner in sorted(staging.rglob("*.zip")):
+                    why = _extract_zip(inner, staging / inner.stem)
+                    if why:
+                        continue
+                    kext = _pick_kext(staging, name)
+                    if kext is not None:
+                        break
         else:
             return None, f"{src.name}: нужен .kext или .zip"
         if kext is None:
@@ -133,6 +152,24 @@ def downloads_dir() -> Path:
     return user_home() / "Downloads"
 
 
+def _zip_contains(path: Path, stem: str) -> bool:
+    """Есть ли в архиве файл с именем кекста (с учётом вложенного zip)."""
+    try:
+        with zipfile.ZipFile(str(path)) as z:
+            names = z.namelist()
+            if any(stem in n.lower() for n in names):
+                return True
+            for member in names:
+                if not member.lower().endswith(".zip"):
+                    continue
+                with zipfile.ZipFile(io.BytesIO(z.read(member))) as inner:
+                    if any(stem in m.lower() for m in inner.namelist()):
+                        return True
+    except (zipfile.BadZipFile, OSError, KeyError):
+        return False
+    return False
+
+
 def find_candidate(name: str, folder: Optional[Path] = None) -> Optional[Path]:
     """Ищет архив/папку кекста в «Загрузках» по имени (свежий — первым)."""
     folder = Path(folder) if folder else downloads_dir()
@@ -142,6 +179,13 @@ def find_candidate(name: str, folder: Optional[Path] = None) -> Optional[Path]:
     found = [p for p in folder.iterdir()
              if stem in p.name.lower()
              and (p.suffix.lower() == ".zip" or (p.is_dir() and p.name.endswith(".kext")))]
+    if not found:
+        # Официальная страница отдаёт архив под общим именем (Artifacts.zip
+        # у NootRX), поэтому смотрим, что лежит внутри свежих zip.
+        zips = [p for p in folder.iterdir()
+                if p.is_file() and p.suffix.lower() == ".zip"]
+        zips.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        found = [p for p in zips[:20] if _zip_contains(p, stem)]
     if not found:
         return None
     found.sort(key=lambda p: p.stat().st_mtime, reverse=True)

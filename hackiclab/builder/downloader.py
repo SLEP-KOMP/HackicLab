@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import re
 import shutil
@@ -200,7 +201,12 @@ class Downloader:
             # Регистр не важен: у ATH9KFixup ассет называется 1.2.6.RELEASE.zip,
             # и шаблон «release» раньше не совпадал — кекст молча пропускался.
             low = pattern.lower()
-            names = {n for n in names if low in n.lower()}
+            matched = {n for n in names if low in n.lower()}
+            # Совпадение с начала имени важнее совпадения внутри: шаблон itlwm_
+            # иначе ловит AirportItlwm_* и вместо itlwm в EFI ехала сборка
+            # AirportItlwm под другую macOS.
+            prefixed = {n for n in matched if n.lower().startswith(low)}
+            names = prefixed or matched
         return sorted(names)
 
     def _use_manual(self, entry: KextEntry, dest_dir: Path) -> Optional[Path]:
@@ -231,7 +237,13 @@ class Downloader:
         local = self._use_manual(entry, dest_dir)
         if local is not None:
             return local
-        if entry.url:
+        if entry.mirror_url and not entry.url:
+            # Зеркало: неизменённый архив официального релиза. Нужно, когда
+            # GitHub-релизов нет (NootRX), а сайт закрыт для автоматики.
+            asset_name = entry.mirror_url.rstrip("/").split("/")[-1] or f"{entry.name}.zip"
+            url = entry.mirror_url
+            self._log(f"{entry.name}: беру с зеркала HackicLab")
+        elif entry.url:
             # Прямая ссылка (payloads OCLP): тег и имя ассета не нужны.
             asset_name = entry.url.rstrip("/").split("/")[-1] or f"{entry.name}.zip"
             url = entry.url
@@ -264,6 +276,12 @@ class Downloader:
             self._log(f"{entry.name}: {asset_name} повреждён или это не архив "
                       f"({len(data)} байт) — пропуск")
             return None
+        if entry.mirror_sha256 and url == entry.mirror_url:
+            digest = hashlib.sha256(data).hexdigest()
+            if digest.lower() != entry.mirror_sha256.lower():
+                self._log(f"{entry.name}: хеш зеркала не совпал "
+                          f"({digest[:16]}…) — пропуск")
+                return None
         zpath = work / asset_name
         zpath.write_bytes(data)
         self._log(f"{entry.name}: скачано {asset_name}")

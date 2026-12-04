@@ -32,6 +32,11 @@ class KextEntry:
     # Официальная страница для кекстов без сборок в GitHub-релизах: оттуда
     # пользователь берёт архив, а инструмент подхватывает его из «Загрузок».
     manual_url: str = ""
+    # Зеркало кекстов, лицензия которых разрешает распространять неизменённые
+    # копии, но официальный релиз скачать нельзя (NootRX: репозиторий
+    # заархивирован, сайт за Cloudflare). Архив кладётся как есть, без правок.
+    mirror_url: str = ""
+    mirror_sha256: str = ""
 
 
 KEXT_DB: dict[str, KextEntry] = {}
@@ -138,19 +143,22 @@ _reg({
 
     "IntelBluetoothFirmware": KextEntry("IntelBluetoothFirmware", "OpenIntelWireless/IntelBluetoothFirmware", "IntelBluetooth", "Intel BT"),
     "IntelBTPatcher": KextEntry("IntelBTPatcher", "OpenIntelWireless/IntelBluetoothFirmware", "IntelBluetooth", "Intel BT патчи", internal=True),
-    "BlueToolFixup": KextEntry("BlueToolFixup", "acidanthera/BrcmPatchRAM", "BrcmPatchRAM-", "BT stack fix 12+", internal=True),
+    # Не internal: на Monterey+ BlueToolFixup нужен и Intel BT, а раньше он
+    # ехал только внутри архива BrcmPatchRAM, который при Intel не качался.
+    "BlueToolFixup": KextEntry("BlueToolFixup", "acidanthera/BrcmPatchRAM", "BrcmPatchRAM-", "BT stack fix 12+"),
     "BrcmPatchRAM3": KextEntry("BrcmPatchRAM3", "acidanthera/BrcmPatchRAM", "BrcmPatchRAM-", "Broadcom BT (12+)", internal=True),
     "BrcmFirmwareData": KextEntry("BrcmFirmwareData", "acidanthera/BrcmPatchRAM", "BrcmPatchRAM-", "Broadcom BT firmware", internal=True),
 
     # Сборок в GitHub-релизах нет: проект переехал на git.chefkiss.dev, а сам
-    # сайт закрыт Cloudflare и из кода не скачивается. Пользователь берёт архив
-    # на официальной странице, а инструмент подхватывает его из «Загрузок»
+    # сайт закрыт Cloudflare и из кода не скачивается. Пользователь жмёт
+    # «Ночная сборка» и получает Artifacts.zip (внутри NootRX-<версия>-RELEASE
+    # .zip), а инструмент подхватывает его из «Загрузок»
     # (hackiclab/builder/kext_manual.py) и дальше держит в кэше.
     "NootRX": KextEntry(
         "NootRX", "ChefKissInc/NootRX", "NootRX-",
         "RDNA2 Navi 22/23 (RX 6600–6750) вместо WhateverGreen; вместе с "
-        "WhateverGreen не ставится. Архив — с chefkiss.dev, сборка подхватит "
-        "его из «Загрузок»",
+        "WhateverGreen не ставится. Скачайте Artifacts.zip кнопкой «Ночная "
+        "сборка» на chefkiss.dev — сборка подхватит архив из «Загрузок»",
         manual_url="https://chefkiss.dev/applehax/nootrx/",
     ),
     "NootedRed": KextEntry(
@@ -428,7 +436,11 @@ def _gpu_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
     gpu = profile.dgpu or profile.igpu or None
     if gpu is None:
         return
-    if gpu.vendor == "intel" or (profile.igpu and profile.igpu.vendor == "intel"):
+    # NootRX конфликтует с WhateverGreen (так пишут его авторы), поэтому при
+    # Navi 22/23 WhateverGreen не ставится даже ради Intel iGPU в связке.
+    navi = gpu.vendor == "amd" and _is_navi2x(gpu)
+    if not navi and (gpu.vendor == "intel"
+                     or (profile.igpu and profile.igpu.vendor == "intel")):
         chosen.add("WhateverGreen")
     # AMD APU без дискретки: NootedRed тянет только Vega (Ryzen 2000–5000,
     # 7030/7035). У 6000+ iGPU уже RDNA2/RDNA3, и NootedRed их не поддерживает.
@@ -437,7 +449,7 @@ def _gpu_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
            and not profile.dgpu
            and nootedred_supported(profile.cpu.name))
     if gpu.vendor == "amd":
-        if _is_navi2x(gpu):
+        if navi:
             chosen.add("NootRX", "RadeonSensor", "SMCRadeonGPU")
         elif apu:
             # NootedRed заменяет WhateverGreen на APU: они конфликтуют

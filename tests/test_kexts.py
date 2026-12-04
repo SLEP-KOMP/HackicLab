@@ -25,6 +25,7 @@ from hackiclab.knowledge.kexts import (
 from hackiclab.scanner.models import AudioInfo, CPUInfo, GPUInfo, HardwareProfile, NetInfo
 
 ASSET_NAMES = [
+    "itlwm_v2.3.0_stable.kext.zip",
     "AirportItlwm_v2.3.0_stable_BigSur.kext.zip",
     "AirportItlwm_v2.3.0_stable_Monterey.kext.zip",
     "AirportItlwm_v2.3.0_stable_Sonoma14.0.kext.zip",
@@ -97,6 +98,27 @@ class ReleaseFileTests(unittest.TestCase):
             picked = d.kext_release_file(KEXT_DB["AirportItlwm"], "v2.3.0",
                                          target_macos="Sonoma")
         self.assertIn("Sonoma14.4", picked)
+
+    def test_itlwm_asset_not_confused_with_airportitlwm(self):
+        # Шаблон itlwm_ совпадает и внутри AirportItlwm_*; раньше в EFI
+        # уезжала сборка AirportItlwm под чужую macOS.
+        d = Downloader()
+        with mock.patch.object(Downloader, "_fetch_release_html", return_value=RELEASE_HTML):
+            for target in ("Sonoma", "Tahoe"):
+                with self.subTest(target=target):
+                    self.assertEqual(
+                        d.kext_release_file(KEXT_DB["itlwm"], "v2.3.0",
+                                            target_macos=target),
+                        "itlwm_v2.3.0_stable.kext.zip")
+
+    def test_bluetoolfixup_is_downloadable_for_intel_bt(self):
+        # На Monterey+ BlueToolFixup нужен и Intel BT: если он internal,
+        # архив BrcmPatchRAM не качается и файла в EFI нет.
+        self.assertFalse(KEXT_DB["BlueToolFixup"].internal)
+        profile = laptop_intel(wifi="intel")
+        profile.net = NetInfo(wifi_chipset="intel", has_bt=True)
+        names = [e.name for e in select_kexts(profile, target_macos="Tahoe")]
+        self.assertIn("BlueToolFixup", names)
 
 
 class IntegrityTests(unittest.TestCase):
@@ -423,6 +445,17 @@ class AmdNaviKextTests(unittest.TestCase):
                 names = [e.name for e in select_kexts(
                     self._profile("AMD Radeon RX 6750 XT", "73DF"), target_macos=target)]
                 self.assertFalse({"NootRX", "WhateverGreen"} <= set(names), target)
+
+
+    def test_intel_igpu_with_navi_dgpu_skips_whatevergreen(self):
+        # Intel iGPU в связке с Navi 22/23: WhateverGreen не ставим, он
+        # конфликтует с NootRX.
+        profile = self._profile("AMD Radeon RX 6600", "73FF")
+        profile.igpu = GPUInfo(name="Intel UHD Graphics 630", vendor="intel",
+                               device_id="3E92")
+        names = [e.name for e in select_kexts(profile, target_macos="Tahoe")]
+        self.assertIn("NootRX", names)
+        self.assertNotIn("WhateverGreen", names)
 
 
 

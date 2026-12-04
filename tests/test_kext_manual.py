@@ -114,6 +114,24 @@ class KextManualTests(unittest.TestCase):
         os.utime(old, (1000, 1000))
         self.assertEqual(km.find_candidate("NootRX", downloads), new)
 
+    def test_find_candidate_by_content(self):
+        downloads = self.root / "Downloads"
+        downloads.mkdir()
+        src = zip_kext(make_kext(self.root / "src"), self.root / "nootrx.zip")
+        (downloads / "Artifacts.zip").write_bytes(src.read_bytes())
+        self.assertEqual(km.find_candidate("NootRX", downloads),
+                         downloads / "Artifacts.zip")
+
+    def test_import_nested_zip(self):
+        inner = zip_kext(make_kext(self.root / "src"), self.root / "NootRX-1.0.0-RELEASE.zip")
+        outer = self.root / "Downloads" / "Artifacts.zip"
+        outer.parent.mkdir()
+        with zipfile.ZipFile(str(outer), "w") as z:
+            z.write(str(inner), inner.name)
+        dst, msg = km.import_path(outer, "NootRX")
+        self.assertIsNotNone(dst, msg)
+        self.assertEqual(dst.name, "NootRX.kext")
+
     def test_unrelated_file_not_matched(self):
         downloads = self.root / "Downloads"
         downloads.mkdir()
