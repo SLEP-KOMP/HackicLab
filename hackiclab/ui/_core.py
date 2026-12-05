@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidgetItem,
     QMessageBox,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
@@ -22,7 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import uistate
-from ..i18n import LANGS, tr
+from ..i18n import tr
 from ._common import COLUMN_MAX_WIDTH, _h1, _muted, install_qt_translator
 from .nav_highlight import NavList
 
@@ -71,17 +72,25 @@ class CoreMixin:
         side_layout.addWidget(self.nav, 1)
         side_layout.addStretch()
 
-        # Языковой переключатель внизу сайдбара
-        langbar = QHBoxLayout()
-        langbar.addWidget(_muted(self, "🌐"))
-        self.lang_combo = QComboBox()
-        for l in LANGS:
-            self.lang_combo.addItem(l.native, l.code)
-        idx = next((i for i in range(self.lang_combo.count()) if self.lang_combo.itemData(i) == tr.current), 0)
-        self.lang_combo.setCurrentIndex(idx)
-        self.lang_combo.currentIndexChanged.connect(self._on_lang)
-        langbar.addWidget(self.lang_combo, 1)
-        side_layout.addLayout(langbar)
+        # Нижний угол: быстрые кнопки «Настройки» и «О программе».
+        # Язык переключается на странице настроек, поэтому отдельный
+        # список языков здесь больше не нужен.
+        corner = QHBoxLayout()
+        corner.setContentsMargins(10, 0, 10, 0)
+        corner.setSpacing(4)
+        self.btn_settings = QPushButton(f"⚙  {tr.t('nav.settings')}")
+        self.btn_about = QPushButton(f"ℹ  {tr.t('nav.about')}")
+        for btn in (self.btn_settings, self.btn_about):
+            btn.setObjectName("cornerBtn")
+            btn.setCheckable(True)
+            btn.setAutoExclusive(False)
+        self.btn_settings.setToolTip(tr.t("nav.settings"))
+        self.btn_about.setToolTip(tr.t("nav.about"))
+        self.btn_settings.clicked.connect(lambda: self._go_page(self.page_settings))
+        self.btn_about.clicked.connect(lambda: self._go_page(self.page_about))
+        corner.addWidget(self.btn_settings, 1)
+        corner.addWidget(self.btn_about, 1)
+        side_layout.addLayout(corner)
         side_layout.addSpacing(12)
 
         root.addWidget(side)
@@ -238,10 +247,11 @@ class CoreMixin:
         self._select_nav(current)
     def _select_nav(self, page: int) -> None:
         """Выделяет пункт меню, соответствующий странице, без перехода по сигналу."""
-        row = self._page_rows.get(page, 0)
+        row = self._page_rows.get(page)
         self.nav.blockSignals(True)
-        self.nav.setCurrentRow(row)
+        self.nav.setCurrentRow(row if row is not None else -1)
         self.nav.blockSignals(False)
+        self._sync_corner_buttons()
     def _nav_titles(self) -> list[str]:
         """Подписи пунктов меню без групп — для самопроверки локализации."""
         return [tr.t(key) for key in getattr(self, "_nav_keys", [])]
@@ -268,8 +278,30 @@ class CoreMixin:
             index = self._page_index(index)
         if index < 0:
             return
-        row = getattr(self, "_page_rows", {}).get(index, 0)
+        row = getattr(self, "_page_rows", {}).get(index)
+        if row is None:
+            # «Настройки» и «О программе» живут кнопками в нижнем углу,
+            # а не в списке меню: открываем страницу напрямую и снимаем
+            # выделение со списка, чтобы пункты не подсвечивались ложно.
+            self.nav.blockSignals(True)
+            self.nav.setCurrentRow(-1)
+            self.nav.blockSignals(False)
+            self.stack.setCurrentIndex(index)
+            self._sync_corner_buttons()
+            return
         self.nav.setCurrentRow(row)
+    def _sync_corner_buttons(self):
+        """Подсвечивает кнопку угла, если открыта её страница."""
+        stack = getattr(self, "stack", None)
+        for btn, page in (
+            (getattr(self, "btn_settings", None), getattr(self, "page_settings", None)),
+            (getattr(self, "btn_about", None), getattr(self, "page_about", None)),
+        ):
+            if btn is None or page is None or stack is None:
+                continue
+            btn.blockSignals(True)
+            btn.setChecked(self._page_index(page) == stack.currentIndex())
+            btn.blockSignals(False)
     def _on_nav(self, row):
         stack = getattr(self, "stack", None)
         if stack is None:
@@ -280,13 +312,14 @@ class CoreMixin:
         page = rows[row]
         if 0 <= page < stack.count():
             stack.setCurrentIndex(page)
+            self._sync_corner_buttons()
     def _on_lang(self):
         sender = self.sender()
         code = ""
         if isinstance(sender, QComboBox):
             code = sender.currentData() or ""
         if not code:
-            code = self.lang_combo.currentData() or "ru"
+            code = tr.current
         if code == tr.current:
             return
         if self._workers_running():
@@ -308,8 +341,8 @@ class CoreMixin:
                 continue
         return False
     def _sync_lang_combos(self):
-        for combo in (getattr(self, "lang_combo", None),
-                      getattr(self, "settings_lang", None)):
+        # Язык выбирается на странице настроек; нижнего списка больше нет.
+        for combo in (getattr(self, "settings_lang", None),):
             if combo is None:
                 continue
             i = combo.findData(tr.current)

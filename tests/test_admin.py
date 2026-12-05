@@ -118,7 +118,9 @@ class AdminPageTests(unittest.TestCase):
                 for key, _icon, _sub in items]
         self.assertIn("nav.admin", keys)
         self.assertLess(keys.index("donate.nav"), keys.index("nav.admin"))
-        self.assertLess(keys.index("nav.admin"), keys.index("nav.settings"))
+        # «Настройки» и «О программе» переехали в кнопки нижнего угла.
+        self.assertNotIn("nav.settings", keys)
+        self.assertNotIn("nav.about", keys)
 
     def test_manual_and_wizard_have_no_netboot_checkbox(self):
         source = Path("hackiclab/ui/_build.py").read_text(encoding="utf-8")

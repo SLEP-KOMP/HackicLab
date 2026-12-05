@@ -92,8 +92,6 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
             ("nav.sources", "📚", "nav.sources.sub"),
             ("donate.nav", "💛", "donate.nav.sub"),
             ("nav.admin", "🛡", "nav.admin.sub"),
-            ("nav.settings", "⚙", "nav.settings.sub"),
-            ("nav.about", "ℹ", "nav.about.sub"),
         )),
     )
 

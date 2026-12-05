@@ -384,11 +384,14 @@ QPushButton:pressed {{ background: {p.accent_hover}; color: {p.accent_text}; }}
 QPushButton:disabled {{
     background: {p.surface}; color: {p.muted}; border-color: {p.muted};
 }}
-QPushButton#ghost, QPushButton#chip, QPushButton#optionCard {{
+QPushButton#ghost, QPushButton#chip, QPushButton#optionCard,
+QPushButton#cornerBtn {{
     background: {p.surface}; color: {p.text}; border: 1px solid {p.text};
 }}
 QPushButton#ghost:hover, QPushButton#chip:hover, QPushButton#optionCard:hover,
-QPushButton#ghost:focus, QPushButton#chip:focus, QPushButton#optionCard:focus {{
+QPushButton#cornerBtn:hover, QPushButton#cornerBtn:checked,
+QPushButton#ghost:focus, QPushButton#chip:focus, QPushButton#optionCard:focus,
+QPushButton#cornerBtn:focus {{
     background: {p.accent}; color: {p.accent_text}; border-color: {p.accent};
 }}
 QPushButton#chip:checked, QPushButton#optionCard:checked {{
@@ -464,6 +467,16 @@ QPushButton#ghost {{
 QPushButton#ghost:hover {{ background: {hover}; border-color: {p.accent}; }}
 QPushButton#ghost:focus {{ background: {hover}; border-color: {p.accent}; }}
 QPushButton#ghost:disabled {{ background: transparent; color: {p.muted}; }}
+QPushButton#cornerBtn {{
+    background: {surface}; color: {p.text}; border: 1px solid {border};
+    border-radius: 8px; padding: 7px 4px; font-size: 12px; font-weight: 500;
+    text-align: center;
+}}
+QPushButton#cornerBtn:hover {{ background: {hover}; border-color: {p.accent}; }}
+QPushButton#cornerBtn:focus {{ border-color: {p.accent}; }}
+QPushButton#cornerBtn:checked {{
+    background: {soft}; border-color: {p.accent}; font-weight: 600;
+}}
 QPushButton#chip {{
     background: {p.input_bg}; border: 1px solid {border}; color: {p.text};
     border-radius: 15px; padding: 6px 16px; font-size: 12px; font-weight: 600;
