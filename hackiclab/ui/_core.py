@@ -78,8 +78,8 @@ class CoreMixin:
         corner = QHBoxLayout()
         corner.setContentsMargins(10, 0, 10, 0)
         corner.setSpacing(4)
-        self.btn_settings = QPushButton(f"⚙  {tr.t('nav.settings')}")
-        self.btn_about = QPushButton(f"ℹ  {tr.t('nav.about')}")
+        self.btn_settings = QPushButton(tr.t("nav.settings"))
+        self.btn_about = QPushButton(tr.t("nav.about"))
         for btn in (self.btn_settings, self.btn_about):
             btn.setObjectName("cornerBtn")
             btn.setCheckable(True)
