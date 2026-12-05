@@ -1079,6 +1079,97 @@ CONFIGS = (*CONFIGS,
         vendor="amd", generation=12, platform="desktop", dgpu="731F",
         macos_min="Ventura", macos_max="Tahoe",
     ),
+    HwConfig(
+        "mini_beelink_ser5",
+        CAT_MINI,
+        "Beelink SER5 Pro · Ryzen 5 5800H + Vega 8",
+        "Beelink SER5 Pro · Ryzen 5 5800H + Vega 8",
+        cpu="AMD Ryzen 5 5800H (Cezanne, Zen 3, 8 ядер)",
+        gpu="Radeon Vega 8 (APU)",
+        macos="Catalina 10.15 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "NootedRed", "AppleALC", "RealtekRTL8125"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="Мини-ПК на Cezanne: ускорение даёт NootedRed (WhateverGreen и NootRX "
+             "с ним не ставятся). Видеовыходов два, оба работают через "
+             "framebuffer APU. Сеть — Intel i225-V, на Catalina/Monterey её "
+             "держит штатный кекст, на новых системах бывает нужен "
+             "AppleIntelI210Ethernet. Wi-Fi AX200 меняется на BCM94360Z3 — "
+             "родная карта через itlwm работает без AirDrop. SMBIOS MacPro7,1.",
+        note_en="A Cezanne mini PC: acceleration comes from NootedRed (WhateverGreen "
+                "and NootRX are not installed with it). Both video outputs work "
+                "through the APU framebuffer. Networking is Intel i225-V: stock "
+                "kext on Catalina/Monterey, newer releases sometimes need "
+                "AppleIntelI210Ethernet. Swap AX200 for BCM94360Z3 — the stock "
+                "card works via itlwm without AirDrop. SMBIOS MacPro7,1.",
+        sources=("oc_amd", "amd_osx", "gpu_guide", "applealc_codecs"),
+        url="https://github.com/daliansky/Beelink-SER5-Hackintosh",
+        vendor="amd", generation=11, platform="mini", igpu="1638",
+        macos_min="Catalina", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "mini_nuc11_tiger",
+        CAT_MINI,
+        "Intel NUC11 · i5-1135G7 + Iris Xe (WhateverXe)",
+        "Intel NUC11 · i5-1135G7 + Iris Xe (WhateverXe)",
+        cpu="Intel Core i5-1135G7 (Tiger Lake, 4 ядра)",
+        gpu="Iris Xe Graphics (96 EU)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverXe", "AppleALC", "IntelMausi",
+               "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Booter: -allow3d -disablegfxfirmware",),
+        note="Единственный путь к ускорению Xe-LP — экспериментальный WhateverXe "
+             "вместо WhateverGreen: Metal и OpenGL работают, аппаратные "
+             "H.264/HEVC тоже, но это не официальный драйвер Apple. Нужны DVMT "
+             "96 МБ в BIOS и бут-арги -allow3d -disablegfxfirmware; на части "
+             "систем требуются патчи OCLP. Wi-Fi CNVi (AX201/AX211) через itlwm, "
+             "сеть — Intel i225. Статус «ограничено»: возможны подвисания и "
+             "проблемы с внешними дисплеями.",
+        note_en="The only route to Xe-LP acceleration is the experimental "
+                "WhateverXe in place of WhateverGreen: Metal and OpenGL work, and "
+                "so does hardware H.264/HEVC, but it is not an official Apple "
+                "driver. Set DVMT to 96 MB in BIOS and use -allow3d "
+                "-disablegfxfirmware; some systems also need OCLP patches. CNVi "
+                "Wi-Fi (AX201/AX211) via itlwm, Intel i225 networking. Status is "
+                "limited: stalls and external-display quirks are possible.",
+        sources=("gpu_guide", "itlwm_compat", "applealc_codecs", "oc_guide"),
+        url="https://github.com/b00t0x/WhateverXe",
+        vendor="intel", generation=11, platform="mini", igpu="9A49",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "laptop_thinkpad_e15g3",
+        CAT_LAPTOP,
+        "Lenovo ThinkPad E15 Gen 3 · Ryzen 5 5600U + Vega 7",
+        "Lenovo ThinkPad E15 Gen 3 · Ryzen 5 5600U + Vega 7",
+        cpu="AMD Ryzen 5 5600U (Cezanne, Zen 3, 6 ядер)",
+        gpu="Radeon Vega 7 (APU)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "NootedRed", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="AMD-ноутбук на Cezanne: ускорение через NootedRed, но аппаратного "
+             "декодирования видео у APU нет — YouTube и плееры грузят процессор. "
+             "Сон нестабилен, батарея управляется хуже, чем на Intel. Wi-Fi "
+             "AX200 через itlwm (AirDrop нет), тачпад по PS2, звук ALC257. "
+             "SMBIOS MacBookPro16,2. Проверено сообществом до Sonoma, на Tahoe "
+             "нужны 1–2 ГБ UMA-памяти под iGPU.",
+        note_en="A Cezanne AMD laptop: acceleration via NootedRed, but the APU has "
+                "no hardware video decoding, so YouTube and players hammer the "
+                "CPU. Sleep is unreliable and battery management is weaker than on "
+                "Intel. AX200 Wi-Fi via itlwm (no AirDrop), PS2 touchpad, ALC257 "
+                "audio. SMBIOS MacBookPro16,2. Community-verified up to Sonoma; on "
+                "Tahoe allocate 1–2 GB of UMA memory to the iGPU.",
+        sources=("oc_amd", "amd_osx", "laptop_guide", "itlwm_compat"),
+        url="https://github.com/Seymour-Nguyen/ThinkPad-E15-Gen3-AMD-Ryzen-5-5600U-Hackintosh",
+        vendor="amd", generation=11, platform="laptop", igpu="1638",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
 )
 
 
