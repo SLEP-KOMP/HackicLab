@@ -1308,6 +1308,101 @@ CONFIGS = (*CONFIGS,
         vendor="amd", generation=12, platform="mini", igpu="15BF",
         macos_min="Tahoe", macos_max="Tahoe",
     ),
+    HwConfig(
+        "mini_optiplex_7080_mff",
+        CAT_MINI,
+        "Dell OptiPlex 7080 MFF · i5-10500T + UHD 630",
+        "Dell OptiPlex 7080 MFF · i5-10500T + UHD 630",
+        cpu="Intel Core i5-10500T / i7-10700T (Comet Lake-S, 6/8 ядер)",
+        gpu="UHD Graphics 630 (iGPU)",
+        macos="Big Sur 11 – Sequoia 15",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Booter: ResizeAppleGpuBars=0",),
+        note="Классический «коробочный» хакинтош-корпус: компактный mini-PC на "
+             "Comet Lake-S. UHD 630 работает штатно, корпус узкий (Micro), но "
+             "весит мало и приятно греет — SMBIOS iMac20,1. Оба видеовыхода — "
+             "DisplayPort, звук ALC3234 (ALC255), сеть i219 через штатный кекст. "
+             "Wi-Fi Intel AX210 через itlwm + HeliPort, Bluetooth через "
+             "IntelBluetoothFirmware. Проверено сообществом на Big Sur, Monterey "
+             "и Sequoia.",
+        note_en="The classic 'box' hackintosh chassis: a compact mini PC on Comet "
+                "Lake-S. The UHD 630 works natively and the slim Micro chassis is "
+                "light and runs cool — use SMBIOS iMac20,1. Both video outputs are "
+                "DisplayPort, audio is ALC3234 (ALC255), i219 networking via the "
+                "stock kext. Intel AX210 Wi-Fi via itlwm + HeliPort, Bluetooth via "
+                "IntelBluetoothFirmware. Community-verified on Big Sur, Monterey "
+                "and Sequoia.",
+        sources=("gpu_guide", "oc_guide", "applealc_codecs"),
+        url="https://github.com/likidu/opencore-7080-mff",
+        vendor="intel", generation=10, platform="mini", igpu="9BC5",
+        macos_min="Big Sur", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "mini_thinkcentre_m720q",
+        CAT_MINI,
+        "Lenovo ThinkCentre M720q Tiny · i5-9400T + UHD 630",
+        "Lenovo ThinkCentre M720q Tiny · i5-9400T + UHD 630",
+        cpu="Intel Core i5-9400T / i5-9500T (Coffee Lake, 6 ядер)",
+        gpu="UHD Graphics 630 (iGPU)",
+        macos="Ventura 13 – Sequoia 15",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("DeviceProperties: AAPL,ig-platform-id 0x3E920000",),
+        note="Популярный Tiny-корпус Lenovo: Coffee Lake-S, UHD 630, один "
+             "DisplayPort + один HDMI. Готовые EFI сообщества ведут систему до "
+             "Sequoia с SMBIOS Macmini8,1; старшие M920q с i5-9600T (HD 630) "
+             "проверены и на Catalina. Сеть — Intel i219, звук ALC222/ALC235. "
+             "Tiny-формат удобен, если не нужна видеокарта: корпус почти "
+             "бесшумный и занимает минимум места. Wi-Fi KK-карта AX210 через "
+             "itlwm, при желании меняется на BCM94360NG для AirDrop.",
+        note_en="A popular Lenovo Tiny chassis: Coffee Lake-S, UHD 630, one "
+                "DisplayPort plus one HDMI. Community EFIs take the system up to "
+                "Sequoia with SMBIOS Macmini8,1; the higher M920q with the i5-9600T "
+                "(HD 630) is verified on Catalina too. Networking is Intel i219, "
+                "audio ALC222/ALC235. The Tiny form factor suits anyone who does "
+                "not need a GPU: the chassis is near-silent and takes little space. "
+                "The AX210 Wi-Fi card works via itlwm or can be swapped for a "
+                "BCM94360NG for AirDrop.",
+        sources=("gpu_guide", "oc_guide", "applealc_codecs"),
+        url="https://github.com/ecklf/OpenCore-Lenovo-M720q",
+        vendor="intel", generation=9, platform="mini", igpu="3E9B",
+        macos_min="Ventura", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "mini_ms01_13900h",
+        CAT_MINI,
+        "Minisforum MS-01 · Core i9-13900H + Radeon RX 550 (OCLP)",
+        "Minisforum MS-01 · Core i9-13900H + Radeon RX 550 (OCLP)",
+        cpu="Intel Core i9-13900H (Raptor Lake, 14 ядер)",
+        gpu="Intel Iris Xe (не ускоряется) + Radeon RX 550 (Lexa)",
+        macos="Big Sur 11 – Sequoia 15",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "AppleIGC"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: ProvideCurrentCpuInfo, ResizeAppleGpuBars=0",
+                "Patch: OCLP (Legacy GPU)"),
+        note="Простой многоместный мини-ПК с двумя слотами PCIe, куда ставят "
+             "дискретную карту: штатно RX 550 (Lexa) как ускоритель. iGPU Iris Xe "
+             "без WhateverXe картинку не даёт, поэтому нужна dGPU, а сама RX 550 "
+             "в новых macOS держится только патчами OCLP (Legacy GPU) — статус "
+             "«с патчами». Сеть — два 10GbE (i226 + X710) через AppleIGC/MTK, "
+             "звук ALC897. Проверено сообществом на Sequoia 15.0.1.",
+        note_en="A roomy multi-bay mini PC with two PCIe slots where a discrete "
+                "card is installed: stock is an RX 550 (Lexa) as the accelerator. "
+                "The Iris Xe iGPU produces no image without WhateverXe, so a dGPU "
+                "is required, and the RX 550 itself only survives in newer macOS "
+                "through OCLP (Legacy GPU) patches — hence the patched status. "
+                "Networking is dual 10GbE (i226 + X710) via AppleIGC/MTK, audio "
+                "ALC897. Community-verified on Sequoia 15.0.1.",
+        sources=("gpu_amd", "gpu_guide", "oc_guide", "oclp"),
+        url="https://github.com/beeline09/Hackintosh-Sequoia-Minisforum-Ms01",
+        vendor="intel", generation=13, platform="mini", dgpu="7040",
+        macos_min="Big Sur", macos_max="Sequoia",
+    ),
 )
 
 
