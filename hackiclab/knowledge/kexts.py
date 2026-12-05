@@ -164,6 +164,21 @@ _reg({
     "NootedRed": KextEntry(
         "NootedRed", "ChefKissInc/NootedRed", "NootedRed",
         "AMD APU iGPU (Raven/Vega на Ryzen) — вместо WhateverGreen", os_min="big sur"),
+    "WhateverXe": KextEntry(
+        "WhateverXe", "b00t0x/WhateverXe", "WhateverXe",
+        "iGPU Xe-LP (Tiger Lake, Alder/Raptor Lake, UHD 770) — вместо WhateverGreen, "
+        "экспериментальный", os_min="big sur",
+        manual_url="https://github.com/b00t0x/WhateverXe"),
+    "Radeonized": KextEntry(
+        "Radeonized", "FranciumOS-org/Radeonized", "Radeonized",
+        "AMD RDNA2 iGPU (Radeon 660M/680M, Rembrandt) — только внутренняя панель, "
+        "экспериментальный", os_min="sequoia",
+        manual_url="https://github.com/FranciumOS-org/Radeonized"),
+    "NullArc": KextEntry(
+        "NullArc", "luuumi-dev/nullarc", "nullarc",
+        "AMD RDNA3 iGPU (Radeon 760M/780M, Phoenix) — экспериментальный, "
+        "внешние дисплеи не работают", os_min="tahoe",
+        manual_url="https://github.com/luuumi-dev/nullarc"),
     "RealtekCardReader": KextEntry(
         "RealtekCardReader", "0xFireWolf/RealtekCardReader", "RealtekCardReader",
         "Кардридер Realtek RTS5227/5229/5249 и др."),
