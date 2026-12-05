@@ -4,13 +4,24 @@
 
 ## Каталог железа
 
-- **40 конфигураций** (`hackiclab/knowledge/configs.py`):
-  - `desktop_intel` — 15
-  - `desktop_amd` — 9
-  - `laptop` — 7
+- **49 конфигураций** (`hackiclab/knowledge/configs.py`):
+  - `desktop_intel` — 16
+  - `desktop_amd` — 11
+  - `laptop` — 11
   - `workstation` — 5
-  - `mini` — 4
+  - `mini` — 6
 - Версии macOS в каталоге: 10.13 High Sierra … 26 Tahoe (8 целей в матрице).
+
+## Волны 1.6.0 (05.12.2026)
+
+| Волна | Конфигурации | Строк матрицы | Падений |
+|---|---|---|---|
+| 1 | `intel_b460_10400`, `laptop_comet_u_10110u`, `laptop_x1c8`, `laptop_t14g2`, `amd_b550_5600`, `amd_b650_7600x` | 106 | 0 |
+| 2 | `mini_beelink_ser5`, `mini_nuc11_tiger`, `laptop_thinkpad_e15g3` | 52 | 0 |
+
+Итого по новым: **158 сборок, 0 падений, ocvalidate без ошибок**. Журналы —
+`build/audit/batch1.jsonl` (каждая волна перезаписывает файл).
+
 
 ## Проверенные сборки EFI
 
