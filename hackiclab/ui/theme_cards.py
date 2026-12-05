@@ -43,9 +43,13 @@ class _Card(QWidget):
         self.preview.setStyleSheet(
             "border:1px solid #3a3f4b;border-radius:8px;background:#14161c;")
         v.addWidget(self.preview)
-        self.check = QCheckBox(label or themes.variant_label(variant, tr.current))
-        self.check.setToolTip(themes.picker_variant(variant))
+        # В чекбоксе — короткое имя варианта: полный путь с папкой
+        # растягивал карточку и не давал сетке ужаться на узких экранах.
+        short = themes.picker_variant(variant).split("\\")[-1]
+        self.check = QCheckBox(short)
+        self.check.setToolTip(label or themes.variant_label(variant, tr.current))
         v.addWidget(self.check)
+        self.setMaximumWidth(_PREVIEW_W + 24)
         self.set_preview([])
 
     def set_preview(self, pngs: list[bytes]):
@@ -85,21 +89,26 @@ class ThemeCards(QWidget):
         head = QHBoxLayout()
         head.addWidget(QLabel(tr.t("themes.title")))
         head.addStretch()
+        v.addLayout(head)
+
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(8)
         self.previews_btn = QPushButton(tr.t("themes.previews"))
         self.previews_btn.setObjectName("ghost")
         self.previews_btn.setToolTip(tr.t("themes.previews_hint"))
         self.previews_btn.clicked.connect(self.load_previews)
-        head.addWidget(self.previews_btn)
+        btn_row.addWidget(self.previews_btn)
         self.import_btn = QPushButton(tr.t("themes.import"))
         self.import_btn.setObjectName("ghost")
         self.import_btn.setToolTip(tr.t("themes.import_hint"))
         self.import_btn.clicked.connect(self.import_theme)
-        head.addWidget(self.import_btn)
+        btn_row.addWidget(self.import_btn)
         self.all_btn = QPushButton(tr.t("themes.select_all"))
         self.all_btn.setObjectName("ghost")
         self.all_btn.clicked.connect(self.select_all)
-        head.addWidget(self.all_btn)
-        v.addLayout(head)
+        btn_row.addWidget(self.all_btn)
+        btn_row.addStretch()
+        v.addLayout(btn_row)
 
         font_row = QHBoxLayout()
         font_row.addWidget(QLabel(tr.t("themes.font")))
@@ -131,7 +140,33 @@ class ThemeCards(QWidget):
             card.set_preview(themes.preview_pngs_from_dir(Path(folder)))
             if themes.is_custom(variant):
                 self.custom_dirs[variant] = Path(folder)
+        self._flow_cards(force=True)
         return card
+    def _flow_cards(self, force: bool = False) -> None:
+        """Перестраивает сетку карточек под ширину окна: 4, 3, 2 или 1 в ряд.
+
+        Считаем по окну, а не по своей ширине: сетка сама задаёт минимальную
+        ширину страницы, поэтому её собственный размер уменьшиться не может.
+        """
+        from ._common import sidebar_width
+
+        win = self.window().width() or 1280
+        card_w = _PREVIEW_W + 24 + self._grid.spacing()
+        avail = max(card_w, win - sidebar_width(win) - 100)
+        cols = max(1, min(4, avail // max(1, card_w)))
+        if not force and cols == getattr(self, "_cols", 0):
+            return
+        self._cols = cols
+        while self._grid.count():
+            self._grid.takeAt(0)
+        for i, card in enumerate(self._cards.values()):
+            self._grid.addWidget(card, i // cols, i % cols)
+    def adapt_layout(self) -> None:
+        """Хук для окна: перестроить карточки под новую ширину."""
+        self._flow_cards()
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._flow_cards()
 
     def import_theme(self) -> None:
         """Сторонняя тема из папки: добавляется карточкой и копируется в EFI."""

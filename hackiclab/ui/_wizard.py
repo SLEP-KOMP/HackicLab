@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 from .. import uistate
 from ..builder import BuildOptions, BuildPlan
 from ..i18n import tr
-from ._common import _efi_root_for, _muted, _val, netboot_options
+from ._common import FlowRow, _efi_root_for, _muted, _val, netboot_options
 from ._workers import BuildWorker, ScanWorker, UsbListWorker
 from .apple_progress import AppleProgressBar
 from .hwview import hardware_rows
@@ -64,8 +64,7 @@ class WizardMixin:
             (tr.t("tile.scan_safe_v"), tr.t("tile.scan_safe")),
         ])
 
-        steps = QHBoxLayout()
-        steps.setSpacing(6)
+        steps = FlowRow(page)
         self.wiz_chips = []
         step_keys = ("wizard.step.hw", "wizard.step.macos", "wizard.step.target",
                      "wizard.step.mode", "wizard.step.wifi", "wizard.step.options",
@@ -76,8 +75,7 @@ class WizardMixin:
             chip.setProperty("active", "false")
             self.wiz_chips.append(chip)
             steps.addWidget(chip)
-        steps.addStretch()
-        v.addLayout(steps)
+        v.addWidget(steps)
 
         self.wiz_stack = QStackedWidget()
         self.wiz_stack.addWidget(self._wiz_step_hw(page))

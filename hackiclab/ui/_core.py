@@ -24,7 +24,15 @@ from PySide6.QtWidgets import (
 
 from .. import uistate
 from ..i18n import tr
-from ._common import COLUMN_MAX_WIDTH, _h1, _muted, install_qt_translator
+from ._common import (
+    COLUMN_MAX_WIDTH,
+    WINDOW_DESIRED,
+    _h1,
+    _muted,
+    fit_window_size,
+    install_qt_translator,
+    sidebar_width,
+)
 from .nav_highlight import NavList
 
 
@@ -33,14 +41,54 @@ class CoreMixin:
         """Подгоняет стартовое окно под экран: важно для ноутбуков и масштаба Windows."""
         screen = QApplication.primaryScreen()
         if screen is None:
-            self.resize(1180, 760)
+            self.resize(*WINDOW_DESIRED)
             return
         avail = screen.availableGeometry()
-        w = max(880, min(1180, avail.width() - 60))
-        h = max(560, min(760, avail.height() - 60))
+        w, h = fit_window_size(avail.width(), avail.height())
         self.resize(w, h)
-        self.move(avail.x() + (avail.width() - w) // 2,
-                  avail.y() + (avail.height() - h) // 2)
+        self.move(avail.x() + max(0, (avail.width() - w) // 2),
+                  avail.y() + max(0, (avail.height() - h) // 2))
+    def _apply_combo_policy(self):
+        """Не даёт длинным пунктам списков растягивать страницу.
+
+        Часть списков (процессор, GPU) создаётся позже, поэтому политику
+        нужно применять повторно — при изменении размера окна.
+        """
+        for combo in self.findChildren(QComboBox):
+            if combo.property("shrinkable"):
+                continue
+            combo.setProperty("shrinkable", True)
+            combo.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(12)
+    def resizeEvent(self, event):
+        """Подстраивает ширину меню и поля страниц под ширину окна."""
+        super().resizeEvent(event)
+        self._adapt_sidebar()
+        self._adapt_page_margins()
+        self._apply_combo_policy()
+    def _adapt_sidebar(self):
+        side = getattr(self, "sidebar_frame", None)
+        if side is None:
+            return
+        width = sidebar_width(self.width())
+        if side.width() != width:
+            side.setFixedWidth(width)
+    def _adapt_page_margins(self):
+        """Ужимает поля страниц на узких экранах — контенту больше места."""
+        width = self.width()
+        side = 28 if width >= 1180 else (20 if width >= 980 else 14)
+        top = 24 if width >= 1180 else (18 if width >= 980 else 12)
+        for page in getattr(self, "_pages", ()):
+            layout = page.layout()
+            if layout is not None:
+                layout.setContentsMargins(side, top, side, top)
+        # Внутренние блоки (карточки тем, две колонки) тоже перестраиваются:
+        # их собственная ширина зажата минимумом и сама не уменьшится.
+        for widget in self.findChildren(QWidget):
+            adapt = getattr(widget, "adapt_layout", None)
+            if callable(adapt):
+                adapt()
     def _build(self):
         central = QWidget()
         root = QHBoxLayout(central)
@@ -51,7 +99,8 @@ class CoreMixin:
         # Sidebar
         side = QWidget()
         side.setObjectName("sidebar")
-        side.setFixedWidth(240)
+        self.sidebar_frame = side
+        side.setFixedWidth(sidebar_width(self.width() or 1180))
         side_layout = QVBoxLayout(side)
         side_layout.setContentsMargins(0, 0, 0, 0)
         logo = QLabel("HackicLab"); logo.setObjectName("logo")
@@ -117,10 +166,18 @@ class CoreMixin:
         self.page_about = self._build_about()
         for page in (self.page_auto, self.page_build,
                      self.page_validate, self.page_ports, self.page_usb,
-                     self.page_installers, self.page_sources,
-                     self.page_donate, self.page_admin, self.page_settings, self.page_about):
+                     self.page_installers, self.page_sources, self.page_donate,
+                     self.page_admin, self.page_settings, self.page_about):
             page.setObjectName("pageRoot")
             self.stack.addWidget(self._scroll_page(page))
+        self._pages = (self.page_auto, self.page_build, self.page_validate,
+                       self.page_ports, self.page_usb, self.page_installers,
+                       self.page_sources, self.page_donate, self.page_admin,
+                       self.page_settings, self.page_about)
+        # Длинные значения в списках не должны задавать минимальную ширину:
+        # иначе на 1366×768 появляется горизонтальная прокрутка.
+        self._apply_combo_policy()
+        self._adapt_page_margins()
         self._go_page(0)
     def _card(self, parent):
         w = QFrame(parent); w.setObjectName("card"); return w
@@ -180,6 +237,11 @@ class CoreMixin:
         area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
         area.viewport().setAutoFillBackground(False)
         page.setMaximumWidth(COLUMN_MAX_WIDTH)
+        # Нижний предел, ниже которого страница не сжимается. Без него
+        # минимальная ширина самой широкой строки (например, списков ручной
+        # сборки) задавала минимум всей странице и включала горизонтальную
+        # прокрутку уже на 1366×768.
+        page.setMinimumWidth(560)
         # Высота страницы — по содержимому: иначе последний блок (например,
         # «Анализ ваших файлов EFI») уезжает за пределы области прокрутки.
         page.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)

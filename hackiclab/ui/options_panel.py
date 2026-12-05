@@ -342,6 +342,12 @@ class OptionsPanel(QWidget):
             "build.kext_download_hint" if needed else "build.kext_download_off"))
 
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        flow = getattr(self.themes, "_flow_cards", None)
+        if flow is not None:
+            flow()
+
     def _dual_changed(self, value: str, on: bool):
         if on:
             self._emit()

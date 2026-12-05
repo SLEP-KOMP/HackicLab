@@ -32,6 +32,7 @@ from ._common import (  # noqa: F401
     _efi_root_for,
     _release_notes_text,
     install_qt_translator,
+    min_window_size,
 )
 
 # --- Миксины ---
@@ -105,7 +106,12 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
     def __init__(self):
         super().__init__()
         self.setWindowTitle("HackicLab")
-        self.setMinimumSize(880, 560)
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            self.setMinimumSize(*min_window_size(avail.width(), avail.height()))
+        else:
+            self.setMinimumSize(880, 560)
         self._fit_to_screen()
         self.profile: HardwareProfile | None = None
         state = uistate.load()

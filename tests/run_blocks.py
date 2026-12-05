@@ -81,6 +81,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_i18n.py",
         "test_installers_ui.py",
         "test_nav_theme.py",
+        "test_responsive.py",
         "test_themes.py",
         "test_ui_ports_storage.py",
         "test_validate_ui.py",

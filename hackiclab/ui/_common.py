@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QTranslator
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QSizePolicy, QWidget
 
 from ..i18n import tr
 
@@ -20,6 +20,119 @@ SINGLE_INSTANCE = "hackiclab-single-instance"
 
 #: Ширина центральной колонки контента — как у «Параметров» Windows.
 COLUMN_MAX_WIDTH = 1280
+
+#: Желаемый и минимальный размеры окна; подгоняются под экран.
+WINDOW_DESIRED = (1180, 760)
+WINDOW_FLOOR = (700, 480)
+WINDOW_MARGIN = 48
+
+
+def fit_window_size(avail_w: int, avail_h: int) -> tuple[int, int]:
+    """Стартовый размер окна под доступную область экрана.
+
+    Окно не бывает больше экрана (иначе на 1366×768 при масштабе 125 %
+    кнопки уезжают за границу) и не опускается ниже разумного минимума:
+    иначе интерфейс станет нечитаемым, лучше дать горизонтальную прокрутку.
+    """
+    avail_w = max(320, int(avail_w))
+    avail_h = max(240, int(avail_h))
+    w = min(WINDOW_DESIRED[0], max(WINDOW_FLOOR[0], avail_w - WINDOW_MARGIN))
+    h = min(WINDOW_DESIRED[1], max(WINDOW_FLOOR[1], avail_h - WINDOW_MARGIN))
+    return min(w, avail_w), min(h, avail_h)
+
+
+def min_window_size(avail_w: int, avail_h: int) -> tuple[int, int]:
+    """Минимальный размер окна: не больше экрана, но не меньше 640×420."""
+    avail_w = max(320, int(avail_w))
+    avail_h = max(240, int(avail_h))
+    w = min(880, max(640, avail_w - 80))
+    h = min(560, max(420, avail_h - 96))
+    return min(w, avail_w), min(h, avail_h)
+
+
+class FlowRow(QWidget):
+    """Ряд виджетов с переносом на новую строку.
+
+    Строка из семи шагов мастера не влезала на узком окне: часть плашек
+    обрезалась, потому что QHBoxLayout не умеет переносить элементы.
+    FlowRow раскладывает их по строкам заново при каждом изменении ширины.
+    """
+
+    def __init__(self, parent=None, spacing: int = 6):
+        super().__init__(parent)
+        self._spacing = spacing
+        self._items: list[QWidget] = []
+        self._signature: tuple[int, ...] | None = None
+        self._grid = QGridLayout(self)
+        self._grid.setContentsMargins(0, 0, 0, 0)
+        self._grid.setSpacing(spacing)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred,
+                           QSizePolicy.Policy.Minimum)
+
+    def add(self, widget: QWidget) -> None:
+        self._items.append(widget)
+        self._relayout(force=True)
+
+    def addWidget(self, widget: QWidget) -> None:
+        self.add(widget)
+
+    def addStretch(self, *_args) -> None:
+        """Совместимость с QHBoxLayout: растяжки здесь не нужны."""
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def _relayout(self, force: bool = False) -> None:
+        if not self._items:
+            return
+        width = self.width()
+        if width <= 0:
+            parent = self.parentWidget()
+            width = parent.width() if parent is not None else 600
+        rows: list[list[QWidget]] = []
+        current: list[QWidget] = []
+        used = 0
+        for item in self._items:
+            need = item.sizeHint().width() + (self._spacing if current else 0)
+            if current and used + need > width:
+                rows.append(current)
+                current = [item]
+                used = item.sizeHint().width()
+            else:
+                current.append(item)
+                used += need
+        rows.append(current)
+        signature = tuple(len(row) for row in rows)
+        if not force and signature == self._signature:
+            return
+        self._signature = signature
+        while self._grid.count():
+            self._grid.takeAt(0)
+        for r, row in enumerate(rows):
+            for c, item in enumerate(row):
+                self._grid.addWidget(item, r, c)
+
+    def adapt_layout(self) -> None:
+        self._relayout(force=True)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._relayout()
+
+
+def sidebar_width(window_width: int) -> int:
+    """Ширина бокового меню под ширину окна.
+
+    На широком экране — 240 px как раньше, на узком меню ужимается, чтобы
+    центральной колонке осталось место для карточек и кнопок.
+    """
+    if window_width >= 1180:
+        return 240
+    if window_width >= 980:
+        return 208
+    if window_width >= 820:
+        return 188
+    return 168
 
 #: Перевод стандартных кнопок Qt (Yes/No, OK) — живёт весь запуск.
 _QT_TRANSLATOR = None
@@ -93,11 +206,17 @@ def _h1(parent, text):
 def _h2(parent, text):
     l = QLabel(text, parent); l.setObjectName("h2"); return l
 def _muted(parent, text):
-    l = QLabel(text, parent); l.setObjectName("muted"); return l
+    l = QLabel(text, parent); l.setObjectName("muted"); l.setWordWrap(True)
+    l.setMinimumWidth(1)
+    return l
 def _kv(parent, text):
-    l = QLabel(text, parent); l.setObjectName("kv"); return l
+    l = QLabel(text, parent); l.setObjectName("kv"); l.setWordWrap(True)
+    l.setMinimumWidth(1)
+    return l
 def _val(parent, text):
-    l = QLabel(text, parent); l.setObjectName("val"); return l
+    l = QLabel(text, parent); l.setObjectName("val"); l.setWordWrap(True)
+    l.setMinimumWidth(1)
+    return l
 
 
 def _release_notes_text(text: str, limit: int = 4000) -> str:
