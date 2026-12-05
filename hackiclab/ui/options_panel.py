@@ -179,7 +179,8 @@ class OptionsPanel(QWidget):
         kext_row.addWidget(self.kext_import_btn)
         self.kext_download_btn = QPushButton(tr.t("build.kext_download"))
         self.kext_download_btn.setObjectName("ghost")
-        self.kext_download_btn.setToolTip(tr.t("build.kext_download_hint"))
+        self.kext_download_btn.setEnabled(False)
+        self.kext_download_btn.setToolTip(tr.t("build.kext_download_off"))
         self.kext_download_btn.clicked.connect(self._download_kext)
         kext_row.addWidget(self.kext_download_btn)
         kext_row.addStretch(1)
@@ -214,6 +215,7 @@ class OptionsPanel(QWidget):
         self._tb_fn = thunderbolt_fn
         self.refresh_smbios()
         self.refresh_patches()
+        self.refresh_kext_download()
 
     def _profile(self):
         try:
@@ -312,7 +314,33 @@ class OptionsPanel(QWidget):
     # внутреннее
     # ------------------------------------------------------------------
     def _emit(self, *_args):
+        self.refresh_kext_download()
         self.changed.emit()
+
+    def refresh_kext_download(self):
+        """Кнопка «Скачать NootRX…» — только если кекст реально нужен.
+
+        NootRX выбирается под Navi 22/23 (RX 6600–6750). У остального железа
+        кнопка неактивна, иначе люди качают архив, который не попадёт в EFI.
+        """
+        if getattr(self, "kext_download_btn", None) is None:
+            return
+        needed = False
+        profile = self._profile()
+        if profile is not None:
+            try:
+                from ..knowledge.kexts import select_kexts
+
+                names = {e.name for e in select_kexts(
+                    profile, "itlwm", usb_toolbox=True,
+                    target_macos=self._target_macos())}
+                needed = "NootRX" in names
+            except Exception:
+                needed = False
+        self.kext_download_btn.setEnabled(needed)
+        self.kext_download_btn.setToolTip(tr.t(
+            "build.kext_download_hint" if needed else "build.kext_download_off"))
+
 
     def _dual_changed(self, value: str, on: bool):
         if on:

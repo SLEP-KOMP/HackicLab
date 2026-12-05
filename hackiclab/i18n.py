@@ -455,6 +455,8 @@ T = {
         "build.kext_download": "Скачать NootRX…",
         "build.kext_download_hint": "Откроет chefkiss.dev/applehax/nootrx в браузере: "
                                     "скачайте там Artifacts.zip, и сборка подхватит его из «Загрузок».",
+        "build.kext_download_off": "NootRX нужен только для Radeon RX 6600–6750 "
+                                   "(Navi 22/23) — для выбранного железа он не требуется.",
         "build.kext_download_log": "NootRX: открыл страницу загрузки {url} — скачанный "
                                    "Artifacts.zip подхватится из «Загрузок» сам.",
         "build.kext_download_status": "Открыл страницу загрузки NootRX в браузере",
@@ -1329,6 +1331,8 @@ T = {
         "build.kext_download": "Download NootRX…",
         "build.kext_download_hint": "Opens chefkiss.dev/applehax/nootrx in your browser: grab "
                                     "Artifacts.zip there and the build picks it up from Downloads.",
+        "build.kext_download_off": "NootRX is only needed for Radeon RX 6600–6750 "
+                                   "(Navi 22/23) — the selected hardware does not need it.",
         "build.kext_download_log": "NootRX: opened the download page {url} — the downloaded "
                                    "Artifacts.zip is picked up from Downloads automatically.",
         "build.kext_download_status": "Opened the NootRX download page in the browser",
