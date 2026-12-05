@@ -151,6 +151,90 @@ def _hc_scheme() -> str | None:
         return None
 
 
+def _hc_colors() -> dict[str, str]:
+    """Цвета схемы высокой контрастности из реестра (Windows → hex).
+
+    ``Control Panel\\Colors`` хранит значения в виде «R G B» через пробел.
+    Если ключ недоступен или значение битое, подставляется классическая
+    чёрно-жёлтая схема, а не цвета обычной темы: иначе интерфейс в режиме
+    высокой контрастности снова станет нечитаемым.
+    """
+    defaults = {
+        "Window": "0 0 0",
+        "WindowText": "255 255 255",
+        "ButtonFace": "0 0 0",
+        "ButtonText": "255 255 255",
+        "Highlight": "255 255 0",
+        "HighlightedText": "0 0 0",
+        "GrayText": "192 192 192",
+        "HotTrackingColor": "0 0 255",
+    }
+    raw = dict(defaults)
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER, r"Control Panel\Colors",
+            ) as key:
+                for name in defaults:
+                    try:
+                        value, _ = winreg.QueryValueEx(key, name)
+                    except OSError:
+                        continue
+                    if isinstance(value, str) and len(value.split()) >= 3:
+                        raw[name] = value
+        except Exception:
+            pass
+    out: dict[str, str] = {}
+    for name, value in raw.items():
+        try:
+            r, g, b = (max(0, min(255, int(p))) for p in value.split()[:3])
+        except (TypeError, ValueError):
+            r, g, b = (max(0, min(255, int(p)))
+                       for p in defaults[name].split()[:3])
+        out[name] = f"#{r:02x}{g:02x}{b:02x}"
+    return out
+
+
+def high_contrast() -> bool:
+    """Публичная проверка режима высокой контрастности."""
+    return _hc_enabled()
+
+
+def hc_palette() -> Palette:
+    """Палитра «системная высокая контрастность» на цветах Windows.
+
+    Акцент берётся из Highlight/HighlightedText, поэтому кнопки и выделение
+    совпадают с системными, а не с фирменными градиентами HackicLab.
+    """
+    c = _hc_colors()
+
+    def _tint(color: str, alpha: float) -> str:
+        return _rgba(color, alpha)
+
+    highlight = c["Highlight"]
+    return Palette(
+        "hc",
+        bg=c["Window"],
+        panel=c["ButtonFace"],
+        border=c["WindowText"],
+        text=c["WindowText"],
+        muted=c["GrayText"],
+        accent=highlight,
+        accent_hover=c["HotTrackingColor"],
+        accent_text=c["HighlightedText"],
+        input_bg=c["Window"],
+        code_bg=c["Window"],
+        hover=_tint(highlight, 0.28),
+        gradient=highlight,
+        surface=c["ButtonFace"],
+        window=c["Window"],
+        ok=c["WindowText"],
+        warn=c["WindowText"],
+        danger=c["WindowText"],
+    )
+
+
 def _apps_light() -> bool | None:
     """Значение AppsUseLightTheme из реестра (None, если недоступно)."""
     if sys.platform != "win32":
@@ -212,14 +296,22 @@ def detect_system_scheme() -> str:
 
 
 def resolve(theme: str) -> str:
-    """Имя темы → конкретная палитра (для system подставляется текущая схема)."""
+    """Имя темы → конкретная палитра.
+
+    Для ``system`` подставляется схема Windows; при включённой высокой
+    контрастности — палитра ``hc`` на системных цветах, а не обычная
+    светлая или тёмная.
+    """
     if theme == "system":
-        return detect_system_scheme()
+        return "hc" if _hc_enabled() else detect_system_scheme()
     return theme if theme in PALETTES else "dark"
 
 
 def palette(theme: str) -> Palette:
-    return PALETTES.get(resolve(theme), DARK)
+    name = resolve(theme)
+    if name == "hc":
+        return hc_palette()
+    return PALETTES.get(name, DARK)
 
 
 def _rgba(hex_color: str, alpha: float) -> str:
@@ -256,8 +348,11 @@ def build_qss(theme: str, background: str = "") -> str:
     code = _rgba(p.code_bg, 0.90) if translucent else p.code_bg
     border = _rgba(p.border, 0.80) if translucent else p.border
     hover = _rgba(p.hover, 0.90) if translucent else p.hover
-    soft = _rgba(p.accent, 0.14)
-    soft_hover = _rgba(p.accent, 0.22)
+    # В высокой контрастности полупрозрачная подложка должна быть заметнее.
+    soft_alpha = 0.36 if p.name == "hc" else 0.14
+    soft_hover_alpha = 0.50 if p.name == "hc" else 0.22
+    soft = _rgba(p.accent, soft_alpha)
+    soft_hover = _rgba(p.accent, soft_hover_alpha)
     window = p.window or p.bg
     # При своём фоне страница получает почти непрозрачную подложку: иначе
     # текст карточек читается поверх картинки и интерфейс «плывёт».
@@ -270,6 +365,36 @@ def build_qss(theme: str, background: str = "") -> str:
             f'background-image: url("{safe}"); '
             "background-position: center; background-repeat: no-repeat;"
         )
+
+    # В высокой контрастности кнопки Windows не заливаются акцентом: у них
+    # поверхность ButtonFace, текст ButtonText и рамка, а подсветка при
+    # наведении — системный Highlight с HighlightedText.
+    hc_extra = ""
+    if p.name == "hc":
+        hc_extra = f"""
+QPushButton {{
+    background: {p.surface}; color: {p.text};
+    border: 1px solid {p.text}; border-radius: 6px;
+}}
+QPushButton:hover, QPushButton:focus {{
+    background: {p.accent}; color: {p.accent_text};
+    border-color: {p.accent};
+}}
+QPushButton:pressed {{ background: {p.accent_hover}; color: {p.accent_text}; }}
+QPushButton:disabled {{
+    background: {p.surface}; color: {p.muted}; border-color: {p.muted};
+}}
+QPushButton#ghost, QPushButton#chip, QPushButton#optionCard {{
+    background: {p.surface}; color: {p.text}; border: 1px solid {p.text};
+}}
+QPushButton#ghost:hover, QPushButton#chip:hover, QPushButton#optionCard:hover,
+QPushButton#ghost:focus, QPushButton#chip:focus, QPushButton#optionCard:focus {{
+    background: {p.accent}; color: {p.accent_text}; border-color: {p.accent};
+}}
+QPushButton#chip:checked, QPushButton#optionCard:checked {{
+    background: {p.accent}; color: {p.accent_text}; border-color: {p.accent};
+}}
+"""
 
     return f"""
 QWidget {{
@@ -294,7 +419,7 @@ QScrollArea > QWidget > QWidget {{ background: transparent; }}
     padding: 0 2px; margin: 1px 8px; border-radius: 9px;
     color: {p.muted}; font-size: 13px;
 }}
-#navList::item:hover {{ background: {hover}; color: {p.text}; }}
+#navList::item:hover {{ color: {p.text}; }}
 #navList::item:selected {{
     background: {soft}; color: {p.text}; font-weight: 600;
 }}
@@ -314,11 +439,13 @@ QScrollArea > QWidget > QWidget {{ background: transparent; }}
     color: {p.accent_text}; background: {_accent(p)}; border-color: {_accent(p)};
     font-weight: 600;
 }}
+#stepChip:hover {{ border-color: {p.accent}; color: {p.text}; }}
 QPushButton#optionCard {{
     text-align: left; padding: 10px 14px; background: {surface}; color: {p.text};
     border: 1px solid {border}; border-radius: 10px; font-weight: 500;
 }}
 QPushButton#optionCard:hover {{ border-color: {p.accent}; background: {hover}; }}
+QPushButton#optionCard:focus {{ border-color: {p.accent}; background: {hover}; }}
 QPushButton#optionCard:checked {{
     border: 1px solid {p.accent}; background: {soft}; font-weight: 600;
 }}
@@ -328,18 +455,21 @@ QPushButton {{
 }}
 QPushButton:hover {{ background: {_accent_hover(p)}; }}
 QPushButton:pressed {{ background: {p.accent}; }}
+QPushButton:focus {{ background: {_accent_hover(p)}; }}
 QPushButton:disabled {{ background: {border}; color: {p.muted}; }}
 QPushButton#ghost {{
     background: {surface}; border: 1px solid {border}; color: {p.text};
     padding: 8px 14px; font-weight: 500;
 }}
 QPushButton#ghost:hover {{ background: {hover}; border-color: {p.accent}; }}
+QPushButton#ghost:focus {{ background: {hover}; border-color: {p.accent}; }}
 QPushButton#ghost:disabled {{ background: transparent; color: {p.muted}; }}
 QPushButton#chip {{
     background: {p.input_bg}; border: 1px solid {border}; color: {p.text};
     border-radius: 15px; padding: 6px 16px; font-size: 12px; font-weight: 600;
 }}
-QPushButton#chip:hover {{ border-color: {p.accent}; color: {p.accent}; }}
+QPushButton#chip:hover {{ border-color: {p.accent}; color: {p.accent}; background: {hover}; }}
+QPushButton#chip:focus {{ border-color: {p.accent}; color: {p.accent}; }}
 QFrame#logoStrip {{
     background: #ffffff; border: 1px solid #d8dbe6; border-radius: 9px;
 }}
@@ -406,6 +536,7 @@ QComboBox {{
     padding: 7px 12px; min-height: 20px;
 }}
 QComboBox:hover {{ border-color: {p.accent}; }}
+QComboBox:focus {{ border-color: {p.accent}; }}
 QComboBox::drop-down {{ border: none; width: 22px; }}
 QComboBox QAbstractItemView {{
     background: {field}; color: {p.text}; border: 1px solid {border};
@@ -452,12 +583,13 @@ QToolTip {{
     background-color: {surface}; color: {p.text};
     border: 1px solid {border}; border-radius: 8px; padding: 6px 9px;
 }}
-"""
+{hc_extra}"""
 
 
 def get_qss(theme: str, background: str = "") -> str:
     """QSS выбранной темы; для ``custom`` можно передать картинку фона."""
-    if theme not in ("custom",) and theme not in PALETTES and theme != "system":
+    if (theme not in ("custom", "hc", "system")
+            and theme not in PALETTES):
         theme = "dark"
     return build_qss(theme, background if theme == "custom" else "")
 
@@ -471,5 +603,5 @@ def preview(theme: str) -> tuple[str, str]:
 # Совместимость со старым API: тема → готовый QSS.
 THEMES: dict[str, str] = {
     name: build_qss(name) for name in ("dark", "light", "system", "custom",
-                                       *BUILTIN_THEMES)
+                                       "hc", *BUILTIN_THEMES)
 }

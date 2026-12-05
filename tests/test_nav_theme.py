@@ -1,0 +1,87 @@
+"""Темы и подсветка меню: системная высокая контрастность и hover-плашка."""
+
+from __future__ import annotations
+
+import unittest
+from unittest import mock
+
+import _bootstrap  # noqa: F401
+
+
+class HighContrastThemeTests(unittest.TestCase):
+    COLORS = {
+        "Window": "#000000",
+        "WindowText": "#ffffff",
+        "ButtonFace": "#000000",
+        "ButtonText": "#ffffff",
+        "Highlight": "#1aebff",
+        "HighlightedText": "#000000",
+        "GrayText": "#c0c0c0",
+        "HotTrackingColor": "#0057ff",
+    }
+
+    def test_hc_palette_takes_system_colors(self):
+        from hackiclab import themes
+
+        with mock.patch.object(themes, "_hc_colors", return_value=self.COLORS):
+            p = themes.hc_palette()
+        self.assertEqual(p.name, "hc")
+        self.assertEqual(p.bg, self.COLORS["Window"])
+        self.assertEqual(p.text, self.COLORS["WindowText"])
+        self.assertEqual(p.accent, self.COLORS["Highlight"])
+        self.assertEqual(p.accent_text, self.COLORS["HighlightedText"])
+
+    def test_hc_qss_is_built_without_theme_fallback(self):
+        from hackiclab import themes
+
+        with mock.patch.object(themes, "_hc_colors", return_value=self.COLORS), \
+                mock.patch.object(themes, "_hc_enabled", return_value=True):
+            qss = themes.get_qss("system")
+        self.assertIn(self.COLORS["Highlight"], qss)
+        self.assertIn(self.COLORS["Window"], qss)
+
+    def test_system_resolves_to_hc_only_when_enabled(self):
+        from hackiclab import themes
+
+        with mock.patch.object(themes, "_hc_enabled", return_value=True):
+            self.assertEqual(themes.resolve("system"), "hc")
+        with mock.patch.object(themes, "_hc_enabled", return_value=False), \
+                mock.patch.object(themes, "_apps_light", return_value=False):
+            self.assertEqual(themes.resolve("system"), "dark")
+
+    def test_explicit_themes_ignore_high_contrast(self):
+        from hackiclab import themes
+
+        with mock.patch.object(themes, "_hc_enabled", return_value=True):
+            self.assertEqual(themes.resolve("light"), "light")
+            self.assertEqual(themes.resolve("aqua"), "aqua")
+
+
+class NavHighlightTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from PySide6.QtWidgets import QApplication
+        except Exception as exc:  # pragma: no cover
+            raise unittest.SkipTest(f"PySide6 недоступен: {exc}") from None
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_theme_and_hover_row_are_applied(self):
+        from PySide6.QtWidgets import QListWidgetItem
+
+        from hackiclab.ui.nav_highlight import NavList
+
+        nav = NavList()
+        nav.addItem(QListWidgetItem("A"))
+        nav.addItem(QListWidgetItem("B"))
+        nav.set_theme("hc")
+        delegate = nav.itemDelegate()
+        self.assertTrue(hasattr(delegate, "set_hover_row"))
+
+        delegate.set_hover_row(1)
+        self.assertEqual(nav.indexAt(nav.visualItemRect(nav.item(1)).center()).row(), 1)
+        delegate.set_hover_row(-1)
+
+
+if __name__ == "__main__":
+    unittest.main()

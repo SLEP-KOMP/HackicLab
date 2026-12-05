@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QListWidget,
     QListWidgetItem,
     QMessageBox,
     QScrollArea,
@@ -25,6 +24,7 @@ from PySide6.QtWidgets import (
 from .. import uistate
 from ..i18n import LANGS, tr
 from ._common import COLUMN_MAX_WIDTH, _h1, _muted, install_qt_translator
+from .nav_highlight import NavList
 
 
 class CoreMixin:
@@ -59,7 +59,7 @@ class CoreMixin:
         side_layout.addWidget(logo)
         side_layout.addWidget(sub)
 
-        self.nav = QListWidget()
+        self.nav = NavList()
         self.nav.setObjectName("navList")
         self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.nav.currentRowChanged.connect(self._on_nav)

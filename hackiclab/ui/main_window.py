@@ -139,6 +139,10 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
                 if badge.objectName() == "badge":
                     badge.style().unpolish(badge)
                     badge.style().polish(badge)
+        # Подсветка меню живёт вне QSS: делегат берёт цвета из палитры темы.
+        nav = getattr(self, "nav", None)
+        if nav is not None and hasattr(nav, "set_theme"):
+            nav.set_theme(getattr(self, "_theme", "system"))
         self._sync_theme_tiles()
 
     def _sync_theme_tiles(self):
