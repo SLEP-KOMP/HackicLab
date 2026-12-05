@@ -1170,6 +1170,144 @@ CONFIGS = (*CONFIGS,
         vendor="amd", generation=11, platform="laptop", igpu="1638",
         macos_min="Big Sur", macos_max="Tahoe",
     ),
+    HwConfig(
+        "mini_alder_uhd770",
+        CAT_MINI,
+        "Мини-ПК Alder Lake-S · i7-12700 + UHD 770 (WhateverXe)",
+        "Alder Lake-S mini PC · i7-12700 + UHD 770 (WhateverXe)",
+        cpu="Intel Core i7-12700 (Alder Lake-S, 8P+4E)",
+        gpu="UHD Graphics 770 (32 EU)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverXe", "AppleALC", "AppleIGC",
+               "CpuTopologyRebuild", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Booter: -allow3d -disablegfxfirmware", "Setup: DVMT 96 МБ"),
+        note="Alder Lake-S с UHD 770 — одна из немногих платформ Xe, которую "
+             "официально проверяли на WhateverXe: работают HDMI, DisplayPort и "
+             "USB-C, до трёх дисплеев, Safari-видео и Widevine, macOS от Big Sur "
+             "до Tahoe. Нужны DVMT 96 МБ (или -igfxdvmt при 60 МБ), "
+             "csr-active-config 03080000 и пакет WhateverXe Graphics в "
+             "/Library; вместе с WhateverGreen ставить нельзя. Сеть i225 через "
+             "штатный кекст, i226 — через AppleIGC (нестабильно). Слабое место — "
+             "сон и переподключение DisplayPort.",
+        note_en="Alder Lake-S with the UHD 770 is one of the few Xe platforms the "
+                "WhateverXe author actually tested: HDMI, DisplayPort and USB-C "
+                "work, up to three displays, Safari video and Widevine, macOS from "
+                "Big Sur to Tahoe. Set DVMT to 96 MB (or -igfxdvmt at 60 MB), "
+                "csr-active-config 03080000, and install the WhateverXe Graphics "
+                "package into /Library; never combine it with WhateverGreen. i225 "
+                "works with the stock kext, i226 via AppleIGC (flaky). Sleep and "
+                "DisplayPort reconnects are the weak spots.",
+        sources=("gpu_guide", "itlwm_compat", "applealc_codecs", "oc_guide"),
+        url="https://github.com/b00t0x/WhateverXe",
+        vendor="intel", generation=12, platform="mini", igpu="4680",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "intel_z890_ultra9_285k",
+        CAT_DESKTOP_INTEL,
+        "Gigabyte Z890 AORUS · Core Ultra 9 285K + RX 6950 XT",
+        "Gigabyte Z890 AORUS · Core Ultra 9 285K + RX 6950 XT",
+        cpu="Intel Core Ultra 9 285K (Arrow Lake-S, 8P+16E)",
+        gpu="Radeon RX 6950 XT (iGPU Arrow Lake не поддерживается)",
+        macos="Sequoia 15 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "RealtekRTL8125", "CpuTopologyRebuild", "RestrictEvents"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: ProvideCurrentCpuInfo", "Booter: ResizeAppleGpuBars=0"),
+        note="Arrow Lake работает только с дискретной AMD-картой: iGPU Core Ultra "
+             "200 официально не поддерживается (Xe-LPG — отдельный "
+             "экспериментальный проект XeGfx, на Z890 пока без вывода картинки). "
+             "Есть публичные EFI на Tahoe 26.x (Gigabyte Z890, MSI Z890-P): "
+             "SMBIOS MacPro7,1 или iMacPro1,1, NVMeFix ставить нельзя — вешает "
+             "загрузку, а без CpuTopologyRebuild возможны проблемы с E-ядрами. "
+             "Thunderbolt на время установки лучше отключить. Сон не подтверждён.",
+        note_en="Arrow Lake only works with a discrete AMD card: the Core Ultra 200 "
+                "iGPU is not supported (Xe-LPG is a separate experimental project, "
+                "XeGfx, and on Z890 it does not drive the display yet). Public EFIs "
+                "exist on Tahoe 26.x (Gigabyte Z890, MSI Z890-P): SMBIOS MacPro7,1 "
+                "or iMacPro1,1, do not install NVMeFix — it hangs the boot, and "
+                "without CpuTopologyRebuild expect E-core issues. Disable "
+                "Thunderbolt during installation. Sleep is unconfirmed.",
+        sources=("oc_guide", "gpu_amd", "alder_lake_guide", "applealc_codecs"),
+        url="https://github.com/luchina-gabriel/BASE-EFI-INTEL-DESKTOP-15THGEN-CORE-ULTRA-200-ARROW-LAKE-PUBLIC",
+        vendor="intel", generation=15, platform="desktop", dgpu="73BF",
+        macos_min="Sequoia", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "laptop_rdna2_680m",
+        CAT_LAPTOP,
+        "RDNA2-ноутбук · Ryzen 7 6800HS + Radeon 680M (Radeonized)",
+        "RDNA2 laptop · Ryzen 7 6800HS + Radeon 680M (Radeonized)",
+        cpu="AMD Ryzen 7 6800HS (Rembrandt, Zen 3+, 8 ядер)",
+        gpu="Radeon 680M (iGPU, RDNA2)",
+        macos="Sequoia 15 – Tahoe 26",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "Radeonized", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AMD Vanilla", "Security: csr-active-config 03080000"),
+        note="Radeon 680M заводится только через Radeonized — кекст работает с "
+             "внутренней панелью ноутбука (eDP), Metal 3 есть, Geekbench Metal "
+             "около 22k. Внешние дисплеи по USB-C DisplayPort НЕ работают "
+             "(PHY порта в reset), WebGL с antialiasing даёт белые страницы, "
+             "иногда подвешивает на пару секунд. Обязателен режим iGPU-only "
+             "(Eco) в BIOS, ослабленный SIP и fbkext в /Library/Extensions. "
+             "Проект ранний: публично проверен на одной-двух машинах, поэтому "
+             "статус — «ограничено». RDNA2-мини-ПК этим путём не заводятся: "
+             "внешнего вывода у драйвера нет.",
+        note_en="The Radeon 680M only works through Radeonized: the kext drives the "
+                "laptop's internal panel (eDP), Metal 3 works, Geekbench Metal is "
+                "about 22k. External USB-C DisplayPort displays do NOT work (the "
+                "port PHY stays in reset), WebGL with antialiasing renders white "
+                "pages, and it occasionally stalls for a few seconds. iGPU-only "
+                "(Eco) mode in BIOS, weakened SIP and the fbkext in "
+                "/Library/Extensions are required. The project is early: verified "
+                "publicly on one or two machines, hence the limited status. "
+                "RDNA2 mini PCs cannot use this path because the driver has no "
+                "external output.",
+        sources=("gpu_guide", "oc_amd", "amd_osx", "laptop_guide"),
+        url="https://github.com/FranciumOS-org/Radeonized",
+        vendor="amd", generation=11, platform="laptop", igpu="1681",
+        macos_min="Sequoia", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "mini_um790_pro",
+        CAT_MINI,
+        "Minisforum UM790 Pro · Ryzen 9 7940HS + Radeon 780M (nullarc)",
+        "Minisforum UM790 Pro · Ryzen 9 7940HS + Radeon 780M (nullarc)",
+        cpu="AMD Ryzen 9 7940HS (Phoenix, Zen 4, 8 ядер)",
+        gpu="Radeon 780M (iGPU, RDNA3)",
+        macos="Tahoe 26",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "NullArc", "AppleALC", "RealtekRTL8125",
+               "SMCAMDProcessor"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla (Zen 4), ProvideCurrentCpuInfo",
+                "Security: csr-active-config 03080000"),
+        note="780M — уже RDNA3, и NootedRed её не покрывает: ускорение даёт "
+             "экспериментальный nullarc (Metal через Vulkan), публично проверен "
+             "на Ryzen 7 7840HS и на UM790 Pro с macOS Tahoe. Работает "
+             "WindowServer на GPU, Liquid Glass, яркость, звук через alcid=18; "
+             "НЕ работают внешние дисплеи (HDMI и USB-C DP) и аппаратное "
+             "декодирование видео. Сон в разработке (In Progress). Готового "
+             "решения «из коробки» нет: патчить EFI и ставить кекст вручную, "
+             "поэтому статус — «ограничено».",
+        note_en="The 780M is RDNA3, which NootedRed does not cover: acceleration "
+                "comes from the experimental nullarc (Metal over Vulkan), publicly "
+                "tested on a Ryzen 7 7840HS and on the UM790 Pro with macOS Tahoe. "
+                "WindowServer runs on the GPU, Liquid Glass, brightness and audio "
+                "(alcid=18) work; external displays (HDMI and USB-C DP) and "
+                "hardware video decoding do NOT. Sleep is still in progress. There "
+                "is no out-of-the-box solution: the EFI has to be patched and the "
+                "kext installed manually, hence the limited status.",
+        sources=("gpu_guide", "oc_amd", "amd_osx", "applealc_codecs"),
+        url="https://github.com/luuumi-dev/nullarc",
+        vendor="amd", generation=12, platform="mini", igpu="15BF",
+        macos_min="Tahoe", macos_max="Tahoe",
+    ),
 )
 
 
