@@ -904,6 +904,181 @@ CONFIGS = (*CONFIGS,
         vendor="intel", generation=9, platform="laptop", igpu="3E9B",
         macos_min="Ventura", macos_max="Sonoma",
     ),
+    HwConfig(
+        "intel_b460_10400",
+        CAT_DESKTOP_INTEL,
+        "Intel B460 · i5-10400 + UHD 630",
+        "Intel B460 · i5-10400 + UHD 630",
+        cpu="Intel Core i5-10400 (Comet Lake-S, 6 ядер)",
+        gpu="UHD Graphics 630 (iGPU, ускорение работает)",
+        macos="Catalina 10.15 – Tahoe 26",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "SMCProcessor", "SMCSuperIO", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-AWAC"),
+        quirks=("DeviceProperties: ig-platform-id 0x9BC50003",),
+        note="Comet Lake без дискретной карты: UHD 630 тянет интерфейс вплоть до "
+             "Tahoe, отдельный dGPU не нужен. На 400-й серии обязателен SSDT-AWAC, "
+             "иначе плата не стартует. SMBIOS iMac20,1, alcid подбирается по коду "
+             "ALC (ALC1200 — 11); в Tahoe AppleHDA вырезан, аналоговый звук не "
+             "заведётся. Wi-Fi Intel AX200/AX201 — через itlwm, AirDrop не будет.",
+        note_en="Comet Lake without a dGPU: the UHD 630 drives the UI up to Tahoe, no "
+                "discrete card needed. SSDT-AWAC is mandatory on 400-series boards "
+                "or the board will not boot. SMBIOS iMac20,1; pick alcid by the ALC "
+                "code (ALC1200 — 11). Tahoe dropped AppleHDA, so analog audio will "
+                "not work there. Intel AX200/AX201 Wi-Fi runs via itlwm, no AirDrop.",
+        sources=("oc_guide", "gpu_guide", "itlwm_compat", "applealc_codecs"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/comet-lake.html",
+        vendor="intel", generation=10, platform="desktop", igpu="9BC5",
+        macos_min="Catalina", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "laptop_comet_u_10110u",
+        CAT_LAPTOP,
+        "Comet Lake-U · i3-10110U + UHD 620, MX250 отключена",
+        "Comet Lake-U · i3-10110U + UHD 620, MX250 disabled",
+        cpu="Intel Core i3-10110U (Comet Lake-U, 2 ядра / 4 потока)",
+        gpu="UHD Graphics (Comet-U), GeForce MX250 отключена",
+        macos="Catalina 10.15 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "CPUFriend", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("DeviceProperties: ig-platform-id 0x9BC80003", "Booter: -wegnoegpu"),
+        note="Бюджетный Comet-U ноутбук: картинку даёт iGPU, NVIDIA MX250 "
+             "неподдерживаемая — её надо гасить через -wegnoegpu, иначе будут "
+             "чёрный экран и паника. Батарея через SMCBatteryManager, тачпад по "
+             "PS2, Wi-Fi AX201 через itlwm. SMBIOS MacBookPro16,2. Состояние "
+             "проверено сообществом частично: сон и яркость требуют подбора.",
+        note_en="A budget Comet-U laptop: the iGPU drives the display and the "
+                "unsupported NVIDIA MX250 must be disabled with -wegnoegpu, "
+                "otherwise expect a black screen and a panic. Battery via "
+                "SMCBatteryManager, PS2 touchpad, AX201 Wi-Fi via itlwm. SMBIOS "
+                "MacBookPro16,2. Community-verified only partially: sleep and "
+                "brightness need tuning.",
+        sources=("laptop_guide", "oc_guide", "itlwm_compat", "applealc_codecs"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/config-laptop.plist/coffee-lake-plus.html",
+        vendor="intel", generation=10, platform="laptop", igpu="9BC8",
+        macos_min="Catalina", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "laptop_x1c8",
+        CAT_LAPTOP,
+        "Lenovo ThinkPad X1 Carbon Gen 8 · i7-10610U",
+        "Lenovo ThinkPad X1 Carbon Gen 8 · i7-10610U",
+        cpu="Intel Core i7-10610U (Comet Lake-U, 4 ядра)",
+        gpu="UHD Graphics (Comet-U)",
+        macos="Catalina 10.15 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "CPUFriend", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF", "SSDT-USB-Reset"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="Свежий ThinkPad на Comet-U: UHD 620 с ускорением, звук ALC285 "
+             "(layout-id 21), батарея и тачпад штатные. Wi-Fi AX201 через itlwm, "
+             "Bluetooth — IntelBluetoothFirmware; сканер отпечатков не работает. "
+             "Нужны кастомный SMBIOS (MacBookPro16,2) и карта USB, иначе "
+             "не поднимается тачпад после сна.",
+        note_en="A newer ThinkPad on Comet-U: accelerated UHD 620, ALC285 audio "
+                "(layout-id 21), native battery and touchpad. AX201 Wi-Fi via "
+                "itlwm, Bluetooth via IntelBluetoothFirmware; the fingerprint "
+                "reader does not work. A custom SMBIOS (MacBookPro16,2) and a USB "
+                "map are required, or the touchpad dies after sleep.",
+        sources=("laptop_guide", "oc_guide", "itlwm_compat", "applealc_codecs"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/config-laptop.plist/coffee-lake-plus.html",
+        vendor="intel", generation=10, platform="laptop", igpu="9BC8",
+        macos_min="Catalina", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "laptop_t14g2",
+        CAT_LAPTOP,
+        "Lenovo ThinkPad T14 Gen 2 · i5-1145G7",
+        "Lenovo ThinkPad T14 Gen 2 · i5-1145G7",
+        cpu="Intel Core i5-1145G7 (Tiger Lake, 4 ядра)",
+        gpu="Iris Xe Graphics",
+        macos="Big Sur 11 – Sequoia 15",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "AppleALC", "VoodooPS2Controller",
+               "SMCBatteryManager", "CPUFriend", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: ProvideCurrentCpuInfo",),
+        note="Tiger Lake берётся только с ограничениями: у Iris Xe нет "
+             "официального драйвера, ускорение (QE/CI) даёт лишь экспериментальный "
+             "WhateverXe вместо WhateverGreen — без него система стартует, но "
+             "интерфейс рисует программно. Wi-Fi AX201 через itlwm, звук ALC257, "
+             "тачпад по PS2. SMBIOS MacBookPro16,2. Статус — «ограничено»: для "
+             "работы с графикой нужен отдельный ноутбук или eGPU.",
+        note_en="Tiger Lake only works with limitations: the Iris Xe has no official "
+                "driver, and QE/CI acceleration comes only from the experimental "
+                "WhateverXe in place of WhateverGreen — without it the system boots "
+                "but renders in software. AX201 Wi-Fi via itlwm, ALC257 audio, PS2 "
+                "touchpad. SMBIOS MacBookPro16,2. Status is limited: for real "
+                "graphics work use another laptop or an eGPU.",
+        sources=("laptop_guide", "gpu_guide", "itlwm_compat", "applealc_codecs"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/config-laptop.plist/ice-lake.html",
+        vendor="intel", generation=11, platform="laptop", igpu="9A49",
+        macos_min="Big Sur", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "amd_b550_5600",
+        CAT_DESKTOP_AMD,
+        "AMD B550 · Ryzen 5 5600 + RX 6600 XT",
+        "AMD B550 · Ryzen 5 5600 + RX 6600 XT",
+        cpu="AMD Ryzen 5 5600 (Zen 3, 6 ядер)",
+        gpu="Radeon RX 6600 XT (Navi 23)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "NootRX", "AppleALC", "RealtekRTL8125",
+               "SMCAMDProcessor"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Booter: agdpmod=pikera",),
+        note="Navi 23 (RX 6600/6600 XT) держится на NootRX, а не на "
+             "WhateverGreen: кекст берётся кнопкой «Скачать NootRX…» в окне "
+             "сборки, иначе получите чёрный экран после загрузки драйвера. "
+             "Нужен agdpmod=pikera. Звук ALC1200/ALC897 через AppleALC, сеть "
+             "Realtek 2.5G. SMBIOS MacPro7,1. На Tahoe звук только через "
+             "VoodooHDA или цифровой выход.",
+        note_en="Navi 23 (RX 6600/6600 XT) relies on NootRX, not WhateverGreen: "
+                "grab it with the Download NootRX button in the build window, or "
+                "you get a black screen once the driver loads. agdpmod=pikera is "
+                "required. ALC1200/ALC897 audio via AppleALC, Realtek 2.5G "
+                "networking. SMBIOS MacPro7,1. On Tahoe audio is VoodooHDA or "
+                "digital output only.",
+        sources=("oc_amd", "amd_osx", "gpu_amd", "applealc_codecs"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html",
+        vendor="amd", generation=11, platform="desktop", dgpu="73FF",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "amd_b650_7600x",
+        CAT_DESKTOP_AMD,
+        "AMD B650 · Ryzen 5 7600X + RX 5700",
+        "AMD B650 · Ryzen 5 7600X + RX 5700",
+        cpu="AMD Ryzen 5 7600X (Zen 4, 6 ядер)",
+        gpu="Radeon RX 5700 (Navi 10)",
+        macos="Ventura 13 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "RealtekRTL8125", "SMCAMDProcessor"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla (Zen 4), ProvideCurrentCpuInfo",
+                "Booter: agdpmod=pikera"),
+        note="Zen 4 (family 19h) поддерживается AMD Vanilla, но требует патча "
+             "IOPCIFamily и ProvideCurrentCpuInfo — без них зависание на "
+             "старте. RX 5700 нативная, NootRX не нужен, но обязателен "
+             "agdpmod=pikera. Проверьте, что ядро 6-ядерное: набор патчей "
+             "подбирается по числу ядер. SMBIOS MacPro7,1, Wi-Fi через itlwm.",
+        note_en="Zen 4 (family 19h) works with AMD Vanilla but needs the "
+                "IOPCIFamily patch and ProvideCurrentCpuInfo — without them it "
+                "hangs at boot. The RX 5700 is native, no NootRX, but agdpmod="
+                "pikera is mandatory. Make sure the core count matches (6 cores) "
+                "because the patch set is chosen by core count. SMBIOS MacPro7,1, "
+                "Wi-Fi via itlwm.",
+        sources=("oc_amd", "amd_osx", "gpu_amd"),
+        url="https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html",
+        vendor="amd", generation=12, platform="desktop", dgpu="731F",
+        macos_min="Ventura", macos_max="Tahoe",
+    ),
 )
 
 

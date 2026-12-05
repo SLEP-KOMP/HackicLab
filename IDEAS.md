@@ -114,4 +114,41 @@ i5-12400+B660, R5 3600+RX 6600, T14/X1C6-родственники) отброш�
 X1 Carbon Gen 8, B760 + i5-12400), собрать EFI, прогнать `ocvalidate` и
 матрицу, и только зелёные добавлять в `configs.py`.
 
+## Волна 1 (добавлено, 46 конфигураций, 2026-12-05)
+
+Добавлены: `intel_b460_10400`, `laptop_comet_u_10110u`, `laptop_x1c8`,
+`laptop_t14g2` (Tiger Lake, «ограничено»), `amd_b550_5600` (RX 6600 XT / NootRX),
+`amd_b650_7600x` (RX 5700 / Navi 10). Отброшены дубли: 14900K/Z790, i7-12700/Z690,
+i5-12600K/B660, B760+12400, i3-8300, X1C5 (Kaby), Latitude D630 (ретро до 10.7),
+Z890/Core Ultra (официально не поддерживается, только community-EFI — в IDEAS).
+
+## Волна 2 — новые классы из источников (2026, WhateverXe + NootedRed)
+
+Ключевой сдвиг 2026: появились драйверы, которых раньше не было:
+
+- **WhateverXe (b00t0x)** — Lilu-плагин, ускорение Xe-LP для **Tiger Lake
+  (9A40/9A49/9A78), Alder Lake-N/S/H (вкл. UHD 770), Raptor Lake-U**;
+  macOS **Big Sur 11.7 – Tahoe 26**; бут-арги `-allow3d -disablegfxfirmware`,
+  DVMT 96 МБ, нужны патчи OCLP; Xe-LPG (Meteor Lake) НЕ планируется.
+  Источник: github.com/b00t0x/WhateverXe + Olarila. Меняет статус 11–13 gen
+  с «не работает» на «экспериментально работает».
+- **NootedRed** — покрывает **Vega (Raven…Renoir/Cezanne/Barcelo)**, Ryzen
+  1xxx–5xxx и 7x30, macOS **Catalina – Tahoe**; НЕ покрывает **RDNA1/2/3**
+  (официально закрыто, issue #92; репозиторий заархивирован). Для RDNA2
+  (Radeon 680M) есть экспериментальный **Radeonized** (Rembrandt, Sequoia/Tahoe,
+  USB-C DP не работает, только iGPU-only/Eco в BIOS).
+- Реальные кейсы: **Beelink SER5 Pro/MAX (R5-5800H, Vega 8)** — готовый EFI
+  (daliansky), Catalina–Sonoma (Tahoe достижим), i225-V + BCM94360Z3.
+  **ThinkPad E15 Gen3 (R5-5600U, Vega)** — EFI на Sonoma (Seymour-Nguyen).
+
+### Кандидаты волны 2 (сверять с матрицей и `select_kexts`)
+- `mini_beelink_ser5` — R5-5800H, Vega 8, NootedRed, i225-V, Catalina–Tahoe.
+- `mini_*` на Tiger Lake / UHD 770 через WhateverXe (NUC11/Tiger Lake mini PC,
+  Alder Lake-S) — экспериментально, статус «ограничено», Xe-LPG нет.
+- `laptop_thinkpad_e15g3` — R5-5600U, Vega 7, NootedRed, до Tahoe.
+- `laptop_*` RDNA2 680M через Radeonized — ранний этап, пометить «ограничено»,
+  только Sequoia/Tahoe, iGPU-only/Eco.
+- НЕ подтверждено: Beelink SER6/SER7 (RDNA2), DeskMini X600 (RDNA3) — в каталог
+  «из коробки» не добавлять, до отдельно подтверждённого кейса.
+
 
