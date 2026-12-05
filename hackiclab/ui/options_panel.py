@@ -172,10 +172,18 @@ class OptionsPanel(QWidget):
         kext_hint = _muted(self, tr.t("build.kext_import_desc"))
         kext_hint.setWordWrap(True)
         kv.addWidget(kext_hint)
+        kext_row = QHBoxLayout()
         self.kext_import_btn = QPushButton(tr.t("build.kext_import"))
         self.kext_import_btn.setObjectName("ghost")
         self.kext_import_btn.clicked.connect(self._import_kext)
-        kv.addWidget(self.kext_import_btn, alignment=Qt.AlignmentFlag.AlignLeft)
+        kext_row.addWidget(self.kext_import_btn)
+        self.kext_download_btn = QPushButton(tr.t("build.kext_download"))
+        self.kext_download_btn.setObjectName("ghost")
+        self.kext_download_btn.setToolTip(tr.t("build.kext_download_hint"))
+        self.kext_download_btn.clicked.connect(self._download_kext)
+        kext_row.addWidget(self.kext_download_btn)
+        kext_row.addStretch(1)
+        kv.addLayout(kext_row)
         v.addWidget(kexts)
 
         # --- общий отчёт ---
@@ -332,6 +340,12 @@ class OptionsPanel(QWidget):
             handler()
             return
         handler = getattr(owner, "_wiz_import_kext", None)
+        if handler is not None:
+            handler()
+
+    def _download_kext(self):
+        owner = self.window()
+        handler = getattr(owner, "_download_kext", None)
         if handler is not None:
             handler()
 

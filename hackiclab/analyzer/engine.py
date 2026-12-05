@@ -116,6 +116,11 @@ class Analyzer:
         for e in required:
             if e.name not in built:
                 continue
+            if e.name == "USBToolBox":
+                # Сборщик сам убирает USBToolBox, если не смог построить карту
+                # портов (нет ACPI/USB-дампа) — без карты инжектор бесполезен.
+                # Ругаться на его отсутствие в этом случае нельзя.
+                continue
             nm = e.bundle_name or e.name
             if nm not in present and e.name not in present:
                 self.issues.append(AnalysisIssue(

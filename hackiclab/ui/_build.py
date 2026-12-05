@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -488,6 +489,21 @@ class BuildPageMixin:
             self.statusBar().showMessage(text, 8000)
             QMessageBox.warning(self, tr.t("build.kext_import"),
                                 text + "\n\n" + tr.t("build.kext_import_hint"))
+
+    def _download_kext(self):
+        """Открывает в браузере официальную страницу кекста без GitHub-релизов.
+
+        Скачать такой кекст за пользователя нельзя (Cloudflare, запрет автора на
+        перепубликацию), поэтому кнопка ведёт на страницу загрузки: после неё
+        сборка сама подхватывает архив из «Загрузок».
+        """
+        from ..knowledge.kexts import KEXT_DB
+
+        entry = KEXT_DB.get("NootRX")
+        url = (entry.manual_url if entry else "") or "https://chefkiss.dev/applehax/nootrx/"
+        self.build_log.appendPlainText(tr.t("build.kext_download_log").format(url=url))
+        self.statusBar().showMessage(tr.t("build.kext_download_status"), 8000)
+        QDesktopServices.openUrl(QUrl(url))
 
     def _check_kext_updates(self):
         """Сверяет кексты собранного EFI с последними релизами GitHub."""

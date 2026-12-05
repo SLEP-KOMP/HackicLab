@@ -67,7 +67,13 @@ _reg({
     "AppleALC": KextEntry("AppleALC", "acidanthera/AppleALC", "AppleALC-", "Аудио-кодеки через Lilu"),
     "WhateverGreen": KextEntry("WhateverGreen", "acidanthera/WhateverGreen", "WhateverGreen-", "Framebuffer GPU + HDMI/DP audio"),
 
-    "VoodooPS2Controller": KextEntry("VoodooPS2Controller", "acidanthera/VoodooPS2", "VoodooPS2Controller-", "PS/2 клавиатура+мышь+тачпад", internal=True),
+    # Не internal: приезжает отдельным релизом acidanthera/VoodooPS2, а не
+    # внутри чужого архива. Пока стоял internal, сборщик его пропускал, и
+    # ноутбуки с PS/2-тачпадом оставались без клавиатуры и тачпада.
+    "VoodooPS2Controller": KextEntry(
+        "VoodooPS2Controller", "acidanthera/VoodooPS2", "VoodooPS2Controller-",
+        "PS/2 клавиатура+мышь+тачпад"),
+
     "VoodooI2C": KextEntry("VoodooI2C", "VoodooI2C/VoodooI2C", "VoodooI2C-", "I2C тачпад/тачскрин", internal=True),
     "VoodooI2CHID": KextEntry("VoodooI2CHID", "VoodooI2C/VoodooI2C", "VoodooI2C-", "I2C-HID сателлит", internal=True),
     "VoodooI2CSynaptics": KextEntry("VoodooI2CSynaptics", "VoodooI2C/VoodooI2C", "VoodooI2C-", "Synaptics I2C", internal=True),

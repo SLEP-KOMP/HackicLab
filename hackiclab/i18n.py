@@ -452,6 +452,12 @@ T = {
                                   "сборка возьмёт кекст из этого файла.",
         "build.kext_import_caption": "Архив или папка кекста",
         "build.kext_import_filter": "Архивы кекстов (*.zip);;Все файлы (*)",
+        "build.kext_download": "Скачать NootRX…",
+        "build.kext_download_hint": "Откроет chefkiss.dev/applehax/nootrx в браузере: "
+                                    "скачайте там Artifacts.zip, и сборка подхватит его из «Загрузок».",
+        "build.kext_download_log": "NootRX: открыл страницу загрузки {url} — скачанный "
+                                   "Artifacts.zip подхватится из «Загрузок» сам.",
+        "build.kext_download_status": "Открыл страницу загрузки NootRX в браузере",
         "build.kext_import_ok": "Кекст готов к сборке: {msg}",
         "build.kext_import_fail": "Кекст не импортирован: {msg}",
         "build.kext_import_hint": "NootRX скачивается на chefkiss.dev/applehax/nootrx — "
@@ -1320,6 +1326,12 @@ T = {
                                   "and the build will use that file.",
         "build.kext_import_caption": "Kext archive or folder",
         "build.kext_import_filter": "Kext archives (*.zip);;All files (*)",
+        "build.kext_download": "Download NootRX…",
+        "build.kext_download_hint": "Opens chefkiss.dev/applehax/nootrx in your browser: grab "
+                                    "Artifacts.zip there and the build picks it up from Downloads.",
+        "build.kext_download_log": "NootRX: opened the download page {url} — the downloaded "
+                                   "Artifacts.zip is picked up from Downloads automatically.",
+        "build.kext_download_status": "Opened the NootRX download page in the browser",
         "build.kext_import_ok": "Kext is ready for the build: {msg}",
         "build.kext_import_fail": "Kext was not imported: {msg}",
         "build.kext_import_hint": "NootRX is downloaded from chefkiss.dev/applehax/nootrx — "
