@@ -35,6 +35,30 @@ class PortsStorageUiTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_corner_pages_do_not_jump_when_nav_takes_focus(self):
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            for page in (window.page_settings, window.page_about):
+                window._go_page(page)
+                expected = window.stack.currentIndex()
+                self.assertGreaterEqual(window.nav.currentRow(), 0)
+                window.nav.setFocus()
+                self.assertEqual(window.stack.currentIndex(), expected)
+                self.assertTrue(window.nav.property("corner"))
+            # обычный пункт меню снова включает подсветку и открывает страницу
+            window._go_page(window.page_auto)
+            self.assertEqual(window.stack.currentIndex(), 0)
+            self.assertFalse(window.nav.property("corner"))
+            # клик по уже текущему пункту тоже возвращает на его страницу
+            window._go_page(window.page_about)
+            window.nav.itemClicked.emit(window.nav.item(window._page_rows[0]))
+            self.assertEqual(window.stack.currentIndex(), 0)
+        finally:
+            window.close()
+            window.deleteLater()
+
     def test_panels_default_to_auto(self):
         from hackiclab.ui.main_window import MainWindow
 

@@ -426,6 +426,9 @@ QScrollArea > QWidget > QWidget {{ background: transparent; }}
 #navList::item:selected {{
     background: {soft}; color: {p.text}; font-weight: 600;
 }}
+#navList[corner="true"]::item:selected {{
+    background: transparent; color: {p.muted}; font-weight: 400;
+}}
 #navList::item:focus {{ outline: none; }}
 #navList::item:disabled {{ color: {p.muted}; font-size: 10px; font-weight: 700; letter-spacing: 1px; }}
 #navList QLabel#navTitle {{

@@ -64,6 +64,9 @@ class CoreMixin:
         self.nav.setObjectName("navList")
         self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.nav.currentRowChanged.connect(self._on_nav)
+        # Клик по уже текущему пункту не меняет строку и не даёт
+        # currentRowChanged — а перейти на его страницу всё равно нужно.
+        self.nav.itemClicked.connect(self._on_nav_item_clicked)
         self._nav_rows: list[int] = []
         self._page_rows: dict[int, int] = {}
         self._nav_keys: list[str] = []
@@ -249,8 +252,9 @@ class CoreMixin:
         """Выделяет пункт меню, соответствующий странице, без перехода по сигналу."""
         row = self._page_rows.get(page)
         self.nav.blockSignals(True)
-        self.nav.setCurrentRow(row if row is not None else -1)
+        self.nav.setCurrentRow(row if row is not None else self._corner_nav_row())
         self.nav.blockSignals(False)
+        self._set_nav_corner(row is None)
         self._sync_corner_buttons()
     def _nav_titles(self) -> list[str]:
         """Подписи пунктов меню без групп — для самопроверки локализации."""
@@ -280,16 +284,48 @@ class CoreMixin:
             return
         row = getattr(self, "_page_rows", {}).get(index)
         if row is None:
-            # «Настройки» и «О программе» живут кнопками в нижнем углу,
-            # а не в списке меню: открываем страницу напрямую и снимаем
-            # выделение со списка, чтобы пункты не подсвечивались ложно.
+            # «Настройки» и «О программе» живут кнопками в нижнем углу, а не
+            # в списке меню. CurrentRow при этом оставляем валидным: если его
+            # сбросить в -1, то при передаче фокуса списку (например, когда
+            # кнопка проверки обновлений становится неактивной) Qt сам
+            # выбирает первый пункт — и приложение уезжает на другую страницу.
             self.nav.blockSignals(True)
-            self.nav.setCurrentRow(-1)
+            self.nav.setCurrentRow(self._corner_nav_row())
             self.nav.blockSignals(False)
+            self._set_nav_corner(True)
             self.stack.setCurrentIndex(index)
             self._sync_corner_buttons()
             return
+        self._set_nav_corner(False)
         self.nav.setCurrentRow(row)
+        # Пункт мог быть уже текущим (например, после страницы из угла),
+        # тогда currentRowChanged не сработает — открываем страницу сами.
+        page = getattr(self, "_nav_rows", [])[row] if row < len(getattr(self, "_nav_rows", [])) else -1
+        stack = getattr(self, "stack", None)
+        if stack is not None and 0 <= page < stack.count() and stack.currentIndex() != page:
+            stack.setCurrentIndex(page)
+            self._sync_corner_buttons()
+    def _corner_nav_row(self) -> int:
+        """Строка меню, которая остаётся «текущей» на страницах угла."""
+        rows = getattr(self, "_nav_rows", [])
+        last = getattr(self, "_last_nav_row", 0)
+        if 0 <= last < len(rows) and rows[last] >= 0:
+            return last
+        for i, page in enumerate(rows):
+            if page >= 0:
+                return i
+        return 0
+    def _set_nav_corner(self, active: bool) -> None:
+        """Скрывает подсветку пункта меню, пока открыта страница из угла."""
+        nav = getattr(self, "nav", None)
+        if nav is None:
+            return
+        if bool(nav.property("corner")) == active:
+            return
+        nav.setProperty("corner", active)
+        nav.style().unpolish(nav)
+        nav.style().polish(nav)
+        nav.update()
     def _sync_corner_buttons(self):
         """Подсвечивает кнопку угла, если открыта её страница."""
         stack = getattr(self, "stack", None)
@@ -302,6 +338,12 @@ class CoreMixin:
             btn.blockSignals(True)
             btn.setChecked(self._page_index(page) == stack.currentIndex())
             btn.blockSignals(False)
+    def _on_nav_item_clicked(self, item) -> None:
+        """Клик по пункту меню, в том числе по уже выделенному."""
+        row = self.nav.row(item)
+        rows = getattr(self, "_nav_rows", [])
+        if 0 <= row < len(rows) and rows[row] >= 0:
+            self._go_page(rows[row])
     def _on_nav(self, row):
         stack = getattr(self, "stack", None)
         if stack is None:
@@ -311,6 +353,8 @@ class CoreMixin:
             return
         page = rows[row]
         if 0 <= page < stack.count():
+            self._last_nav_row = row
+            self._set_nav_corner(False)
             stack.setCurrentIndex(page)
             self._sync_corner_buttons()
     def _on_lang(self):
