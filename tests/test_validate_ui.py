@@ -81,6 +81,40 @@ class ValidateTilesTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_load_quick_reads_config_values(self):
+        import tempfile
+        from pathlib import Path
+
+        from hackiclab.builder import config_editor as ce
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "EFI" / "OC" / "config.plist"
+                path.parent.mkdir(parents=True)
+                cfg: dict = {}
+                ce.set_timeout(cfg, 7)
+                ce.set_secure_boot_model(cfg, "Disabled")
+                ce.set_smbios(cfg, "MacPro7,1")
+                ce.set_boot_args(cfg, "-v alcid=11")
+                ce.set_oc_file_log(cfg, True)
+                ce.set_igpu_platform_id(cfg, "0x3E9B0007")
+                ce.save_config(path, cfg)
+
+                window.val_config_path = path
+                window._load_quick()
+                self.assertTrue(window.quick_card.isEnabled())
+                self.assertEqual(window.quick_timeout.value(), 7)
+                self.assertEqual(window.quick_sbm.currentText(), "Disabled")
+                self.assertEqual(window.quick_smbios.text(), "MacPro7,1")
+                self.assertEqual(window.quick_bootargs.args(), ("-v", "alcid=11"))
+                self.assertTrue(window.quick_log.isChecked())
+                self.assertEqual(window.quick_fb.text(), "0x3E9B0007")
+        finally:
+            window.close()
+            window.deleteLater()
+
     def test_efi_root_for_folder(self):
         from pathlib import Path
 

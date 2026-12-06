@@ -91,13 +91,17 @@ class BootArgsEditor(QWidget):
         root.addLayout(add_row)
 
     # --- данные -----------------------------------------------------
-    def text(self) -> str:
-        return join_args(self._args)
-
     def set_text(self, text: str) -> None:
         self._args = split_args(text)
         self._sync()
         self.changed.emit(self.text())
+
+    def setText(self, text: str) -> None:
+        """Псевдоним ``set_text``: старый код звал QLineEdit-метод."""
+        self.set_text(text)
+
+    def text(self) -> str:
+        return join_args(self._args)
 
     def args(self) -> tuple[str, ...]:
         return tuple(self._args)

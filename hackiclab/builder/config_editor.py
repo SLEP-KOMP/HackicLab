@@ -318,10 +318,10 @@ def get_oc_file_log(cfg: dict) -> bool:
 
 def set_oc_file_log(cfg: dict, enabled: bool) -> None:
     """Включает или выключает файловый лог, не трогая остальные биты Target."""
-    target = get_value(cfg, "Misc.Debug.Target", 0)
+    debug = cfg.setdefault("Misc", {}).setdefault("Debug", {})
+    target = debug.get("Target", 0)
     try:
         value = int(target)
     except (TypeError, ValueError):
         value = 0
-    set_value(cfg, "Misc.Debug.Target",
-              (value | OC_LOG_BIT) if enabled else (value & ~OC_LOG_BIT))
+    debug["Target"] = (value | OC_LOG_BIT) if enabled else (value & ~OC_LOG_BIT)

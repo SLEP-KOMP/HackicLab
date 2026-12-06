@@ -612,6 +612,18 @@ def audit(efi_root: Path) -> list[AnalysisIssue]:
     return issues
 
 
+def _files(n: int) -> str:
+    """«1 файл / 2 файла / 5 файлов» — иначе в отчёте «44 файлов»."""
+    n = abs(int(n))
+    if n % 10 == 1 and n % 100 != 11:
+        word = "файл"
+    elif 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        word = "файла"
+    else:
+        word = "файлов"
+    return f"{n} {word}"
+
+
 def _check_integrity(efi_root: Path, issues: list[AnalysisIssue]) -> None:
     """Сверка с манифестом сборки: изменился ли EFI после сборки."""
     from ..builder.integrity_manifest import verify_manifest
@@ -635,7 +647,7 @@ def _check_integrity(efi_root: Path, issues: list[AnalysisIssue]) -> None:
                  if report.added else "")
         issues.append(AnalysisIssue(
             Severity.INFO, "efi_integrity_ok",
-            f"Целостность EFI подтверждена: {report.checked} файлов",
+            f"Целостность EFI подтверждена: {_files(report.checked)}",
             "sha256 совпадают с манифестом сборки." + extra))
         return
     details = []
@@ -647,7 +659,7 @@ def _check_integrity(efi_root: Path, issues: list[AnalysisIssue]) -> None:
         details.append("добавлены: " + ", ".join(report.added[:8]))
     issues.append(AnalysisIssue(
         Severity.WARNING, "efi_integrity_changed",
-        f"EFI изменён после сборки: {report.drift} файлов",
+        f"EFI изменён после сборки: {_files(report.drift)}",
         "; ".join(details),
         suggestion="Если правили сами — пересоберите EFI; иначе проверьте, "
                    "кто и зачем менял файлы."))

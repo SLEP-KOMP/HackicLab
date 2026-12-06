@@ -116,19 +116,32 @@ class ValidateMixin:
         self.quick_log = QCheckBox(tr.t("validate.quick_oc_log"))
         self.quick_log.setToolTip(tr.t("validate.quick_oc_log_hint"))
         qrow.addWidget(self.quick_log)
-        qrow.addSpacing(16)
-        qrow.addWidget(_val(page, tr.t("validate.quick_timeout")))
-        self.quick_timeout = QSpinBox(); self.quick_timeout.setRange(0, 60)
-        qrow.addWidget(self.quick_timeout)
-        qrow.addSpacing(16)
-        qrow.addWidget(_val(page, tr.t("validate.quick_secureboot")))
-        self.quick_sbm = QComboBox(); self.quick_sbm.addItems(list(SECURE_BOOT_MODELS))
-        qrow.addWidget(self.quick_sbm)
         qrow.addStretch()
         qv.addLayout(qrow)
 
+        # Вторая строка: поля с подписями не переносятся и не сжимаются.
+        qrow2 = QHBoxLayout()
+        timeout_label = _val(page, tr.t("validate.quick_timeout"))
+        timeout_label.setWordWrap(False)
+        qrow2.addWidget(timeout_label)
+        self.quick_timeout = QSpinBox()
+        self.quick_timeout.setRange(0, 60)
+        self.quick_timeout.setFixedWidth(70)
+        qrow2.addWidget(self.quick_timeout)
+        qrow2.addSpacing(20)
+        sbm_label = _val(page, tr.t("validate.quick_secureboot"))
+        sbm_label.setWordWrap(False)
+        qrow2.addWidget(sbm_label)
+        self.quick_sbm = QComboBox()
+        self.quick_sbm.addItems(list(SECURE_BOOT_MODELS))
+        qrow2.addWidget(self.quick_sbm)
+        qrow2.addStretch()
+        qv.addLayout(qrow2)
+
         qsmb = QHBoxLayout()
-        qsmb.addWidget(_val(page, tr.t("validate.quick_smbios")))
+        smb_label = _val(page, tr.t("validate.quick_smbios"))
+        smb_label.setWordWrap(False)
+        qsmb.addWidget(smb_label)
         self.quick_smbios = QLineEdit()
         self.quick_smbios.setPlaceholderText("MacPro7,1")
         qsmb.addWidget(self.quick_smbios, 1)
@@ -140,9 +153,11 @@ class ValidateMixin:
         qv.addLayout(qsmb)
 
         qfb = QHBoxLayout()
-        qfb.addWidget(_val(page, tr.t("validate.quick_fb")))
+        fb_label = _val(page, tr.t("validate.quick_fb"))
+        fb_label.setWordWrap(False)
+        qfb.addWidget(fb_label)
         self.quick_fb = QLineEdit()
-        self.quick_fb.setPlaceholderText("0x3E9B0000")
+        self.quick_fb.setPlaceholderText(tr.t("validate.fb_placeholder"))
         qfb.addWidget(self.quick_fb, 1)
         fb_suggest = QPushButton(tr.t("validate.suggest"))
         fb_suggest.setObjectName("ghost")
@@ -236,19 +251,31 @@ class ValidateMixin:
             self.val_path_label.setText(d)
             self.val_path_label.setVisible(True)
             self._load_quick()
+    def _clear_quick(self):
+        """Сбрасывает панель, чтобы старые значения не выглядели как данные файла."""
+        self.quick_bootargs.set_text("")
+        self.quick_sip.setChecked(False)
+        self.quick_log.setChecked(False)
+        self.quick_timeout.setValue(0)
+        self.quick_sbm.setCurrentIndex(0)
+        self.quick_smbios.clear()
+        self.quick_fb.clear()
+
     def _load_quick(self):
         """Загружает текущие значения config.plist в панель быстрых правок."""
         cfg_path = self._resolve_config()
         if not cfg_path or not cfg_path.exists():
+            self._clear_quick()
             self.quick_card.setEnabled(False)
             return
         try:
             from ..builder import config_editor as ce
             cfg = ce.load_config(cfg_path)
         except Exception:
+            self._clear_quick()
             self.quick_card.setEnabled(False)
             return
-        self.quick_bootargs.setText(ce.get_boot_args(cfg))
+        self.quick_bootargs.set_text(ce.get_boot_args(cfg))
         self.quick_sip.setChecked(ce.get_sip_enabled(cfg))
         self.quick_log.setChecked(ce.get_oc_file_log(cfg))
         self.quick_timeout.setValue(ce.get_timeout(cfg))
