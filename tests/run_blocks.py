@@ -28,6 +28,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_validate_ui.py",
     ],
     "knowledge": [
+        "test_audio_suggest.py",
         "test_configs.py",
         "test_support.py",
         "test_hwdb_configs.py",

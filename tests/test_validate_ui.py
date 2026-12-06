@@ -30,6 +30,24 @@ class ValidateTilesTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_audio_variants_are_labeled(self):
+        from PySide6.QtWidgets import QPushButton
+
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            window.quick_codec.setText("ALC1220")
+            window._quick_audio()
+            texts = [b.text() for b in window.audio_variants.findChildren(QPushButton)]
+            self.assertTrue(texts)
+            self.assertIn("alcid=7", texts[0])
+            self.assertIn("чаще всего", texts[0])
+            self.assertIn("AppleALC", window.audio_note.text())
+        finally:
+            window.close()
+            window.deleteLater()
+
     def test_efi_root_for_folder(self):
         from pathlib import Path
 

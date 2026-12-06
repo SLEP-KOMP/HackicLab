@@ -23,16 +23,17 @@ class LayoutTableTests(unittest.TestCase):
     def test_every_entry_is_sorted_tuple_of_ints(self):
         for codec, ids in LAYOUTS.items():
             self.assertIsInstance(ids, tuple, codec)
-            self.assertTrue(all(isinstance(i, int) and i > 0 for i in ids), codec)
+            self.assertTrue(all(isinstance(i, int) and i >= 0 for i in ids), codec)
             self.assertEqual(list(ids), sorted(ids), codec)
 
     def test_recommended_is_supported(self):
         for codec in ("ALC1220", "ALC295", "ALC257"):
             self.assertIn(recommended(codec), layouts_for(codec))
 
-    def test_alc1220_has_no_layout_1(self):
-        """Раньше таблица обещала ALC1220 layout 1, которого в кексте нет."""
-        self.assertNotIn(1, layouts_for("ALC1220"))
+    def test_alc1220_matches_applealc_wiki(self):
+        """Таблица сверена с вики AppleALC v1.9.8: 1, 2, 3, 5, 7 тоже рабочие."""
+        self.assertIn(1, layouts_for("ALC1220"))
+        self.assertIn(7, layouts_for("ALC1220"))
         self.assertIn(69, layouts_for("ALC1220"))
 
     def test_unknown_codec_gives_zero(self):

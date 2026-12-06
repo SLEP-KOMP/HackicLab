@@ -82,6 +82,17 @@ class FlowRow(QWidget):
     def count(self) -> int:
         return len(self._items)
 
+    def clear(self) -> None:
+        """Убирает все элементы: набор подсказок пересобирается заново."""
+        while self._grid.count():
+            item = self._grid.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        self._items = []
+        self._signature = None
+
     def _relayout(self, force: bool = False) -> None:
         if not self._items:
             return

@@ -25,9 +25,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..builder.config_editor import SECURE_BOOT_MODELS, add_boot_args, suggest_audio_layouts
+from ..builder.config_editor import SECURE_BOOT_MODELS, add_boot_args
 from ..i18n import tr
-from ._common import _h2, _has_cyrillic, _issue_title, _muted, _val
+from ._common import FlowRow, _h2, _has_cyrillic, _issue_title, _muted, _val
 from ._workers import AuditWorker, ValidateWorker
 
 
@@ -110,8 +110,14 @@ class ValidateMixin:
         arow.addWidget(self.quick_codec, 1)
         arow.addWidget(audio_btn)
         qv.addLayout(arow)
-        self.audio_variants = QHBoxLayout()
-        qv.addLayout(self.audio_variants)
+        self.audio_variants = FlowRow(page, spacing=8)
+        qv.addWidget(self.audio_variants)
+        self.audio_note = _muted(page, "")
+        self.audio_note.setWordWrap(True)
+        self.audio_note.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextBrowserInteraction)
+        self.audio_note.setOpenExternalLinks(True)
+        qv.addWidget(self.audio_note)
         if getattr(self, "_audio_codec_text", ""):
             self.quick_codec.setText(self._audio_codec_text)
             self._render_audio_variants()
@@ -348,22 +354,43 @@ class ValidateMixin:
         self._audio_codec_text = self.quick_codec.text()
         self._render_audio_variants()
 
+    def _audio_board_text(self) -> str:
+        """Марка и модель платы из профиля — для подсказок alcid."""
+        profile = getattr(self, "profile", None)
+        if profile is None:
+            return ""
+        vendor = getattr(profile, "board_vendor", "") or ""
+        name = getattr(profile, "board_name", "") or ""
+        return f"{vendor} {name}".strip()
+
     def _render_audio_variants(self):
-        while self.audio_variants.count():
-            item = self.audio_variants.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-        variants = suggest_audio_layouts(getattr(self, "_audio_codec_text", ""))
-        if not variants:
-            self.audio_variants.addWidget(QLabel(tr.t("validate.audio_unknown")))
-        for layout in variants:
-            chip = QPushButton(f"alcid={layout}")
-            chip.setObjectName("ghost")
+        from ..knowledge.audio_layouts import (
+            APPLEALC_VERSION,
+            APPLEALC_WIKI,
+            suggestions,
+        )
+
+        codec = (getattr(self, "_audio_codec_text", "") or "").strip()
+        self.audio_variants.clear()
+        self.audio_note.setText("")
+        found = suggestions(codec, board=self._audio_board_text())
+        if not found:
+            self.audio_variants.add(QLabel(tr.t("validate.audio_unknown")))
+            return
+        for item in found[:5]:
+            reason = tr.t(f"validate.alcid_reason_{item.reason}")
+            chip = QPushButton(f"alcid={item.layout} · {reason}")
+            chip.setObjectName("chip")
+            chip.setToolTip(reason)
             chip.clicked.connect(
-                lambda _=False, n=layout: self.quick_bootargs.setText(
+                lambda _=False, n=item.layout: self.quick_bootargs.setText(
                     add_boot_args(self.quick_bootargs.text(), f"alcid={n}")))
-            self.audio_variants.addWidget(chip)
-        self.audio_variants.addStretch()
+            self.audio_variants.add(chip)
+        self.audio_note.setText(
+            tr.t("validate.alcid_note").format(
+                version=APPLEALC_VERSION, count=len(found),
+                codec=codec.upper(), first=f"alcid={found[0].layout}")
+            + f' <a href="{APPLEALC_WIKI}">{tr.t("validate.alcid_wiki")}</a>')
 
     def _do_audit(self):
         """Структурный аудит EFI: kexts, ACPI, драйверы, SIP, USB."""

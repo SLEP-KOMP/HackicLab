@@ -37,8 +37,9 @@ class PciLayoutTests(unittest.TestCase):
         self.assertTrue(codec_ids <= merged)
         self.assertTrue(set(layouts_for_pci("10EC-0892")) <= merged)
 
-    def test_recommended_prefers_one(self):
-        self.assertEqual(recommended("ALC1220", "10EC-0892"), 1)
+    def test_recommended_uses_curated_hint(self):
+        # Для ALC1220 первой идёт 7-я раскладка — самая частая на десктопах.
+        self.assertEqual(recommended("ALC1220", "10EC-0892"), 7)
 
     def test_recommended_without_data(self):
         self.assertEqual(recommended("", ""), 0)

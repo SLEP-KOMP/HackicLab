@@ -770,6 +770,16 @@ T = {
         "validate.browse": "Выбрать config.plist…",
         "validate.audio_alcid": "alcid",
         "validate.audio_placeholder": "Кодек, например ALC295",
+        "validate.alcid_reason_basic": "базовый",
+        "validate.alcid_reason_common": "частый",
+        "validate.alcid_reason_alt": "альтернатива",
+        "validate.alcid_reason_most_desktops": "чаще всего",
+        "validate.alcid_reason_most_laptops": "чаще всего",
+        "validate.alcid_reason_gigabyte": "платы Gigabyte",
+        "validate.alcid_note": (
+            "AppleALC {version}: для {codec} доступно раскладок — {count}. "
+            "Начните с {first} и проверяйте звук после перезагрузки."),
+        "validate.alcid_wiki": "Списки AppleALC",
         "validate.preset_verbose": "Подробный лог",
         "validate.preset_no_egpu": "Без внешней GPU",
         "validate.preset_safe": "Безопасный режим",
@@ -1645,6 +1655,16 @@ T = {
         "validate.browse": "Choose config.plist…",
         "validate.audio_alcid": "alcid",
         "validate.audio_placeholder": "Codec, e.g. ALC295",
+        "validate.alcid_reason_basic": "basic",
+        "validate.alcid_reason_common": "common",
+        "validate.alcid_reason_alt": "alternative",
+        "validate.alcid_reason_most_desktops": "most common",
+        "validate.alcid_reason_most_laptops": "most common",
+        "validate.alcid_reason_gigabyte": "Gigabyte boards",
+        "validate.alcid_note": (
+            "AppleALC {version} lists {count} layouts for {codec}. "
+            "Start with {first} and check audio after a reboot."),
+        "validate.alcid_wiki": "AppleALC lists",
         "validate.preset_verbose": "Verbose",
         "validate.preset_no_egpu": "No eGPU",
         "validate.preset_safe": "Safe mode",

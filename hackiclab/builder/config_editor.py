@@ -153,11 +153,12 @@ def add_boot_args(text: str, *flags: str) -> str:
     return serialize_boot_args(args)
 
 
-def suggest_audio_layouts(codec: str, limit: int = 3) -> tuple[int, ...]:
-    """Первые варианты layout-id для кодека из базы AppleALC."""
-    from ..knowledge.audio_layouts import layouts_for
+def suggest_audio_layouts(codec: str, limit: int = 3, board: str = "",
+                          pci_id: str = "") -> tuple[int, ...]:
+    """layout-id для кодека в порядке, в котором их стоит пробовать."""
+    from ..knowledge.audio_layouts import suggestions
 
-    return layouts_for(codec)[:limit]
+    return tuple(s.layout for s in suggestions(codec, board=board, pci_id=pci_id)[:limit])
 
 
 def _nvram_dict(cfg: dict) -> dict:
