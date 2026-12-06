@@ -64,16 +64,23 @@ def _gpu_line(profile) -> str:
     return " + ".join(names)
 
 
+def _platform_class(value) -> str:
+    """Ноутбук или настольный класс: mini/workstation считаем настольными."""
+    return "laptop" if "laptop" in str(value or "").lower() else "desktop"
+
+
 def best_match(profile):
-    """Запись каталога, если железо совпадает по вендору и поколению.
+    """Запись каталога, если железо совпадает по вендору, поколению и классу.
 
     Поколение должно совпадать точно: соседние поколения (Tiger Lake и Comet
     Lake, Zen и Zen 2) требуют разных патчей и SMBIOS, поэтому «похоже» здесь
-    недостаточно для отметки «конфигурация известна».
+    недостаточно для отметки «конфигурация известна». Класс платформы тоже
+    обязателен: EFI ноутбука не подходит настольной плате того же поколения.
     """
     cpu = getattr(profile, "cpu", None)
     vendor = str(getattr(cpu, "vendor", "") or "").lower()
     generation = int(getattr(cpu, "generation", 0) or 0)
+    platform = _platform_class(getattr(profile, "platform", ""))
     # Поколение 0 — «не определили». Иначе такое железо ложно совпадёт с
     # любой записью каталога, у которой поколение тоже 0 (например Core 2 Duo).
     if generation <= 0:
@@ -81,7 +88,8 @@ def best_match(profile):
     for cfg in similar_configs(profile, limit=12):
         same_vendor = str(getattr(cfg, "vendor", "")).lower() == vendor
         same_gen = int(getattr(cfg, "generation", 0) or 0) == generation
-        if same_vendor and same_gen:
+        same_platform = _platform_class(getattr(cfg, "platform", "")) == platform
+        if same_vendor and same_gen and same_platform:
             return cfg
     return None
 

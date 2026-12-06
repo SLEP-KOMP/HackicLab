@@ -205,22 +205,25 @@ DefinitionBlock ("", "SSDT", 2, "CORP", "SsdtGpi0", 0x00001000)
 '''
 
 _TEMPLATES["SSDT-GPRW"] = '''
-DefinitionBlock ("", "SSDT", 2, "HACK", "SsdtGPRW", 0x00000000)
+DefinitionBlock ("", "SSDT", 2, "HACK", "GPRW", 0x00000000)
 {{
     // Сон/пробуждение: macOS не просыпается по _PRW со значением 0x6D.
     // Работает вместе с ACPI > Patch, который переименовывает _PRW в XPRW.
-    // Пакет собирается через Local0: iasl 2025 не принимает ссылки на Arg
-    // прямо в инициализаторе Package.
+    // Имя в External и в вызове обязано совпадать с Replace в config.plist:
+    // с XGPR вместо XPRW метод GPRW падал на вызове несуществующего метода.
+    External (XPRW, MethodObj)    // 2 Arguments
+
     Method (GPRW, 2, NotSerialized)
     {{
-        Local0 = Package (0x02) {{ 0x6D, Zero }}
-        Local0 [0] = Arg0
-        Local0 [1] = Arg1
         If ((0x6D == Arg0))
         {{
-            Local0 [1] = Zero
+            Return (Package (0x02) {{ 0x6D, Zero }})
         }}
-        Return (Local0)
+        If ((0x0D == Arg0))
+        {{
+            Return (Package (0x02) {{ 0x0D, Zero }})
+        }}
+        Return (XPRW (Arg0, Arg1))
     }}
 }}
 '''

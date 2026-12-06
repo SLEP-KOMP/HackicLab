@@ -26,6 +26,30 @@ class GprwTests(unittest.TestCase):
         self.assertIn("0x6D", dsl)
         self.assertNotIn("{{", dsl)
 
+    def test_template_calls_renamed_method(self):
+        """GPRW обязан вызывать XPRW — то имя, которое даёт патч _PRW→XPRW."""
+        dsl = render_template("SSDT-GPRW")
+        self.assertIn("External (XPRW", dsl)
+        self.assertIn("Return (XPRW (Arg0, Arg1))", dsl)
+        self.assertNotIn("External (XGPR", dsl)
+
+    def test_bundled_aml_matches_config_rename(self):
+        """Встроенный .aml и Replace в config.plist должны совпадать по имени.
+
+        Раньше в .aml стоял \\XGPR, а патч делал XPRW: GPRW падал на вызове
+        несуществующего метода (AE_NOT_FOUND), сон оставался сломанным.
+        """
+        from hackiclab.builder.ssdt_factory import SSDTFactory
+
+        aml = SSDTFactory(_laptop())._bundled_aml_path("SSDT-GPRW")
+        self.assertIsNotNone(aml)
+        data = aml.read_bytes()
+        cfg = plistlib.loads(generate_config_plist(_laptop(), BuildOptions()))
+        replace = next(p["Replace"] for p in cfg["ACPI"]["Patch"]
+                       if p.get("Find") == b"_PRW")
+        self.assertIn(replace, data)
+        self.assertNotIn(b"XGPR", data)
+
     def test_laptop_profile_gets_gprw(self):
         names = [s.name for s in required_ssdts(_laptop())]
         self.assertIn("SSDT-GPRW", names)

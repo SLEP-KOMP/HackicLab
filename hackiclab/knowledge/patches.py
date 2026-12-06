@@ -281,7 +281,16 @@ def _has_audio(profile) -> bool:
 
 def _has_intel_bt(profile) -> bool:
     net = getattr(profile, "net", None)
-    return bool(net and "intel" in (net.bt_chipset or "").lower())
+    if not net:
+        return False
+    chip = (net.bt_chipset or "").lower()
+    if "intel" in chip:
+        return True
+    # Intel Wi-Fi в M.2 — почти всегда комбо-карта с Intel Bluetooth. Если
+    # сканер не назвал вендор BT (адаптер выключен в BIOS, драйвер не встал),
+    # но Bluetooth в системе есть, считаем его Intel: иначе на Tahoe
+    # пропадает -ibtcompatbeta, и BT не поднимается.
+    return bool(net.has_bt) and (net.wifi_chipset or "").lower() == "intel"
 
 
 def merge_scan_paths(profile, scan):
@@ -343,9 +352,13 @@ def plan(profile, target_macos: str = "") -> list[Patch]:
             if major >= 15:
                 out.append(P_WIFI_BCM_COMPANION)
     if _has_audio(profile):
-        out.append(P_AUDIO_ALCID)
+        # До Tahoe аналоговый звук даёт alcid; на 26 AppleHDA уже нет, поэтому
+        # alcid включается только вместе с возвратом AppleHDA (root-патч) —
+        # по умолчанию предлагаем P_AUDIO_TAHOE с вариантами решения.
         if major >= 26:
             out.append(P_AUDIO_TAHOE)
+        else:
+            out.append(P_AUDIO_ALCID)
     if _has_intel_bt(profile) and major >= 26:
         out.append(P_BT_INTEL_26)
     # revpatch=sbvmm нужен с 14.4 при SecureBootModel Disabled: без него
@@ -387,11 +400,13 @@ def report(profile, target_macos: str = "", enabled: set[str] | None = None,
         lines.append(f"  {mark} {p.title(lang)}")
     if ("gpu_rx580_spoof" in on and not getattr(
             getattr(profile, "dgpu", None), "pci_path", "")):
-        lines.append("      ! " + ("Путь карты неизвестен: device-id прописывается "
-                                   "только в сборке по сканированию железа."
+        lines.append("      ! " + ("Путь карты неизвестен: device-id записан на "
+                                   "стандартный слот x16 — если карта в другом "
+                                   "слоте, соберите EFI по сканированию железа."
                                    if not lang.startswith("en") else
-                                   "Card PCI path is unknown: device-id is injected "
-                                   "only in builds based on a hardware scan."))
+                                   "Card PCI path is unknown: device-id is written to "
+                                   "the default x16 slot — if the card sits elsewhere, "
+                                   "build the EFI from a hardware scan."))
     if sys_:
         lines.append("")
         lines.append("На macOS (root-патчи, вручную после установки):"

@@ -529,8 +529,10 @@ def _wifi_kexts(chosen: _KextList, profile: HardwareProfile, mode: str,
         if not native:
             chosen.add("AirportBrcmFixup")
         # BCM94360/BCM943602 (нативный Apple AirPort): до Ventura включительно
-        # работает из коробки, с Sonoma 14+ нужен набор OCLP.
-        if native and not _needs_brcm_legacy(target_macos):
+        # работает из коробки, с Sonoma 14+ нужен набор OCLP. Набор — про
+        # версию macOS, а не про «нативность»: на Ventura он ломает штатный
+        # драйвер, поэтому без разницы, Apple это карта или нет.
+        if not _needs_brcm_legacy(target_macos):
             return
         chosen.add("AMFIPass", "IOSkywalkFamily", "IO80211FamilyLegacy")
         return

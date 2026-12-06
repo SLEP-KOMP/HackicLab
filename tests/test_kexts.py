@@ -321,6 +321,10 @@ class AmdAndLegacyWifiTests(unittest.TestCase):
         names = [k.name for k in select_kexts(_amd_profile(bt_native=False),
                                               target_macos="Ventura")]
         self.assertIn("AirportBrcmFixup", names)
+        # Набор OCLP — про версию macOS, а не про «нативность» карты: на
+        # Ventura штатный драйвер работает, лишние кексты только мешают.
+        for kext in ("AMFIPass", "IOSkywalkFamily", "IO80211FamilyLegacy"):
+            self.assertNotIn(kext, names, "Ventura")
 
     def test_config_blocks_stock_ioskywalk_on_sonoma_plus(self):
         cfg = plistlib.loads(generate_config_plist(_amd_profile(),

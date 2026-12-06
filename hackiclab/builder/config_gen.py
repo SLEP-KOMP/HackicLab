@@ -22,6 +22,11 @@ if TYPE_CHECKING:
 if TYPE_CHECKING:
     from .smbios_gen import SMBIOSData
 
+#: Путь дискретной карты в первом слоте x16 — когда PnP-скан путь не дал
+#: (ручная сборка без сканирования). На чужом пути свойство не читается,
+#: но и не мешает: OpenCore применяет его только к совпавшему устройству.
+DEFAULT_DGPU_PATH = "PciRoot(0x0)/Pci(0x1,0x0)/Pci(0x0,0x0)"
+
 # ig-platform-id по поколению/форм-фактору
 IG_PLATFORM_IDS = {
     # Sandy Bridge
@@ -205,6 +210,30 @@ def _igpu_config(profile: HardwareProfile, headless: bool = False):
     return IG_PLATFORM_IDS.get(key), None
 
 
+def acpi_rename(comment: str, find: bytes, replace: bytes) -> dict:
+    """Запись ACPI > Patch для переименования имени в DSDT.
+
+    Find/Replace обязаны быть одной длины (4 имени), иначе OpenCore
+    игнорирует патч. Имена должны совпадать с тем, что объявляет SSDT.
+    """
+    return {
+        "Base": "",
+        "BaseSkip": 0,
+        "Comment": comment,
+        "Count": 0,
+        "Enabled": True,
+        "Find": find,
+        "Limit": 0,
+        "Mask": b"",
+        "OemTableId": b"",
+        "Replace": replace,
+        "ReplaceMask": b"",
+        "Skip": 0,
+        "TableLength": 0,
+        "TableSignature": b"DSDT",
+    }
+
+
 def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> bytes:
     """Собирает полный config.plist (XML) для OpenCore под профиль."""
     cfg = _base_config()
@@ -236,22 +265,8 @@ def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> by
     if profile.platform == "laptop":
         # SSDT-GPRW работает только вместе с переименованием _PRW в DSDT:
         # без этого macOS читает исходный _PRW и просыпается сразу после сна.
-        cfg["ACPI"]["Patch"].append({
-            "Base": "",
-            "BaseSkip": 0,
-            "Comment": "Rename _PRW to XPRW (sleep fix)",
-            "Count": 0,
-            "Enabled": True,
-            "Find": b"_PRW",
-            "Limit": 0,
-            "Mask": b"",
-            "OemTableId": b"",
-            "Replace": b"XPRW",
-            "ReplaceMask": b"",
-            "Skip": 0,
-            "TableLength": 0,
-            "TableSignature": b"DSDT",
-        })
+        cfg["ACPI"]["Patch"].append(
+            acpi_rename("Rename _PRW to XPRW (sleep fix)", b"_PRW", b"XPRW"))
 
     # --- DeviceProperties ---
     dp = cfg["DeviceProperties"]
@@ -279,8 +294,12 @@ def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> by
     gpu_name = (getattr(gpu, "name", "") or "").lower().replace(" ", "") if gpu else ""
     gpu_path = (getattr(gpu, "pci_path", "") or "") if gpu else ""
     is_2048sp = dev == "6fdf" or "2048sp" in gpu_name
-    if _patch_on(options, "gpu_rx580_spoof") and is_2048sp and gpu_path:
-        dp["Add"].setdefault(gpu_path, {})["device-id"] = bytes([0xDF, 0x67, 0x00, 0x00])
+    if _patch_on(options, "gpu_rx580_spoof", profile) and is_2048sp:
+        # Путь неизвестен (ручная сборка, скан не проходил) — пишем на
+        # стандартный слот x16: на чужом пути свойство никто не прочитает,
+        # но и не навредит, а на типичной плате подмена заработает.
+        path = gpu_path or DEFAULT_DGPU_PATH
+        dp["Add"].setdefault(path, {})["device-id"] = bytes([0xDF, 0x67, 0x00, 0x00])
 
     # Аудио: layout-id по UEFI-пути контроллера (AppleALC читает его раньше,
     # чем boot-args, и работает без alcid в обоих режимах).
@@ -326,7 +345,7 @@ def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> by
     # загрузиться legacy-драйверу из набора OCLP — исключаем его на 23.x+.
     # На macOS 26 (Tahoe) набор OCLP не работает вовсе, поэтому и блок не нужен.
     if ((profile.net.wifi_chipset or "").lower() == "broadcom"
-            and _patch_on(options, "wifi_broadcom_efi")
+            and _patch_on(options, "wifi_broadcom_efi", profile)
             and 14 <= _macos_major(_target_of(options, profile)) < 26):
         k["Block"] = [{
             "Arch": "x86_64",
@@ -385,16 +404,16 @@ def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> by
         # OCLP/AMFIPass читают флаг из NVRAM; в Delete его нет, значит переживёт перезагрузку
         nv["OCLP-Settings"] = "-allow_amfi"
     # --- Аудио: без alcid AppleALC не знает layout, и звука нет.
-    # В macOS 26 AppleHDA удалён, поэтому alcid бесполезен (Dortania Tahoe).
+    # В macOS 26 AppleHDA удалён, поэтому alcid сам по себе бесполезен — его
+    # приносит только выбранный патч (после возврата AppleHDA root-патчем).
     layout_id = getattr(profile.audio, "layout_id", 0) if profile.audio else 0
-    if (layout_id and _patch_on(options, "audio_alcid")
-            and (profile.audio.codec or "").lower().startswith("alc")
-            and _macos_major(_target_of(options, profile)) < 26):
+    if (layout_id and _patch_on(options, "audio_alcid", profile)
+            and (profile.audio.codec or "").lower().startswith("alc")):
         boot_args = str(nv.get("boot-args") or "")
         if "alcid=" not in boot_args:
             nv["boot-args"] = f"{boot_args} alcid={layout_id}".strip()
     # Navi: без agdpmod=pikera чёрный экран (Dortania: нужен всем Navi)
-    if is_navi_gpu(profile.dgpu) and _patch_on(options, "gpu_navi_agdp"):
+    if is_navi_gpu(profile.dgpu) and _patch_on(options, "gpu_navi_agdp", profile):
         boot_args = str(nv.get("boot-args") or "")
         if "agdpmod=pikera" not in boot_args:
             nv["boot-args"] = f"{boot_args} agdpmod=pikera".strip()

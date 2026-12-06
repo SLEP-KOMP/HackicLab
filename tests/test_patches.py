@@ -72,6 +72,34 @@ class PatchPlanMixin(unittest.TestCase):
         p.audio.layout_id = 0
         self.assertNotIn("audio_alcid", self.ids(p, "Sequoia"))
 
+    def test_intel_bt_boot_arg_only_on_tahoe(self):
+        """-ibtcompatbeta нужен Intel Bluetooth только на macOS 26."""
+        p = HardwareProfile()
+        p.cpu = CPUInfo(name="Intel Core i5", vendor="intel", generation=9)
+        p.net = NetInfo(wifi_chipset="intel", bt_chipset="intel", has_bt=True)
+        self.assertIn("bt_intel_26", self.ids(p, "Tahoe"))
+        self.assertNotIn("bt_intel_26", self.ids(p, "Sequoia"))
+
+    def test_intel_wifi_with_unknown_bt_vendor_counts_as_intel(self):
+        """Сканер не назвал вендор BT — комбо-карта Intel всё равно его требует."""
+        p = HardwareProfile()
+        p.cpu = CPUInfo(name="Intel Core i5", vendor="intel", generation=9)
+        p.net = NetInfo(wifi_chipset="intel", bt_chipset="", has_bt=True)
+        self.assertIn("bt_intel_26", self.ids(p, "Tahoe"))
+        p.net.has_bt = False
+        self.assertNotIn("bt_intel_26", self.ids(p, "Tahoe"))
+
+    def test_audio_patch_follows_macos(self):
+        """На Tahoe alcid бесполезен без возврата AppleHDA — его не предлагаем.
+
+        Иначе в отчёте патч стоял включённым, а в config.plist alcid не было.
+        """
+        p = _ryzen_rx580()
+        self.assertNotIn("audio_tahoe", self.ids(p, "Sequoia"))
+        tahoe = self.ids(p, "Tahoe")
+        self.assertIn("audio_tahoe", tahoe)
+        self.assertNotIn("audio_alcid", tahoe)
+
     def test_security_patch_only_with_system_patches(self):
         p = _ryzen_rx580()
         self.assertIn("security_root", self.ids(p, "Sequoia"))
@@ -156,9 +184,32 @@ class PatchConfigMixin(unittest.TestCase):
         cfg = self.cfg({"cpu_amd"})
         self.assertEqual([], cfg["Kernel"].get("Block", []))
 
+    def test_spoof_without_pci_path_uses_default_slot(self):
+        """Ручная сборка без скана: путь неизвестен, но подмена не теряется."""
+        from hackiclab.builder.config_gen import DEFAULT_DGPU_PATH
+
+        p = _ryzen_rx580()
+        p.dgpu.pci_path = ""
+        cfg = plistlib.loads(generate_config_plist(
+            p, BuildOptions(target_macos="Sequoia", patches=None)))
+        props = cfg["DeviceProperties"]["Add"].get(DEFAULT_DGPU_PATH, {})
+        self.assertEqual(b"\xdf\x67\x00\x00", props.get("device-id"))
+
     def test_audio_patch_adds_alcid(self):
         self.assertIn("alcid=11", self.nv(self.cfg(None))["boot-args"])
         self.assertNotIn("alcid=", self.nv(self.cfg(set()))["boot-args"])
+
+    def test_alcid_on_tahoe_only_when_chosen(self):
+        """На Tahoe alcid нужен лишь после возврата AppleHDA — только вручную."""
+        def tahoe(patches):
+            data = generate_config_plist(
+                _ryzen_rx580(),
+                BuildOptions(target_macos="Tahoe", patches=patches))
+            return plistlib.loads(data)
+
+        self.assertNotIn("alcid=", self.nv(tahoe(None))["boot-args"])
+        self.assertIn("alcid=11",
+                      self.nv(tahoe({"audio_alcid"}))["boot-args"])
 
 
 class PatchManualMixin(unittest.TestCase):

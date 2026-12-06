@@ -84,9 +84,22 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(registry.load(), {})
 
     def test_catalog_matching_requires_close_generation(self):
-        # 11-е поколение Intel в каталоге отсутствует — не считаем известным
-        rec = registry.register(profile("Intel Core i7-1165G7", "intel", 11))
+        # Intel Broadwell (5-е поколение) в настольном каталоге отсутствует —
+        # «известной» такую плату не считаем.
+        rec = registry.register(profile("Intel Core i7-5775C", "intel", 5))
         self.assertEqual(rec["matched"], "")
+
+    def test_match_respects_platform_class(self):
+        """EFI ноутбука не предлагается настольной плате того же поколения."""
+        lap = profile("Intel Core i5-1145G7", "intel", 11, platform="laptop")
+        laptop_cfg = registry.best_match(lap)
+        self.assertIsNotNone(laptop_cfg)
+        self.assertEqual(laptop_cfg.platform, "laptop")
+
+        desk = profile("Intel Core i7-11700", "intel", 11)
+        desk_cfg = registry.best_match(desk)
+        if desk_cfg is not None:
+            self.assertNotEqual(desk_cfg.platform, "laptop")
 
 
 if __name__ == "__main__":

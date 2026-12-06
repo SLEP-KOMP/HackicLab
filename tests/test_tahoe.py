@@ -40,7 +40,9 @@ class TahoePatchPlanTests(unittest.TestCase):
         ids = {p.id for p in plan(_profile(), "macOS Sequoia")}
         self.assertNotIn("audio_tahoe", ids)
         self.assertNotIn("bt_intel_26", ids)
-        self.assertNotIn("ota_updates", ids)
+        # revpatch=sbvmm нужен уже с 14.4 (SecureBootModel Disabled ломает OTA),
+        # поэтому на Sequoia патч есть — это не правило Tahoe.
+        self.assertIn("ota_updates", ids)
 
     def test_bluetooth_patch_needs_intel_bt(self):
         p = _profile()

@@ -346,11 +346,43 @@ class EFIBuilder:
             if not (kexts_dir / canonical_kext_name(name + ".kext")).is_dir()
             and not (kexts_dir / (name + ".kext")).is_dir()
         ]
+        if really_missing:
+            # Обрыв сети — самая частая причина: один повтор обычно спасает
+            # сборку, иначе EFI остаётся без обязательного кекста.
+            retried = []
+            for name in list(really_missing):
+                entry = next((e for e in selected if e.name == name), None)
+                if entry is None or entry.internal:
+                    continue
+                try:
+                    picked = dl.download_kext(entry, kexts_dir,
+                                              self.plan.options.target_macos)
+                except Exception as exc:
+                    picked = None
+                    self._log(f"  {name}: повторная ошибка ({exc})")
+                if picked:
+                    retried.append(name)
+                    self._log(f"Kexts: {name} скачан со второй попытки")
+            if retried:
+                really_missing = [n for n in really_missing if n not in retried]
         if not really_missing and missing:
             res.warnings[:] = [w for w in res.warnings
                                if not w.startswith("kexts_missing:")]
             res.stats["kexts_missing"] = []
             self._log("Kexts: внутренние модули уже лежат в EFI — пропусков нет")
+        elif really_missing:
+            res.stats["kexts_missing"] = really_missing
+            res.warnings[:] = [w for w in res.warnings
+                               if not w.startswith("kexts_missing:")]
+            res.warnings.append("kexts_missing: " + ", ".join(really_missing))
+            # Без Lilu/VirtualSMC macOS не загрузится: это не предупреждение,
+            # а неполный EFI — сборку не отдаём как готовую.
+            critical = [n for n in really_missing if n in ("Lilu", "VirtualSMC")]
+            if critical:
+                res.ok = False
+                res.errors.append(
+                    "Не скачались обязательные кексты: " + ", ".join(critical)
+                    + " — пересоберите EFI при рабочей сети.")
 
         # 2.6) Wi-Fi-профили Windows → WiFiConfig.plist для itlwm
         if (self.plan.options.wifi_kext_mode == "itlwm"
@@ -467,6 +499,18 @@ class EFIBuilder:
                               "(соберите в SSDTTime и положите в assets/acpi)")
             res.stats["ssdt_placed"] = placed
             res.stats["ssdt_missing"] = missing
+            # SSDT-XOSI работает только вместе с переименованием _OSI в DSDT.
+            # Без патча таблица объявляет XOSI, который никто не вызывает:
+            # macOS получает ответы штатного _OSI, и подмена версии не работает.
+            if "SSDT-XOSI" in placed and self.plan.options is not None:
+                from .config_gen import acpi_rename
+
+                extra = list(getattr(self.plan.options, "extra_acpi_patches", []) or [])
+                if not any(p.get("Find") == b"_OSI" for p in extra):
+                    extra.insert(0, acpi_rename(
+                        "Rename _OSI to XOSI (SSDT-XOSI)", b"_OSI", b"XOSI"))
+                    self.plan.options.extra_acpi_patches = extra
+                    self._log("SSDT-XOSI: добавлено переименование _OSI → XOSI")
         except Exception as e:
             self._log(f"SSDT: ошибка генерации ({e})")
             res.stats["ssdt_placed"] = []
