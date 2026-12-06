@@ -99,6 +99,42 @@ class SettingsMixin:
         tv.addLayout(preset_row)
         self._theme_group.buttonClicked.connect(self._on_theme_tile)
 
+        # Акцентный цвет: отдельная настройка поверх любой темы.
+        accent_row = QHBoxLayout()
+        accent_row.setSpacing(8)
+        accent_row.addWidget(_h2(page, tr.t("settings.accent")))
+        self._accent_group = QButtonGroup(self)
+        self._accent_group.setExclusive(True)
+        self._accent_buttons: dict[str, QPushButton] = {}
+        for _key, color, label_key in (
+            ("", "", "settings.accent_theme"),
+            ("#8b5cf6", "#8b5cf6", ""),
+            ("#3b82f6", "#3b82f6", ""),
+            ("#06b6d4", "#06b6d4", ""),
+            ("#10b981", "#10b981", ""),
+            ("#f59e0b", "#f59e0b", ""),
+            ("#ef4444", "#ef4444", ""),
+            ("#ec4899", "#ec4899", ""),
+        ):
+            swatch = QPushButton(tr.t(label_key) if label_key else "")
+            swatch.setObjectName("accentSwatch")
+            swatch.setCheckable(True)
+            swatch.setFixedSize(64 if label_key else 28, 28)
+            swatch.setProperty("accent", color)
+            if color:
+                swatch.setStyleSheet(
+                    f"QPushButton#accentSwatch {{ background: {color};"
+                    f" border: 2px solid transparent; border-radius: 14px; }}"
+                    f"QPushButton#accentSwatch:checked {{ border-color: #ffffff; }}")
+            swatch.setToolTip(color or tr.t("settings.accent_theme"))
+            swatch.clicked.connect(
+                lambda _=False, value=color: self._set_accent(value))
+            self._accent_group.addButton(swatch)
+            self._accent_buttons[color] = swatch
+            accent_row.addWidget(swatch)
+        accent_row.addStretch()
+        tv.addLayout(accent_row)
+
         # Свой фон для темы «Моя тема»
         bg_row = QHBoxLayout()
         bg_row.addWidget(_h2(page, tr.t("settings.theme_bg")))
@@ -119,6 +155,7 @@ class SettingsMixin:
         tv.addLayout(bg_row)
         v.addWidget(gb_theme)
         self._sync_theme_tiles()
+        self._sync_accent_buttons()
 
         # Всё бесплатно: вместо фейковой активации — честное объяснение модели.
         gb_free = QGroupBox(tr.t("settings.free_title"))
@@ -312,6 +349,22 @@ class SettingsMixin:
         self.upd_actions.setVisible(False)
         self.upd_warning.setText(tr.t("settings.updates_postponed"))
         self.upd_warning.setVisible(True)
+    def _sync_accent_buttons(self):
+        """Отмечает выбранный акцентный цвет."""
+        current = getattr(self, "_accent", "")
+        for key, btn in getattr(self, "_accent_buttons", {}).items():
+            btn.blockSignals(True)
+            btn.setChecked(key == current)
+            btn.blockSignals(False)
+
+    def _set_accent(self, value: str):
+        """Сохраняет акцент и сразу перекрашивает интерфейс."""
+        self._accent = value or ""
+        uistate.save(accent=self._accent)
+        self.apply_theme()
+        self.statusBar().showMessage(
+            value if value else tr.t("settings.accent_theme"), 3000)
+
     def _on_theme_tile(self, btn):
         key = getattr(btn, "key", "")
         if not key:

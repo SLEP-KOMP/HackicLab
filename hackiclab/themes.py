@@ -13,7 +13,7 @@
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -337,9 +337,48 @@ def tone(theme: str, level: str) -> tuple[str, str]:
     return color, _rgba(color, 0.16)
 
 
-def build_qss(theme: str, background: str = "") -> str:
-    """Собирает QSS для темы. ``background`` — путь к картинке своей темы."""
+def _blend(hex_color: str, other: str, amount: float) -> str:
+    """Смешивает два цвета в пропорции ``amount`` (0 — первый, 1 — второй)."""
+
+    def _rgb(value: str) -> tuple[int, int, int]:
+        h = value.lstrip("#")
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+    a, b = _rgb(hex_color), _rgb(other)
+    mixed = tuple(round(x + (y - x) * amount) for x, y in zip(a, b, strict=True))
+    return "#" + "".join(f"{c:02x}" for c in mixed)
+
+
+def accent_text_on(color: str) -> str:
+    """Цвет текста на акцентной плашке: тёмный для светлых, белый для тёмных."""
+    h = color.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+    return "#101116" if luminance > 0.62 else "#ffffff"
+
+
+def with_accent(theme: str, accent: str) -> Palette:
+    """Палитра темы с пользовательским акцентом (в HC акцент системный)."""
     p = palette(theme)
+    if p.name == "hc" or not accent:
+        return p
+    try:
+        hover = _blend(accent, "#ffffff", 0.16)
+        return replace(
+            p,
+            accent=accent,
+            accent_hover=hover,
+            accent_text=accent_text_on(accent),
+            gradient=(f"qlineargradient(x1:0,y1:0,x2:1,y2:1, "
+                      f"stop:0 {accent}, stop:1 {hover})"),
+        )
+    except (ValueError, IndexError):
+        return p
+
+
+def build_qss(theme: str, background: str = "", accent: str = "") -> str:
+    """Собирает QSS для темы. ``background`` — путь к картинке своей темы."""
+    p = with_accent(theme, accent)
     translucent = bool(background)
     bg = _rgba(p.bg, 0.88) if translucent else p.bg
     panel = _rgba(p.panel, 0.90) if translucent else p.panel
@@ -602,12 +641,12 @@ QToolTip {{
 {hc_extra}"""
 
 
-def get_qss(theme: str, background: str = "") -> str:
+def get_qss(theme: str, background: str = "", accent: str = "") -> str:
     """QSS выбранной темы; для ``custom`` можно передать картинку фона."""
     if (theme not in ("custom", "hc", "system")
             and theme not in PALETTES):
         theme = "dark"
-    return build_qss(theme, background if theme == "custom" else "")
+    return build_qss(theme, background if theme == "custom" else "", accent)
 
 
 def preview(theme: str) -> tuple[str, str]:

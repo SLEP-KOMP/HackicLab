@@ -48,6 +48,39 @@ class ValidateTilesTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_boot_args_editor_toggles_presets(self):
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            editor = window.quick_bootargs
+            editor.set_text("-v")
+            editor._toggle_preset(("-wegnoegpu",))
+            self.assertIn("-wegnoegpu", editor.text())
+            editor._toggle_preset(("-wegnoegpu",))
+            self.assertNotIn("-wegnoegpu", editor.text())
+            editor.add("alcid=11")
+            self.assertEqual(editor.args()[-1], "alcid=11")
+        finally:
+            window.close()
+            window.deleteLater()
+
+    def test_accent_swatch_repaints_stylesheet(self):
+        from PySide6.QtWidgets import QApplication
+
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            # высокая контрастность игнорирует пользовательский акцент
+            window.apply_theme("dark")
+            window._set_accent("#3b82f6")
+            self.assertIn("#3b82f6", QApplication.instance().styleSheet())
+            window._set_accent("")
+        finally:
+            window.close()
+            window.deleteLater()
+
     def test_efi_root_for_folder(self):
         from pathlib import Path
 

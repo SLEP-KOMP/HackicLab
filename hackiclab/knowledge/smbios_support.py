@@ -81,3 +81,40 @@ def pick(candidates: list[str], macos: str) -> str:
         if supports(model, macos):
             return model
     return candidates[-1] if candidates else ""
+
+
+def suggest_for(profile, macos: str = "") -> str:
+    """Рекомендуемая модель SMBIOS под профиль железа и целевую macOS.
+
+    Логика простая и объяснимая: ноутбуки — MacBookPro16,x, HEDT — iMacPro1,1
+    или MacPro7,1, настольные AMD и системы с дискретной картой — MacPro7,1,
+    а Intel без dGPU получает iMac по поколению. Финальную проверку делает
+    :func:`supports`: если выбранная модель не держит целевой macOS, берётся
+    MacPro7,1 — самый долгоживущий вариант.
+    """
+    if profile is None:
+        return pick(["MacPro7,1", "iMac19,1"], macos)
+    cpu = getattr(profile, "cpu", None)
+    vendor = str(getattr(cpu, "vendor", "") or "").lower()
+    generation = int(getattr(cpu, "generation", 0) or 0)
+    codename = str(getattr(cpu, "codename", "") or "").lower()
+    platform = str(getattr(profile, "platform", "") or "desktop").lower()
+    has_dgpu = getattr(profile, "dgpu", None) is not None
+
+    if platform == "laptop":
+        base = "MacBookPro16,2" if vendor == "amd" else "MacBookPro16,1"
+    elif platform == "workstation" or "skylake-x" in codename:
+        base = "MacPro7,1" if has_dgpu else "iMacPro1,1"
+    elif vendor == "amd" or has_dgpu:
+        base = "MacPro7,1"
+    else:
+        base = {
+            10: "iMac20,1",
+            9: "iMac19,1",
+            8: "iMac19,1",
+            7: "iMac18,3",
+            6: "iMac17,1",
+        }.get(generation, "MacPro7,1")
+    if supports(base, macos):
+        return base
+    return pick(["MacPro7,1", "iMac20,1", "iMac19,1", "iMacPro1,1"], macos)

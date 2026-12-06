@@ -277,8 +277,51 @@ def suggest_framebuffers(profile: HardwareProfile) -> list[tuple[str, str]]:
 
 
 def get_igpu_platform_id(cfg: dict) -> str:
+    """Текущий ig-platform-id в виде ``0x3E9B0000`` (пусто, если не задан)."""
     props = get_value(cfg, f"DeviceProperties.Add.{IGPU_PATH}", None)
     if not isinstance(props, dict):
         return ""
     raw = props.get("AAPL,ig-platform-id", props.get("AAPL,snb-platform-id"))
-    return decode_csr(raw).to_bytes(4, "little").hex() if isinstance(raw, bytes) else ""
+    if raw is None:
+        return ""
+    return f"0x{decode_csr(raw):08X}"
+
+
+def set_igpu_platform_id(cfg: dict, value: str) -> None:
+    """Пишет ig-platform-id в DeviceProperties (значение — строка 0x…)."""
+    text = (value or "").strip().lower().replace("0x", "")
+    if not text:
+        return
+    if len(text) != 8 or any(ch not in "0123456789abcdef" for ch in text):
+        raise ValueError(f"ig-platform-id должен быть 8 hex-цифр: {value!r}")
+    raw = int(text, 16).to_bytes(4, "little")
+    add = cfg.setdefault("DeviceProperties", {}).setdefault("Add", {})
+    props = add.get(IGPU_PATH)
+    if not isinstance(props, dict):
+        props = {}
+        add[IGPU_PATH] = props
+    props["AAPL,ig-platform-id"] = raw
+    props.pop("AAPL,snb-platform-id", None)
+
+
+OC_LOG_BIT = 0x08
+
+
+def get_oc_file_log(cfg: dict) -> bool:
+    """Включён ли лог OpenCore в файл ``OC.log`` (Misc → Debug → Target)."""
+    target = get_value(cfg, "Misc.Debug.Target", 0)
+    try:
+        return bool(int(target) & OC_LOG_BIT)
+    except (TypeError, ValueError):
+        return False
+
+
+def set_oc_file_log(cfg: dict, enabled: bool) -> None:
+    """Включает или выключает файловый лог, не трогая остальные биты Target."""
+    target = get_value(cfg, "Misc.Debug.Target", 0)
+    try:
+        value = int(target)
+    except (TypeError, ValueError):
+        value = 0
+    set_value(cfg, "Misc.Debug.Target",
+              (value | OC_LOG_BIT) if enabled else (value & ~OC_LOG_BIT))

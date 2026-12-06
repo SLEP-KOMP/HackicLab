@@ -55,6 +55,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_amd_patches.py",
         "test_amd_tahoe.py",
         "test_analyzer.py",
+        "test_boot_args.py",
         "test_build_report.py",
         "test_canopy.py",
         "test_config_gen.py",

@@ -117,6 +117,7 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         state = uistate.load()
         self._theme = str(state.get("theme") or "system")
         self._theme_bg = str(state.get("background") or "")
+        self._accent = str(state.get("accent") or "")
         self._system_hooked = False
         self._build()
         self.apply_theme()
@@ -135,7 +136,9 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         if theme is not None:
             self._theme = theme
             uistate.save(theme=theme)
-        qss = get_qss(getattr(self, "_theme", "system"), getattr(self, "_theme_bg", ""))
+        qss = get_qss(getattr(self, "_theme", "system"),
+                      getattr(self, "_theme_bg", ""),
+                      getattr(self, "_accent", ""))
         app = QApplication.instance()
         if isinstance(app, QApplication):
             app.setStyleSheet(qss)
@@ -148,6 +151,9 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         if nav is not None and hasattr(nav, "set_theme"):
             nav.set_theme(getattr(self, "_theme", "system"))
         self._sync_theme_tiles()
+        sync_accent = getattr(self, "_sync_accent_buttons", None)
+        if sync_accent is not None:
+            sync_accent()
 
     def _sync_theme_tiles(self):
         """Отмечает плитку, соответствующую текущей теме."""
@@ -283,7 +289,9 @@ def run_app() -> int:
 
     state = uistate.load()
     app.setStyleSheet(
-        get_qss(str(state.get("theme") or "system"), str(state.get("background") or ""))
+        get_qss(str(state.get("theme") or "system"),
+                str(state.get("background") or ""),
+                str(state.get("accent") or ""))
     )
     win = MainWindow()
     win.show()

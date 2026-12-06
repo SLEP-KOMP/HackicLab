@@ -25,10 +25,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..builder.config_editor import SECURE_BOOT_MODELS, add_boot_args
+from ..builder.config_editor import SECURE_BOOT_MODELS
 from ..i18n import tr
 from ._common import FlowRow, _h2, _has_cyrillic, _issue_title, _muted, _val
 from ._workers import AuditWorker, ValidateWorker
+from .boot_args import BootArgsEditor
 
 
 class ValidateMixin:
@@ -85,23 +86,9 @@ class ValidateMixin:
         _scope = _muted(page, tr.t("validate.quick_scope")); _scope.setWordWrap(True)
         qv.addWidget(_scope)
 
-        qargs = QHBoxLayout()
-        qargs.addWidget(_val(page, tr.t("validate.quick_bootargs")))
-        self.quick_bootargs = QLineEdit()
-        self.quick_bootargs.setPlaceholderText("-v debug=0x100 keepsyms=1")
-        qargs.addWidget(self.quick_bootargs, 1)
-        preset_row = QHBoxLayout()
-        for key, flags in (("validate.preset_verbose", ("-v", "debug=0x100", "keepsyms=1")),
-                           ("validate.preset_no_egpu", ("-wegnoegpu",)),
-                           ("validate.preset_safe", ("-x",))):
-            pb = QPushButton(tr.t(key))
-            pb.setObjectName("ghost")
-            pb.clicked.connect(
-                lambda _=False, f=flags: self.quick_bootargs.setText(
-                    add_boot_args(self.quick_bootargs.text(), *f)))
-            preset_row.addWidget(pb)
-        preset_row.addStretch()
-        qv.addLayout(preset_row)
+        qv.addWidget(_h2(page, tr.t("validate.quick_bootargs")))
+        self.quick_bootargs = BootArgsEditor(page)
+        qv.addWidget(self.quick_bootargs)
         arow = QHBoxLayout()
         self.quick_codec = QLineEdit()
         self.quick_codec.setPlaceholderText(tr.t("validate.audio_placeholder"))
@@ -121,11 +108,14 @@ class ValidateMixin:
         if getattr(self, "_audio_codec_text", ""):
             self.quick_codec.setText(self._audio_codec_text)
             self._render_audio_variants()
-        qv.addLayout(qargs)
 
         qrow = QHBoxLayout()
         self.quick_sip = QCheckBox(tr.t("validate.quick_sip"))
         qrow.addWidget(self.quick_sip)
+        qrow.addSpacing(16)
+        self.quick_log = QCheckBox(tr.t("validate.quick_oc_log"))
+        self.quick_log.setToolTip(tr.t("validate.quick_oc_log_hint"))
+        qrow.addWidget(self.quick_log)
         qrow.addSpacing(16)
         qrow.addWidget(_val(page, tr.t("validate.quick_timeout")))
         self.quick_timeout = QSpinBox(); self.quick_timeout.setRange(0, 60)
@@ -142,7 +132,24 @@ class ValidateMixin:
         self.quick_smbios = QLineEdit()
         self.quick_smbios.setPlaceholderText("MacPro7,1")
         qsmb.addWidget(self.quick_smbios, 1)
+        smb_suggest = QPushButton(tr.t("validate.suggest"))
+        smb_suggest.setObjectName("ghost")
+        smb_suggest.setToolTip(tr.t("validate.smbios_suggest_hint"))
+        smb_suggest.clicked.connect(self._suggest_smbios)
+        qsmb.addWidget(smb_suggest)
         qv.addLayout(qsmb)
+
+        qfb = QHBoxLayout()
+        qfb.addWidget(_val(page, tr.t("validate.quick_fb")))
+        self.quick_fb = QLineEdit()
+        self.quick_fb.setPlaceholderText("0x3E9B0000")
+        qfb.addWidget(self.quick_fb, 1)
+        fb_suggest = QPushButton(tr.t("validate.suggest"))
+        fb_suggest.setObjectName("ghost")
+        fb_suggest.setToolTip(tr.t("validate.fb_suggest_hint"))
+        fb_suggest.clicked.connect(self._suggest_framebuffer)
+        qfb.addWidget(fb_suggest)
+        qv.addLayout(qfb)
 
         qsave = QPushButton(tr.t("validate.quick_save"))
         qsave.clicked.connect(self._save_quick)
@@ -243,10 +250,36 @@ class ValidateMixin:
             return
         self.quick_bootargs.setText(ce.get_boot_args(cfg))
         self.quick_sip.setChecked(ce.get_sip_enabled(cfg))
+        self.quick_log.setChecked(ce.get_oc_file_log(cfg))
         self.quick_timeout.setValue(ce.get_timeout(cfg))
         self.quick_sbm.setCurrentText(ce.get_secure_boot_model(cfg))
         self.quick_smbios.setText(ce.get_smbios(cfg))
+        self.quick_fb.setText(ce.get_igpu_platform_id(cfg))
         self.quick_card.setEnabled(True)
+    def _suggest_smbios(self):
+        """Подставляет SMBIOS под железо и целевую macOS."""
+        from ..knowledge.smbios_support import suggest_for
+
+        target = self.macos_combo.currentData() or ""
+        model = suggest_for(getattr(self, "profile", None), target)
+        if model:
+            self.quick_smbios.setText(model)
+            self.statusBar().showMessage(model, 5000)
+    def _suggest_framebuffer(self):
+        """Первый подходящий ig-platform-id для iGPU из профиля."""
+        from ..builder.config_editor import suggest_framebuffers
+
+        profile = getattr(self, "profile", None)
+        if profile is None or getattr(profile, "igpu", None) is None:
+            self.statusBar().showMessage(tr.t("validate.fb_need_profile"), 6000)
+            return
+        options = suggest_framebuffers(profile)
+        if not options:
+            self.statusBar().showMessage(tr.t("validate.fb_no_variant"), 6000)
+            return
+        value, label = options[0]
+        self.quick_fb.setText(value)
+        self.quick_fb.setToolTip(label)
     def _save_quick(self):
         """Сохраняет правки с резервной копией и предлагает перепроверку."""
         cfg_path = self._resolve_config()
@@ -259,9 +292,12 @@ class ValidateMixin:
             cfg = ce.load_config(cfg_path)
             ce.set_boot_args(cfg, self.quick_bootargs.text().strip())
             ce.set_sip(cfg, self.quick_sip.isChecked())
+            ce.set_oc_file_log(cfg, self.quick_log.isChecked())
             ce.set_timeout(cfg, self.quick_timeout.value())
             ce.set_secure_boot_model(cfg, self.quick_sbm.currentText().strip())
             ce.set_smbios(cfg, self.quick_smbios.text().strip())
+            if self.quick_fb.text().strip():
+                ce.set_igpu_platform_id(cfg, self.quick_fb.text().strip())
             backup = ce.save_config(cfg_path, cfg)
         except Exception as e:
             QMessageBox.critical(self, tr.t("validate.quick_title"), str(e))
@@ -383,8 +419,7 @@ class ValidateMixin:
             chip.setObjectName("chip")
             chip.setToolTip(reason)
             chip.clicked.connect(
-                lambda _=False, n=item.layout: self.quick_bootargs.setText(
-                    add_boot_args(self.quick_bootargs.text(), f"alcid={n}")))
+                lambda _=False, n=item.layout: self.quick_bootargs.add(f"alcid={n}"))
             self.audio_variants.add(chip)
         self.audio_note.setText(
             tr.t("validate.alcid_note").format(
