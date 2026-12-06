@@ -75,11 +75,13 @@ class PatchPlanMixin(unittest.TestCase):
     def test_security_patch_only_with_system_patches(self):
         p = _ryzen_rx580()
         self.assertIn("security_root", self.ids(p, "Sequoia"))
-        # Intel + Intel Wi-Fi: системных патчей нет, значит и ослаблять защиту незачем
+        # Intel + Intel Wi-Fi: системных патчей нет, значит и ослаблять защиту
+        # незачем. revpatch=sbvmm остаётся: SecureBootModel Disabled и на Intel
+        # ломает OTA без RestrictEvents (Dortania, macOS 14.4+).
         plain = HardwareProfile()
         plain.cpu = CPUInfo(name="Intel Core i5", vendor="intel", generation=9)
         plain.net = NetInfo(wifi_chipset="intel")
-        self.assertEqual([], self.ids(plain, "Sequoia"))
+        self.assertEqual(["ota_updates"], self.ids(plain, "Sequoia"))
 
     def test_auto_skips_unsafe_patches(self):
         auto = pb.auto_ids(pb.plan(_ryzen_rx580(), "Sequoia"))
