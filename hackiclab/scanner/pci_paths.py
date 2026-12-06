@@ -4,48 +4,70 @@ OpenCore адресует устройства путём UEFI, а не имен
 из дерева PnP: у каждого PCI-устройства берём адрес (device<<16 | function)
 и родителя, затем идём к корню. Так получается тот же путь, который видит
 прошивка: ``PciRoot(0x0)/Pci(0x8,0x1)/Pci(0x0,0x4)``.
+
+Адрес и родитель читаются отдельным запросом на устройство: пакетный вызов
+``Get-PnpDeviceProperty -InstanceId $ids`` на длинном списке периодически
+возвращает данные не для всех устройств, и путь молча получался неверным.
+Таблица кэшируется на процесс, чтобы аудио, сеть и GPU в одном сканировании
+брались из одного и того же снимка дерева.
 """
 
 from __future__ import annotations
 
 import json
 import subprocess
+import time
 from typing import Optional
 
-#: Один пакетный запрос свойств вместо двух на каждое устройство: на 44 PCI
-#: устройствах это 1.6 с вместо 42 с (каждый вызов Get-PnpDeviceProperty — RPC).
+#: Опрос только присутствующих устройств пакетами по 8 с добивкой пропусков:
+#: пакетный вызов на 40+ устройствах иногда терял свойства, а поштучный опрос
+#: занимал почти минуту. Свойства, которых не хватило, дочитываются по одному.
 _PS_SCRIPT = r"""
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$devs = @(Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'PCI\*' })
-$map = [ordered]@{}
-foreach ($d in $devs) {
-  $map[$d.InstanceId] = [pscustomobject]@{ id = $d.InstanceId; addr = $null; parent = $null; name = $d.FriendlyName }
-}
-if ($devs.Count -gt 0) {
-  $ids = @($devs.InstanceId)
-  Get-PnpDeviceProperty -InstanceId $ids -KeyName 'DEVPKEY_Device_Address', 'DEVPKEY_Device_Parent' -ErrorAction SilentlyContinue |
+$ErrorActionPreference = 'SilentlyContinue'
+$devs = @(Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'PCI\*' })
+$ids = @($devs.InstanceId)
+$map = @{}
+foreach ($d in $devs) { $map[$d.InstanceId] = @{ id = $d.InstanceId; name = $d.FriendlyName; addr = $null; parent = $null } }
+for ($i = 0; $i -lt $ids.Count; $i += 8) {
+  $chunk = @($ids[$i..([Math]::Min($i + 7, $ids.Count - 1))])
+  Get-PnpDeviceProperty -InstanceId $chunk -KeyName 'DEVPKEY_Device_Address', 'DEVPKEY_Device_Parent' |
     ForEach-Object {
       $row = $map[$_.InstanceId]
       if ($null -ne $row) {
-        if ($_.KeyName -eq 'DEVPKEY_Device_Address') { $row.addr = $_.Data }
-        elseif ($_.KeyName -eq 'DEVPKEY_Device_Parent') { $row.parent = $_.Data }
+        if ($_.KeyName -eq 'DEVPKEY_Device_Address' -and $null -eq $row.addr) { $row.addr = $_.Data }
+        elseif ($_.KeyName -eq 'DEVPKEY_Device_Parent' -and $null -eq $row.parent) { $row.parent = $_.Data }
       }
     }
 }
-@($map.Values) | ConvertTo-Json -Compress
+foreach ($id in $ids) {
+  $row = $map[$id]
+  if ($null -eq $row.addr) {
+    $row.addr = (Get-PnpDeviceProperty -InstanceId $id -KeyName 'DEVPKEY_Device_Address').Data
+  }
+  if ($null -eq $row.parent) {
+    $row.parent = (Get-PnpDeviceProperty -InstanceId $id -KeyName 'DEVPKEY_Device_Parent').Data
+  }
+}
+ConvertTo-Json -InputObject @($map.Values) -Compress
 """
+
+#: Снимок дерева PnP: один опрос на сканирование, но не дольше минуты.
+_CACHE: dict = {"at": 0.0, "rows": None}
 
 
 def _run_ps() -> str:
     from ..proc import run  # локальный импорт: модуль не должен тянуть Qt
 
     done = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS_SCRIPT],
-               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
     return done.stdout or ""
 
 
-def collect() -> list[dict]:
+def collect(fresh: bool = False) -> list[dict]:
     """Список PCI-устройств с адресом и родителем (пусто при сбое)."""
+    if not fresh and _CACHE["rows"] is not None and time.time() - _CACHE["at"] < 60:
+        return list(_CACHE["rows"])
     try:
         raw = _run_ps()
         data = json.loads(raw) if raw and raw.strip() else []
@@ -53,7 +75,30 @@ def collect() -> list[dict]:
         return []
     if isinstance(data, dict):
         data = [data]
-    return [item for item in data if isinstance(item, dict) and item.get("id")]
+    rows = [item for item in data if isinstance(item, dict) and item.get("id")]
+    _CACHE["rows"] = rows
+    _CACHE["at"] = time.time()
+    return list(rows)
+
+
+def clear_cache() -> None:
+    _CACHE["rows"] = None
+    _CACHE["at"] = 0.0
+
+
+def _addr_of(row: dict) -> Optional[tuple[int, int]]:
+    """(device, function) из DEVPKEY_Device_Address; None — адрес не прочитан."""
+    raw = row.get("addr")
+    if isinstance(raw, str):
+        raw = int(raw, 0) if raw.lower().startswith("0x") else raw
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return None
+    dev, func = value >> 16, value & 0xFFFF
+    if not (0 <= dev <= 0x1F and 0 <= func <= 7):
+        return None
+    return dev, func
 
 
 def compose_path(instance: str, table: dict[str, dict], limit: int = 8) -> str:
@@ -62,15 +107,16 @@ def compose_path(instance: str, table: dict[str, dict], limit: int = 8) -> str:
     cur = table.get((instance or "").lower())
     steps = 0
     while cur and steps < limit:
-        raw = cur.get("addr")
-        try:
-            addr = int(raw)
-        except (TypeError, ValueError):
-            addr = 0
-        chain.append((addr >> 16, addr & 0xFFFF))
+        addr = _addr_of(cur)
+        if addr is None:
+            # Нет адреса — путь не строим: ложный Pci(0,0) хуже отсутствия.
+            return ""
+        chain.append(addr)
         cur = table.get(str(cur.get("parent") or "").lower())
         steps += 1
-    if not chain or chain == [(0, 0)]:
+    if not chain:
+        return ""
+    if len(chain) == 1 and chain[0] == (0, 0):
         # одинокий адрес 0x0,0x0 — адрес не прочитался, путь бесполезен
         return ""
     chain.reverse()

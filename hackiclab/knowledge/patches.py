@@ -348,9 +348,10 @@ def plan(profile, target_macos: str = "") -> list[Patch]:
             out.append(P_AUDIO_TAHOE)
     if _has_intel_bt(profile) and major >= 26:
         out.append(P_BT_INTEL_26)
-    # OTA-правило действует с 14.4, но показываем его только для 26+: на
-    # старых целях оно не нужно, а список патчей не должен пухнуть.
-    if major >= 26:
+    # revpatch=sbvmm нужен с 14.4 при SecureBootModel Disabled: без него
+    # ломаются OTA-обновления. Автосборка добавляла его всегда, а ручная —
+    # только на 26+, из-за чего сборки для одной macOS расходились.
+    if major >= 14:
         out.append(P_OTA_REVPATCH)
     if is_navi_gpu(getattr(profile, "dgpu", None)):
         out.append(P_GPU_NAVI_AGDP)

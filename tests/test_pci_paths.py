@@ -1,49 +1,81 @@
-"""Тесты сборки UEFI-путей из дерева PnP."""
+"""Тесты PCI-путей и авто-набора патчей (без запуска PowerShell)."""
 
 from __future__ import annotations
 
 import unittest
 
-import _bootstrap  # noqa: F401
+from hackiclab.builder.config_gen import BuildOptions, _patch_on
+from hackiclab.scanner import pci_paths
 
-from hackiclab.scanner.pci_paths import compose_path, paths, table
 
-# Настоящее дерево этой машины: Ethernet за мостом 43C7 → 43C6 → 1483.
-ROWS = [
-    {"id": "PCI\\VEN_1022&DEV_1483", "addr": 0x10003, "parent": r"ACPI\PNP0A08\0"},
-    {"id": "PCI\\VEN_1022&DEV_43C6", "addr": 0x00002, "parent": "PCI\\VEN_1022&DEV_1483"},
-    {"id": "PCI\\VEN_1022&DEV_43C7", "addr": 0x30000, "parent": "PCI\\VEN_1022&DEV_43C6"},
-    {"id": "PCI\\VEN_8086&DEV_1539", "addr": 0x00000, "parent": "PCI\\VEN_1022&DEV_43C7"},
-]
+def _row(instance: str, addr=None, parent=None, name: str = "") -> dict:
+    return {"id": instance, "addr": addr, "parent": parent, "name": name}
 
 
 class ComposePathTests(unittest.TestCase):
-    def setUp(self):
-        self.lookup = table(ROWS)
-
-    def test_deep_chain_is_built_from_root(self):
-        path = compose_path("PCI\\VEN_8086&DEV_1539", self.lookup)
+    def test_chain_is_reversed_to_root(self):
+        rows = [
+            _row(r"PCI\VEN_1002&DEV_6FDF", addr=0, parent=r"PCI\VEN_1022&DEV_1483"),
+            _row(r"PCI\VEN_1022&DEV_1483", addr=(3 << 16) | 1, parent=r"ACPI\PNP0A08"),
+        ]
+        table = pci_paths.table(rows)
         self.assertEqual(
-            path,
-            "PciRoot(0x0)/Pci(0x1,0x3)/Pci(0x0,0x2)/Pci(0x3,0x0)/Pci(0x0,0x0)",
+            pci_paths.compose_path(r"PCI\VEN_1002&DEV_6FDF", table),
+            "PciRoot(0x0)/Pci(0x3,0x1)/Pci(0x0,0x0)",
         )
 
-    def test_device_and_function_are_encoded(self):
-        path = compose_path("PCI\\VEN_1022&DEV_1483", self.lookup)
-        self.assertEqual(path, "PciRoot(0x0)/Pci(0x1,0x3)")
-        self.assertIn("Pci(0x1,0x3)", path)
+    def test_missing_address_breaks_path(self):
+        rows = [
+            _row(r"PCI\A", addr=None, parent=r"PCI\B"),
+            _row(r"PCI\B", addr=(0x1 << 16) | 1, parent=r"ACPI\PNP0A08"),
+        ]
+        table = pci_paths.table(rows)
+        self.assertEqual(pci_paths.compose_path(r"PCI\A", table), "")
 
-    def test_unknown_device_gives_empty_path(self):
-        self.assertEqual(compose_path("PCI\\VEN_FFFF&DEV_FFFF", self.lookup), "")
+    def test_lone_zero_address_is_rejected(self):
+        table = pci_paths.table([_row(r"PCI\A", addr=0, parent=r"ACPI\PNP0A08")])
+        self.assertEqual(pci_paths.compose_path(r"PCI\A", table), "")
 
-    def test_broken_chain_gives_empty_path(self):
-        lone = table([{"id": "PCI\\VEN_1234&DEV_5678", "addr": 0, "parent": "ACPI\\PNP0A08\\0"}])
-        self.assertEqual(compose_path("PCI\\VEN_1234&DEV_5678", lone), "")
+    def test_unknown_instance(self):
+        self.assertEqual(pci_paths.compose_path(r"PCI\X", {}), "")
 
-    def test_paths_builds_map_for_every_device(self):
-        built = paths(ROWS)
-        self.assertEqual(len(built), 4)
-        self.assertTrue(built["pci\\ven_8086&dev_1539"].startswith("PciRoot(0x0)"))
+    def test_string_address_is_parsed(self):
+        table = pci_paths.table([_row(r"PCI\A", addr="196609", parent=None)])
+        self.assertEqual(pci_paths.compose_path(r"PCI\A", table),
+                         "PciRoot(0x0)/Pci(0x3,0x1)")
+
+    def test_out_of_range_address_rejected(self):
+        table = pci_paths.table([_row(r"PCI\A", addr=(99 << 16) | 0, parent=None)])
+        self.assertEqual(pci_paths.compose_path(r"PCI\A", table), "")
+
+
+class AutoPatchSetTests(unittest.TestCase):
+    def _profile(self):
+        from hackiclab.scanner.models import CPUInfo, GPUInfo, HardwareProfile, NetInfo
+
+        p = HardwareProfile(host_os="windows", board_name="X470")
+        p.cpu = CPUInfo(name="AMD Ryzen 5 3600", vendor="amd", generation=10,
+                        core_count=6, thread_count=12)
+        p.dgpu = GPUInfo(name="AMD Radeon RX 580 2048SP", vendor="amd",
+                         device_id="6fdf", pci_path="PciRoot(0x0)/Pci(0x3,0x1)/Pci(0x0,0x0)")
+        p.net = NetInfo(wifi_name="Broadcom 802.11ac", wifi_chipset="broadcom",
+                        has_bt=True, bt_chipset="broadcom", bt_native_apple=True)
+        return p
+
+    def test_auto_ignores_foreign_patch(self):
+        opts = BuildOptions(target_macos="macOS Tahoe")
+        self.assertFalse(_patch_on(opts, "bt_intel_26", self._profile()))
+        self.assertTrue(_patch_on(opts, "ota_updates", self._profile()))
+        self.assertTrue(_patch_on(opts, "wifi_broadcom_tahoe", self._profile()))
+
+    def test_explicit_selection_is_respected(self):
+        opts = BuildOptions(target_macos="macOS Tahoe", patches=set())
+        self.assertFalse(_patch_on(opts, "ota_updates", self._profile()))
+        self.assertFalse(_patch_on(opts, "gpu_rx580_spoof", self._profile()))
+
+    def test_without_profile_means_not_excluded(self):
+        opts = BuildOptions()
+        self.assertTrue(_patch_on(opts, "whatever"))
 
 
 if __name__ == "__main__":

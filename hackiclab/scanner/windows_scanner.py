@@ -238,14 +238,24 @@ class WindowsScanner:
             return
         lookup = pci_paths.table(rows)
 
-        def pick(*needles: str):
+        def pick(*needles: str, prefer: tuple = ()):
+            """Первый путь по подсказке; prefer — уточняющие слова для выбора."""
             for needle in needles:
-                for row in rows:
-                    if needle and needle in str(row.get("name") or "").lower():
-                        return pci_paths.compose_path(str(row.get("id")), lookup)
+                candidates = [row for row in rows
+                              if needle and needle in str(row.get("name") or "").lower()]
+                if not candidates:
+                    continue
+                for token in prefer:
+                    for row in candidates:
+                        if token in str(row.get("name") or "").lower():
+                            return pci_paths.compose_path(str(row.get("id")), lookup)
+                return pci_paths.compose_path(str(candidates[0].get("id")), lookup)
             return ""
 
-        audio_path = pick("high definition audio controller", "audio")
+        # Именно контроллер: «High Definition Audio Bus» — это HDMI-аудио
+        # видеокарты, ему layout-id не нужен.
+        audio_path = pick("high definition audio controller", "audio",
+                          prefer=("controller",))
         if audio_path:
             p.audio.pci_path = audio_path
 

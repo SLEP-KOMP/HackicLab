@@ -125,10 +125,29 @@ def _want_audio(options, profile) -> bool:
     return dual not in ("windows", "both")
 
 
-def _patch_on(options, patch_id: str) -> bool:
-    """Включён ли патч: по умолчанию (None) — всё, что нужно железу."""
+def _patch_on(options, patch_id: str, profile=None) -> bool:
+    """Включён ли патч: по умолчанию (None) — те, что нужны этому железу.
+
+    Без профиля пустой набор означает «не исключён»: так проверяются гейты,
+    зависящие ещё и от другого условия (например, spoof только для 6FDF).
+    С профилем считается реальный набор из knowledge.patches, иначе автосборка
+    включала бы всем чужие правила — например, -ibtcompatbeta на Broadcom.
+    """
     sel = getattr(options, "patches", None)
-    return True if sel is None else patch_id in sel
+    if sel is not None:
+        return patch_id in sel
+    if profile is None:
+        return True
+    cached = getattr(options, "_auto_patch_ids", None)
+    if cached is None:
+        from ..knowledge import patches as patch_kb
+        cached = {p.id for p in patch_kb.plan(
+            profile, getattr(options, "target_macos", "") or "")}
+        try:
+            options._auto_patch_ids = cached
+        except AttributeError:
+            pass
+    return patch_id in cached
 
 
 def _target_of(options, profile) -> str:
@@ -358,11 +377,11 @@ def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> by
     if options.disable_sip:
         # меняем только csr-active-config, не теряя boot-args и прочие ключи
         nv["csr-active-config"] = bytes([0x67, 0, 0, 0])
-    if _patch_on(options, "security_root"):
+    if _patch_on(options, "security_root", profile):
         # root-патчи OCLP требуют частично отключённого SIP: 0x03080000
         nv["csr-active-config"] = bytes([0x00, 0x08, 0x03, 0x00])
-    if (_patch_on(options, "oclp_amfi")
-            and _macos_major(options.target_macos) >= 14):
+    if (_patch_on(options, "oclp_amfi", profile)
+            and _macos_major(_target_of(options, profile)) >= 14):
         # OCLP/AMFIPass читают флаг из NVRAM; в Delete его нет, значит переживёт перезагрузку
         nv["OCLP-Settings"] = "-allow_amfi"
     # --- Аудио: без alcid AppleALC не знает layout, и звука нет.
@@ -385,12 +404,12 @@ def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> by
         if "-wegnoegpu" not in boot_args:
             nv["boot-args"] = f"{boot_args} -wegnoegpu".strip()
     # macOS 26: Intel Bluetooth требует отдельного boot-arg (Dortania Tahoe)
-    if _patch_on(options, "bt_intel_26") and _macos_major(_target_of(options, profile)) >= 26:
+    if _patch_on(options, "bt_intel_26", profile) and _macos_major(_target_of(options, profile)) >= 26:
         boot_args = str(nv.get("boot-args") or "")
         if "-ibtcompatbeta" not in boot_args:
             nv["boot-args"] = f"{boot_args} -ibtcompatbeta".strip()
     # OTA с 14.4: RestrictEvents + revpatch=sbvmm при SecureBootModel Disabled
-    if _patch_on(options, "ota_updates") and _macos_major(_target_of(options, profile)) >= 14:
+    if _patch_on(options, "ota_updates", profile) and _macos_major(_target_of(options, profile)) >= 14:
         boot_args = str(nv.get("boot-args") or "")
         if "revpatch=sbvmm" not in boot_args:
             nv["boot-args"] = f"{boot_args} revpatch=sbvmm".strip()
