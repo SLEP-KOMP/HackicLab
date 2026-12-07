@@ -17,7 +17,6 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -28,48 +27,6 @@ from PySide6.QtWidgets import (
 
 from ..i18n import tr
 from ._common import _h2, _muted
-
-
-class _AdaptiveColumns(QWidget):
-    """Две колонки: рядом на широком окне, друг под другом на узком."""
-
-    def __init__(self, parent=None, threshold: int = 1300):
-        super().__init__(parent)
-        self._threshold = threshold
-        self._cols = 0
-        self._left: QWidget | None = None
-        self._right: QWidget | None = None
-        self._grid = QGridLayout(self)
-        self._grid.setContentsMargins(0, 0, 0, 0)
-        self._grid.setSpacing(18)
-
-    def set_columns(self, left: QWidget, right: QWidget) -> None:
-        self._left, self._right = left, right
-        self._apply(force=True)
-
-    def _apply(self, force: bool = False) -> None:
-        if self._left is None or self._right is None:
-            return
-        # Решаем по ширине окна: сама колонка уже зажата минимальной шириной
-        # содержимого и не может стать уже, пока не перестроим её.
-        window = self.window()
-        wide = (window is None or not window.width()
-                or window.width() >= self._threshold)
-        cols = 2 if wide else 1
-        if not force and cols == self._cols:
-            return
-        self._cols = cols
-        self._grid.addWidget(self._left, 0, 0)
-        self._grid.addWidget(self._right, 1, 0 if cols == 1 else 1)
-        self._grid.setColumnStretch(0, 3 if cols == 2 else 1)
-        self._grid.setColumnStretch(1, 2 if cols == 2 else 0)
-
-    def adapt_layout(self) -> None:
-        """Хук для окна: пересчитать число колонок."""
-        self._apply()
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self._apply()
 
 
 class DonateMixin:
@@ -206,36 +163,17 @@ class DonateMixin:
         left.addWidget(use)
         left_host = QWidget(page)
         left_host.setLayout(left)
-
-        support = self._card(page)
-        support.setMaximumWidth(380)
-        vv = QVBoxLayout(support)
-        vv.addWidget(_h2(page, tr.t("donate.qr_title")))
-        qr = QLabel()
-        pix = QPixmap(str(self._asset("support", "donate-qr.png")))
-        if not pix.isNull():
-            qr.setPixmap(pix.scaled(240, 240,
-                                    Qt.AspectRatioMode.KeepAspectRatio,
-                                    Qt.TransformationMode.SmoothTransformation))
-        qr.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        vv.addWidget(qr)
-        hint = _muted(page, tr.t("donate.qr_hint")); hint.setWordWrap(True)
-        hint.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        vv.addWidget(hint)
-        note = _muted(page, tr.t("donate.qr_note")); note.setWordWrap(True)
-        vv.addWidget(note)
-        thanks = _muted(page, tr.t("donate.author_thanks")); thanks.setWordWrap(True)
-        vv.addWidget(thanks)
-        vv.addStretch(1)
-        cols_box = _AdaptiveColumns(page)
-        cols_box.set_columns(left_host, support)
-        v.addWidget(cols_box, 0, Qt.AlignmentFlag.AlignTop)
+        v.addWidget(left_host, 0, Qt.AlignmentFlag.AlignTop)
 
         legal = self._card(page)
         lv = QVBoxLayout(legal)
         legal_text = _muted(page, tr.t("donate.legal")); legal_text.setWordWrap(True)
         lv.addWidget(legal_text)
         v.addWidget(legal)
+
+        thanks = _muted(page, tr.t("donate.author_thanks"))
+        thanks.setWordWrap(True)
+        v.addWidget(thanks)
         v.addStretch(1)
 
         self._donate_recalc()
