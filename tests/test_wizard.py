@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
-import _bootstrap  # noqa: F401
+import _bootstrap
 
 from hackiclab.i18n import tr
 from hackiclab.scanner.models import (
@@ -132,9 +133,15 @@ class WindowTests(unittest.TestCase):
         self.win._wiz_show(1)
         self.assertGreater(self.win.wiz_macos_box.count(), 0)
         self.win._wiz_show(2)
-        self.win._wiz_state().update({"folder": "C:/EFI", "kind": "folder"})
+        # «Заменить EFI в папке» — сводка показывает саму папку;
+        # в режиме «новая подпапка» там будет путь с HackicLab-EFI-дата.
+        # Папка не должна называться EFI: тогда сборка идёт в её родителя.
+        self.win._wiz_state().update({"folder": "C:/build-out", "kind": "folder",
+                                      "mode": "folder_replace"})
         self.win._wiz_fill_target()
-        self.assertEqual(self.win._wiz_target_label(), "C:/EFI")
+        self.assertEqual(self.win._wiz_target_label(), str(Path("C:/build-out")))
+        self.win._wiz_state().update({"mode": "folder_new"})
+        self.assertIn("HackicLab-EFI-", self.win._wiz_target_label())
         self.win._wiz_state().update({"macos": "macOS Sonoma"})
         self.win._wiz_show(6)
         self.assertGreater(self.win.wiz_sum_rows.count(), 0)
@@ -330,3 +337,51 @@ class MergedPagesTests(unittest.TestCase):
         self.win._wiz_build_wifi_options()
         self.assertEqual(self.win._wiz_state()["wifi"], "native")
         self.assertEqual(self.win.wiz_wifi_box.count(), 1)
+
+    def _mode_values(self) -> list[str]:
+        from PySide6.QtWidgets import QPushButton
+
+        values: list[str] = []
+        for i in range(self.win.wiz_mode_box.count()):
+            item = self.win.wiz_mode_box.itemAt(i)
+            widget = item.widget() if item is not None else None
+            if isinstance(widget, QPushButton):
+                values.append(str(widget.property("value")))
+        return values
+
+    def test_mode_step_follows_target_kind(self):
+        """После выбора папки шаг «Режим» спрашивает про папку, не про флешку."""
+        state = self.win._wiz_state()
+        state.update(kind="usb", device="E", folder="", mode="full")
+        self.win._wiz_show(3)
+        self.assertEqual(self._mode_values(), ["full", "formatted", "repair"])
+
+        state.update(kind="folder", device="", folder=str(_bootstrap.ROOT),
+                     mode="folder_new")
+        self.win._wiz_show(3)
+        self.assertEqual(self._mode_values(), ["folder_new", "folder_replace"])
+        self.assertEqual(state["mode"], "folder_new")
+
+    def test_folder_target_writes_to_new_subfolder(self):
+        """По умолчанию ничего в выбранной папке не перезаписывается."""
+        state = self.win._wiz_state()
+        state.update(kind="folder", folder=str(_bootstrap.ROOT),
+                     mode="folder_new")
+        fresh = self.win._wiz_target_dir()
+        self.assertEqual(fresh.parent, _bootstrap.ROOT)
+        self.assertIn("HackicLab-EFI-", fresh.name)
+
+        state["mode"] = "folder_replace"
+        self.assertEqual(self.win._wiz_target_dir(), _bootstrap.ROOT)
+
+    def test_switching_target_resets_mode(self):
+        state = self.win._wiz_state()
+        state.update(kind="folder", folder=str(_bootstrap.ROOT),
+                     mode="folder_replace")
+        self.win._wiz_select("device", "E", self.win.wiz_mode_box)
+        self.assertEqual(state["kind"], "usb")
+        self.assertEqual(state["mode"], "full")
+        self.win._wiz_select("folder", str(_bootstrap.ROOT),
+                             self.win.wiz_mode_box)
+        self.assertEqual(state["kind"], "folder")
+        self.assertEqual(state["mode"], "folder_new")

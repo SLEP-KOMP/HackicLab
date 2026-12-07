@@ -126,6 +126,12 @@ class WizardMixin:
             if panel is not None:
                 # патчи и SMBIOS зависят от версии macOS
                 panel.refresh_patches()
+        if key in ("device", "folder"):
+            # цель сменилась — «Режим» должен спрашивать про неё, а не про
+            # прошлую флешку (после выбора папки «формат флешки» пугает).
+            state["kind"] = "folder" if key == "folder" else "usb"
+            state["mode"] = self._wiz_default_mode()
+            self._wiz_build_mode_options()
         for i in range(layout.count()):
             widget = layout.itemAt(i).widget()
             if isinstance(widget, QPushButton) and widget.property("value") is not None:
@@ -219,23 +225,64 @@ class WizardMixin:
         lay.addLayout(row)
         lay.addStretch()
         return widget
+    #: Карточки шага «Режим»: у флешки и у папки разные вопросы, поэтому и
+    #: варианты разные. Показывать «форматирование флешки» после выбора папки
+    #: нельзя — человек решает, что сейчас что-то сотрётся.
+    _MODE_CARDS = {
+        "usb": (
+            ("full", "wizard.mode.full", "wizard.mode.full_desc"),
+            ("formatted", "wizard.mode.formatted", "wizard.mode.formatted_desc"),
+            ("repair", "wizard.mode.repair", "wizard.mode.repair_desc"),
+        ),
+        "folder": (
+            ("folder_new", "wizard.mode.folder_new", "wizard.mode.folder_new_desc"),
+            ("folder_replace", "wizard.mode.folder_replace",
+             "wizard.mode.folder_replace_desc"),
+        ),
+    }
+
+    def _wiz_mode_kind(self) -> str:
+        return "folder" if self._wiz_state().get("kind") == "folder" else "usb"
+
+    def _wiz_default_mode(self) -> str:
+        return "folder_new" if self._wiz_mode_kind() == "folder" else "full"
+
+    def _wiz_build_mode_options(self) -> None:
+        """Пересобирает шаг «Режим» под выбранную цель: флешка или папка."""
+        layout = getattr(self, "wiz_mode_box", None)
+        if layout is None:
+            return
+        kind = self._wiz_mode_kind()
+        cards = self._MODE_CARDS[kind]
+        allowed = {value for value, _t, _d in cards}
+        state = self._wiz_state()
+        if str(state.get("mode") or "") not in allowed:
+            state["mode"] = self._wiz_default_mode()
+        note = getattr(self, "wiz_mode_note", None)
+        if note is not None:
+            # Явные ключи, а не склейка: тест локализации ищет ключи в коде.
+            key = {"usb": "wizard.mode.head_usb",
+                   "folder": "wizard.mode.head_folder"}[kind]
+            note.setText(tr.t(key))
+        self._clear_layout(layout)
+        for value, title, desc in cards:
+            btn = self._wiz_option(None, layout, "mode", value,
+                                   tr.t(title), tr.t(desc))
+            btn.setChecked(value == state.get("mode"))
+
     def _wiz_step_mode(self, page) -> QWidget:
         widget = QWidget()
         lay = QVBoxLayout(widget)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
+        self.wiz_mode_note = _muted(page, tr.t("wizard.mode.head_usb"))
+        self.wiz_mode_note.setWordWrap(True)
+        lay.addWidget(self.wiz_mode_note)
         self.wiz_mode_box = QVBoxLayout()
         self.wiz_mode_box.setSpacing(6)
-        for value, title, desc in (
-            ("full", "wizard.mode.full", "wizard.mode.full_desc"),
-            ("formatted", "wizard.mode.formatted", "wizard.mode.formatted_desc"),
-            ("repair", "wizard.mode.repair", "wizard.mode.repair_desc"),
-        ):
-            btn = self._wiz_option(page, self.wiz_mode_box, "mode", value,
-                                   tr.t(title), tr.t(desc))
-            btn.setChecked(value == "full")
         lay.addLayout(self.wiz_mode_box)
         lay.addStretch()
+        self._wiz_build_mode_options()
         return widget
     def _wiz_step_wifi(self, page) -> QWidget:
         widget = QWidget()
@@ -491,6 +538,8 @@ class WizardMixin:
             self._wiz_fill_macos()
         elif step == 2:
             self._wiz_fill_target()
+        elif step == 3:
+            self._wiz_build_mode_options()
         elif step == 4:
             self._wiz_build_wifi_options()
         elif step == 5:
@@ -665,7 +714,9 @@ class WizardMixin:
     def _wiz_target_label(self) -> str:
         state = self._wiz_state()
         if state.get("kind") == "folder" and state.get("folder"):
-            return str(state["folder"])
+            # Показываем реальную папку сборки, а не выбранную: в режиме
+            # «новая подпапка» EFI ложится внутрь HackicLab-EFI-дата.
+            return str(self._wiz_planned_target())
         for device in getattr(self, "usb_devices", []) or []:
             if str(getattr(device, "device", "")) == str(state.get("device")):
                 letter = getattr(device, "letter", "") or "RAW"
@@ -741,15 +792,43 @@ class WizardMixin:
         state["folder"] = folder
         state["kind"] = "folder"
         state["device"] = ""
+        state["mode"] = self._wiz_default_mode()
         self._wiz_fill_target()
+        self._wiz_build_mode_options()
         self._wiz_update_hint()
     def _wiz_target_dir(self) -> Path:
         state = self._wiz_state()
-        if state.get("kind") == "folder" and state.get("folder"):
-            return _efi_root_for(state["folder"])
         import time
+
         stamp = time.strftime("%Y%m%d-%H%M")
+        kind = str(state.get("kind") or "")
+        folder = str(state.get("folder") or "")
+        mode = str(state.get("mode") or "")
+        if kind == "folder" and folder:
+            base = _efi_root_for(folder)
+            # По умолчанию не трогаем то, что уже лежит в папке: собираем
+            # EFI в новую подпапку. Замена внутри папки — отдельный выбор.
+            if mode == "folder_replace":
+                return base
+            return base / f"HackicLab-EFI-{stamp}"
         return Path.home() / "Documents" / f"HackicLab-EFI-{stamp}"
+
+    def _wiz_planned_target(self) -> Path:
+        """Куда именно ляжет EFI — то же значение в сводке и в сборке.
+
+        Путь с меткой времени считался дважды (в сводке и при сборке), и на
+        границе минуты они расходились: пользователь видел одну папку, а EFI
+        появлялся в другой.
+        """
+        state = self._wiz_state()
+        key = (str(state.get("kind") or ""), str(state.get("folder") or ""),
+               str(state.get("mode") or ""))
+        cached = getattr(self, "_wiz_target_cache", None)
+        if cached and cached[0] == key:
+            return cached[1]
+        path = self._wiz_target_dir()
+        self._wiz_target_cache = (key, path)
+        return path
     def _wiz_build(self):
         if getattr(self, "_worker_wiz", None) and self._worker_wiz.isRunning():
             return
@@ -768,8 +847,21 @@ class WizardMixin:
             target_macos=str(state.get("macos") or ""),
             netboot=netboot_options(),
         )
-        target = self._wiz_target_dir()
+        target = self._wiz_planned_target()
         self._wiz_last_target = target
+        # Замена EFI в папке — тоже перезапись: сначала копия старой EFI.
+        if (state.get("kind") == "folder"
+                and str(state.get("mode") or "") == "folder_replace"):
+            existing = target / "EFI"
+            if existing.is_dir():
+                try:
+                    from ..builder.usb_writer import backup_efi
+
+                    where = backup_efi(existing)
+                    self.wiz_log.appendPlainText(
+                        tr.t("wizard.mode.folder_backup").format(path=where))
+                except Exception as exc:
+                    self.wiz_log.appendPlainText(f"[warn] backup: {exc}")
         plan = BuildPlan(profile=profile, options=opts)
         self._last_build_options = opts
         self._last_build_smbios = plan.smbios
