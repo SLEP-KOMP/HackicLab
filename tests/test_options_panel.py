@@ -107,6 +107,24 @@ class OptionsPanelTests(unittest.TestCase):
         panel.patch_manual.setChecked(True)
         self.assertIsInstance(panel.patch_ids(), set)
 
+    def test_auto_mode_shows_what_goes_to_efi(self):
+        """В «Авто» галочки отражают реальный набор: подмена device-id — да,
+        альтернативный AppleBCMWLANCompanion — нет."""
+        from hackiclab.knowledge import patches as pb
+
+        panel = self.win.wizard_options_panel() if hasattr(
+            self.win, "wizard_options_panel") else self.win.wiz_options
+        profile = self._profile()
+        profile.dgpu.device_id = "6FDF"
+        self.win._wiz_state().update(profile=profile, macos="Sonoma")
+        panel.refresh_patches()
+        checks = dict(panel._patch_checks)
+        self.assertTrue(checks, "список патчей пуст")
+        expected = pb.auto_ids(pb.plan(profile, "Sonoma"))
+        for pid, box in checks.items():
+            self.assertEqual(box.isChecked(), pid in expected, pid)
+            self.assertFalse(box.isEnabled(), pid)
+
     def test_both_pages_have_kext_import(self):
         self.assertTrue(self.win.options_panel.kext_import_btn.isVisible()
                         or self.win.options_panel.kext_import_btn is not None)

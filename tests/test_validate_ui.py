@@ -33,8 +33,13 @@ class ValidateTilesTests(unittest.TestCase):
     def test_audio_variants_are_labeled(self):
         from PySide6.QtWidgets import QPushButton
 
+        from hackiclab.i18n import tr
         from hackiclab.ui.main_window import MainWindow
 
+        # Тест проверяет русские подписи — язык задаём явно, иначе на
+        # англоязычном раннере (CI) интерфейс собирается по-английски.
+        previous = tr.current
+        tr.set_lang("ru")
         window = MainWindow()
         try:
             window.quick_codec.setText("ALC1220")
@@ -47,6 +52,7 @@ class ValidateTilesTests(unittest.TestCase):
         finally:
             window.close()
             window.deleteLater()
+            tr.set_lang(previous)
 
     def test_boot_args_editor_toggles_presets(self):
         from hackiclab.ui.main_window import MainWindow

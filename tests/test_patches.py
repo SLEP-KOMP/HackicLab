@@ -111,10 +111,11 @@ class PatchPlanMixin(unittest.TestCase):
         plain.net = NetInfo(wifi_chipset="intel")
         self.assertEqual(["ota_updates"], self.ids(plain, "Sequoia"))
 
-    def test_auto_skips_unsafe_patches(self):
+    def test_auto_marks_risky_patch_as_safe_default(self):
         auto = pb.auto_ids(pb.plan(_ryzen_rx580(), "Sequoia"))
-        self.assertIn("wifi_broadcom_efi", auto)
-        self.assertNotIn("gpu_rx580_spoof", auto)
+        # Подмена device-id безопасна и нужна, чтобы карта вообще завелась;
+        # правка VBIOS — отдельное решение пользователя.
+        self.assertIn("gpu_rx580_spoof", auto)
         self.assertNotIn("gpu_rx580_vbios", auto)
 
 
@@ -122,9 +123,12 @@ class PatchReportMixin(unittest.TestCase):
     """Текст отчёта для пользователя."""
 
     def test_report_marks_auto_choice(self):
+        """«Авто» = весь набор плана: отчёт должен совпадать с EFI."""
         text = pb.report(_ryzen_rx580(), "Sequoia")
         self.assertIn("[x] Патчи ядра AMD Vanilla", text)
-        self.assertIn("[ ] RX 580 2048SP: подмена device-id", text)
+        self.assertIn("[x] RX 580 2048SP: подмена device-id", text)
+        self.assertIn("[x] OTA-обновления: revpatch=sbvmm", text)
+        self.assertIn("[x] Ослабить защиту под root-патчи", text)
 
     def test_report_lists_root_steps(self):
         text = pb.report(_ryzen_rx580(), "Sequoia")

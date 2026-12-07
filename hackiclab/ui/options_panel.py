@@ -433,6 +433,9 @@ class OptionsPanel(QWidget):
         for patch in items:
             box = QCheckBox(patch.title(tr.current))
             box.setToolTip(patch.detail(tr.current))
+            # patch.auto = «попадает в EFI без выбора пользователя»: в «Авто»
+            # галочки показывают реальное содержимое сборки, в ручном режиме
+            # это же значение становится значением по умолчанию.
             box.setChecked(patch.auto)
             box.setEnabled(manual)
             box.toggled.connect(lambda _on: self._render_report())

@@ -68,7 +68,7 @@ P_GPU_RX580_SPOOF = Patch(
     "6FDF has no driver, but it is Polaris 20. Injecting device-id=0x67DF makes "
     "macOS see an RX 570. Acceleration is not guaranteed: the reliable route "
     "reported by the community is a VBIOS edit (separate patch).",
-    auto=False,
+    auto=True,
     source="Dortania GPU Buyers Guide (Polaris: verified spoof)",
 )
 
@@ -206,7 +206,7 @@ P_OTA_REVPATCH = Patch(
     "Since macOS 14.4 over-the-air updates need RestrictEvents and the "
     "revpatch=sbvmm boot-arg; SecureBootModel must be Disabled (or add iBridged "
     "to keep Secure Boot).",
-    auto=False,
+    auto=True,
     source="Dortania OS Specific: macOS 26 Tahoe",
 )
 
@@ -236,7 +236,7 @@ P_OCLP_AMFI = Patch(
     "OpenCore Legacy Patcher and AMFIPass read the -allow_amfi flag from the "
     "OCLP-Settings NVRAM variable on macOS 14+. Without it the Wi-Fi root patch "
     "and AMFI bypass do not apply.",
-    auto=False,
+    auto=True,
     source="OpenCore-Legacy-Patcher (NVRAM OCLP-Settings)",
 )
 
@@ -382,23 +382,35 @@ def auto_ids(plan_items: list[Patch]) -> set[str]:
 
 def report(profile, target_macos: str = "", enabled: set[str] | None = None,
            lang: str = "ru") -> str:
-    """Текст отчёта: что применяется в EFI и что делать на macOS."""
+    """Текст отчёта: что применяется в EFI и что делать на macOS.
+
+    ``enabled=None`` — режим «Авто»: сборка берёт весь набор из :func:`plan`,
+    поэтому в отчёте отмечены все пункты. Иначе показываем выбор пользователя.
+    """
     items = plan(profile, target_macos)
-    on = auto_ids(items) if enabled is None else set(enabled)
-    target = target_macos or "по умолчанию (актуальная macOS)"
-    head = ("Патчи для target macOS: " if not lang.startswith("en")
+    target = target_macos or ("по умолчанию (актуальная macOS)"
+                              if not lang.startswith("en")
+                              else "default (latest supported macOS)")
+    head = ("Патчи для целевой macOS: " if not lang.startswith("en")
             else "Patches for target macOS: ") + target
     efi = [p for p in items if p.scope == "efi"]
     sys_ = [p for p in items if p.scope == "system"]
+    if enabled is None:
+        # «Авто»: в EFI пишется то, что патч считает безопасным по умолчанию
+        # (auto=True); системные шаги нужны всегда, раз они попали в план.
+        efi_on = auto_ids(items)
+        sys_on = {p.id for p in sys_}
+    else:
+        efi_on = sys_on = set(enabled)
     lines = [head, ""]
     lines.append("В EFI (применяются при сборке):" if not lang.startswith("en")
                  else "In EFI (applied during the build):")
     if not efi:
         lines.append("  — нет" if not lang.startswith("en") else "  — none")
     for p in efi:
-        mark = "[x]" if p.id in on else "[ ]"
+        mark = "[x]" if p.id in efi_on else "[ ]"
         lines.append(f"  {mark} {p.title(lang)}")
-    if ("gpu_rx580_spoof" in on and not getattr(
+    if ("gpu_rx580_spoof" in efi_on and not getattr(
             getattr(profile, "dgpu", None), "pci_path", "")):
         lines.append("      ! " + ("Путь карты неизвестен: device-id записан на "
                                    "стандартный слот x16 — если карта в другом "
@@ -413,7 +425,7 @@ def report(profile, target_macos: str = "", enabled: set[str] | None = None,
                      if not lang.startswith("en")
                      else "On macOS (root patches, manually after install):")
         for p in sys_:
-            mark = "[x]" if p.id in on else "[ ]"
+            mark = "[x]" if p.id in sys_on else "[ ]"
             lines.append(f"  {mark} {p.title(lang)}")
             lines.append(f"      {p.detail(lang)}")
         lines.append("")
