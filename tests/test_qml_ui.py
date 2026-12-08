@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -388,7 +389,7 @@ class UsbMapBridgeTests(unittest.TestCase):
         main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
         self.assertIn("UsbMapPage {}", main)
         self.assertIn("index === 3 ? usbMapPage", main)
-        self.assertIn("[0, 1, 2, 3, 4, 7, 9, 10]", main)
+        self.assertIn("[0, 1, 2, 3, 4, 5, 7, 9, 10]", main)
 
     def test_save_needs_map(self):
         self.assertEqual(self.bridge.saveUsbMap([], str(ROOT)),
@@ -437,6 +438,60 @@ class UsbMapBridgeTests(unittest.TestCase):
 
     def test_storage_warnings_need_profile(self):
         self.assertEqual(self.bridge.storageWarnings, [])
+
+
+class InstallersBridgeTests(unittest.TestCase):
+    """Установщики: папка загрузок, версии и защитные ветки скачивания."""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import QCoreApplication
+
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def setUp(self):
+        i18n.tr.set_lang("ru")
+        self.bridge = ui_qml.Bridge()
+
+    def test_versions_are_available(self):
+        versions = self.bridge.recoveryVersions
+        self.assertGreaterEqual(len(versions), 5)
+        self.assertTrue(all("key" in item for item in versions))
+
+    def test_default_dir_is_created(self):
+        folder = Path(self.bridge.installersDir)
+        self.assertTrue(folder.is_dir())
+
+    def test_pick_folder_is_saved(self):
+        from hackiclab import uistate
+
+        saved = uistate.get("installers_dir", "")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.bridge.setInstallersDir(tmp)
+            self.assertEqual(Path(self.bridge.installersDir), Path(tmp))
+            self.assertEqual(Path(str(uistate.get("installers_dir", ""))), Path(tmp))
+        try:
+            if saved:
+                uistate.save(installers_dir=str(saved))
+            else:
+                uistate.save(installers_dir="")
+        except Exception:
+            pass
+
+    def test_download_needs_version(self):
+        tones: list[str] = []
+        self.bridge.message.connect(lambda text, tone: tones.append(tone))
+        self.bridge.downloadInstaller("recovery", "   ")
+        self.assertEqual(tones, ["warn"])
+        self.assertFalse(self.bridge.installerBusy)
+        self.assertIsNone(self.bridge._installer_worker)
+
+    def test_page_is_wired_into_nav(self):
+        main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
+        self.assertIn("InstallersPage {}", main)
+        self.assertIn("index === 5 ? installersPage", main)
+        self.assertIn("[0, 1, 2, 3, 4, 5, 7, 9, 10]", main)
 
 
 class QmlLoadTests(unittest.TestCase):

@@ -98,6 +98,13 @@ STRING_KEYS = (
     "diskmap.title", "diskmap.desc", "diskmap.scan", "diskmap.hint",
     "diskmap.running", "diskmap.empty", "diskmap.none_warn",
     "diskmap.warn_oc_dupe", "diskmap.warn_mbr", "diskmap.note",
+    "installers.title", "installers.subtitle",
+    "installers.kind", "installers.kind_recovery", "installers.kind_full",
+    "installers.version", "installers.download", "installers.open",
+    "installers.dest", "installers.pick", "installers.pick_hint",
+    "installers.pick_title", "installers.note", "installers.running",
+    "installers.done", "installers.failed", "installers.need_version",
+    "installers.full_confirm",
     "about.tagline", "about.version", "about.whatis", "about.whatis_text",
     "about.disc", "about.disc_text", "about.link_releases",
     "about.link_github", "about.link_issues",
@@ -352,6 +359,7 @@ class Bridge(QObject):
     usbLogChanged = Signal()
     usbMapChanged = Signal()
     diskMapChanged = Signal()
+    installersChanged = Signal()
     message = Signal(str, str)  # текст, тон (ok/warn/err/info)
 
     def __init__(self, theme: str = "dark", accent: str = ""):
@@ -384,6 +392,11 @@ class Bridge(QObject):
         self._disk_text = ""
         self._disk_warnings: list[str] = []
         self._disk_worker = None
+        self._installer_busy = False
+        self._installer_progress = 0
+        self._installer_status = ""
+        self._installer_log: list[str] = []
+        self._installer_worker = None
 
     # --- свойства, которые читает QML ---
     @Property("QVariantMap", notify=stringsChanged)
@@ -1135,6 +1148,11 @@ class Bridge(QObject):
     def _disk_done(self, tree: str, warnings: list) -> None:
         self._disk_busy = False
         self._disk_worker = None
+        self._installer_busy = False
+        self._installer_progress = 0
+        self._installer_status = ""
+        self._installer_log: list[str] = []
+        self._installer_worker = None
         self._disk_text = str(tree or tr.t("diskmap.empty"))
         lines = []
         for item in warnings or []:
@@ -1150,9 +1168,128 @@ class Bridge(QObject):
     def _disk_failed(self, text: str) -> None:
         self._disk_busy = False
         self._disk_worker = None
+        self._installer_busy = False
+        self._installer_progress = 0
+        self._installer_status = ""
+        self._installer_log: list[str] = []
+        self._installer_worker = None
         self._disk_text = ""
         self._disk_warnings = [f"⚠ {text}"]
         self.diskMapChanged.emit()
+        self.message.emit(str(text), "err")
+
+    # --- установщики macOS: Recovery и полный InstallAssistant.pkg ---
+    @Property(str, notify=installersChanged)
+    def installersDir(self):
+        from . import uistate
+
+        raw = str(uistate.get("installers_dir", "") or "").strip()
+        if raw:
+            path = Path(raw)
+            try:
+                path.mkdir(parents=True, exist_ok=True)
+                return str(path)
+            except OSError:
+                pass
+        from .builder.installers import default_download_dir
+
+        path = default_download_dir()
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+        return str(path)
+
+    @Property("QVariantList", notify=installersChanged)
+    def installerLog(self):
+        return self._installer_log
+
+    @Property(bool, notify=installersChanged)
+    def installerBusy(self):
+        return self._installer_busy
+
+    @Property(int, notify=installersChanged)
+    def installerProgress(self):
+        return self._installer_progress
+
+    @Property(str, notify=installersChanged)
+    def installerStatus(self):
+        return self._installer_status
+
+    @Slot(str)
+    def setInstallersDir(self, folder: str) -> None:
+        from . import uistate
+
+        raw = str(folder or "").strip().strip('"')
+        if not raw:
+            return
+        path = Path(raw)
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            self.message.emit(str(exc), "err")
+            return
+        uistate.save(installers_dir=str(path))
+        self.installersChanged.emit()
+
+    @Slot()
+    def openInstallersDir(self) -> None:
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        folder = self.installersDir
+        fitted = QUrl.fromLocalFile(folder)
+        if not QDesktopServices.openUrl(fitted):
+            self.message.emit(folder, "warn")
+
+    @Slot(str, str)
+    def downloadInstaller(self, kind: str, version: str) -> None:
+        from .ui._workers import InstallerDownloadWorker
+
+        if self._installer_busy:
+            return
+        name = str(version or "").strip()
+        if not name:
+            self.message.emit(tr.t("installers.need_version"), "warn")
+            return
+        mode = "full" if str(kind) == "full" else "recovery"
+        self._installer_busy = True
+        self._installer_progress = -1 if mode == "recovery" else 0
+        self._installer_status = tr.t("installers.running")
+        self._installer_log = [self._installer_status]
+        self.installersChanged.emit()
+        worker = InstallerDownloadWorker(mode, name, dest_dir=self.installersDir)
+        self._installer_worker = worker
+        worker.progress.connect(self._installer_step)
+        worker.done.connect(self._installer_done)
+        worker.failed.connect(self._installer_failed)
+        worker.finished.connect(lambda: self._drop(worker))
+        worker.start()
+
+    def _installer_step(self, percent: int, text: str) -> None:
+        self._installer_progress = -1 if percent < 0 else max(0, min(100, percent))
+        if text:
+            self._installer_status = str(text)
+            self._installer_log.append(str(text))
+        self.installersChanged.emit()
+
+    def _installer_done(self, path: str) -> None:
+        self._installer_busy = False
+        self._installer_worker = None
+        self._installer_progress = 100
+        text = tr.t("installers.done").format(path=path)
+        self._installer_status = text
+        self._installer_log.append(text)
+        self.installersChanged.emit()
+        self.message.emit(text, "ok")
+
+    def _installer_failed(self, text: str) -> None:
+        self._installer_busy = False
+        self._installer_worker = None
+        self._installer_progress = 0
+        self._installer_status = f"{tr.t('installers.failed')}: {text}"
+        self._installer_log.append(self._installer_status)
+        self.installersChanged.emit()
         self.message.emit(str(text), "err")
 
     @Slot(str)
