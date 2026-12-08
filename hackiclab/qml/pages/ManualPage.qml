@@ -159,7 +159,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: theme.space_m
-                    Switch {
+                    AppSwitch {
                         checked: page.laptop
                         onToggled: {
                             page.laptop = checked
@@ -233,7 +233,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: theme.space_s
-                    Switch {
+                    AppSwitch {
                         enabled: page.review.airportApplicable === true
                         checked: page.airport
                         onToggled: {
@@ -277,7 +277,7 @@ Item {
                         currentKey: page.tbKey
                         onPicked: function (key) { page.tbKey = key; page.recompute() }
                     }
-                    Switch {
+                    AppSwitch {
                         checked: page.thunderbolt
                         onToggled: {
                             page.thunderbolt = checked
@@ -289,7 +289,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: theme.space_m
-                    Switch {
+                    AppSwitch {
                         checked: page.nvme
                         onToggled: {
                             page.nvme = checked
@@ -452,7 +452,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: theme.space_m
-                        Switch {
+                        AppSwitch {
                             checked: page.guiPicker
                             onToggled: page.guiPicker = checked
                         }
@@ -462,7 +462,7 @@ Item {
                             font.pixelSize: theme.font_small
                         }
                         Item { Layout.fillWidth: true }
-                        Switch {
+                        AppSwitch {
                             checked: page.usbToolbox
                             onToggled: page.usbToolbox = checked
                         }

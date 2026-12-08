@@ -389,7 +389,7 @@ class UsbMapBridgeTests(unittest.TestCase):
         main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
         self.assertIn("UsbMapPage {}", main)
         self.assertIn("index === 3 ? usbMapPage", main)
-        self.assertIn("[0, 1, 2, 3, 4, 5, 6, 7, 9, 10]", main)
+        self.assertIn("[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]", main)
 
     def test_save_needs_map(self):
         self.assertEqual(self.bridge.saveUsbMap([], str(ROOT)),
@@ -491,7 +491,7 @@ class InstallersBridgeTests(unittest.TestCase):
         main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
         self.assertIn("InstallersPage {}", main)
         self.assertIn("index === 5 ? installersPage", main)
-        self.assertIn("[0, 1, 2, 3, 4, 5, 6, 7, 9, 10]", main)
+        self.assertIn("[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]", main)
 
 
 class SourcesBridgeTests(unittest.TestCase):
@@ -556,6 +556,127 @@ class SourcesBridgeTests(unittest.TestCase):
         main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
         self.assertIn("SourcesPage {}", main)
         self.assertIn("index === 6 ? sourcesPage", main)
+
+
+class AdminBridgeTests(unittest.TestCase):
+    """Для админов: параметры сетевой загрузки, проверка, сертификат и памятка."""
+
+    KEYS = ("netboot_enabled", "netboot_protocol", "netboot_https_only",
+            "netboot_ipv6", "netboot_uri", "netboot_mac", "netboot_ip",
+            "netboot_mask", "netboot_gateway", "netboot_dns", "netboot_cert",
+            "netboot_aux")
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import QCoreApplication
+
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def setUp(self):
+        i18n.tr.set_lang("ru")
+        from hackiclab import uistate
+
+        state = uistate.load()
+        self.saved = {key: state.get(key) for key in self.KEYS}
+        self.bridge = ui_qml.Bridge()
+
+    def tearDown(self):
+        from hackiclab import uistate
+
+        uistate.save(**self.saved)
+
+    def test_defaults_carry_every_field(self):
+        data = self.bridge.netbootDefaults
+        for key in ("enabled", "protocol", "httpsOnly", "ipv6", "uri", "mac",
+                    "ip", "mask", "gateway", "dns", "aux", "certText",
+                    "summary", "hasCert", "http"):
+            self.assertIn(key, data)
+
+    def test_form_is_saved(self):
+        from hackiclab import uistate
+
+        self.bridge.saveNetboot({"enabled": True, "protocol": "http",
+                                 "httpsOnly": True, "ipv6": False,
+                                 "uri": "https://pxe.lan/boot.dmg",
+                                 "mask": "255.255.0.0"})
+        self.assertTrue(uistate.get("netboot_enabled"))
+        self.assertEqual(uistate.get("netboot_protocol"), "http")
+        self.assertTrue(uistate.get("netboot_https_only"))
+        self.assertFalse(uistate.get("netboot_ipv6"))
+        self.assertEqual(uistate.get("netboot_mask"), "255.255.0.0")
+        data = self.bridge.netbootDefaults
+        self.assertTrue(data["enabled"])
+        self.assertTrue(data["http"])
+
+    def test_unknown_fields_are_ignored(self):
+        from hackiclab import uistate
+
+        before = uistate.get("netboot_protocol")
+        self.bridge.saveNetboot({"nonsense": "x"})
+        self.assertEqual(uistate.get("netboot_protocol"), before)
+
+    def test_check_accepts_empty_config(self):
+        self.bridge.saveNetboot({"enabled": True, "protocol": "both",
+                                 "uri": "", "mac": "", "ip": "", "gateway": "",
+                                 "dns": ""})
+        self.assertEqual(self.bridge.checkNetboot(), [])
+
+    def test_check_reports_broken_static_ip(self):
+        self.bridge.saveNetboot({"enabled": True, "mac": "aabbccddeeff",
+                                 "ip": "не-адрес", "gateway": "192.168.1.1"})
+        errors = self.bridge.checkNetboot()
+        self.assertTrue(errors)
+
+    def test_certificate_round_trip(self):
+        pem = ("-----BEGIN CERTIFICATE-----\n"
+               "MIIBszCCAVmgAwIBAgIU\n"
+               "-----END CERTIFICATE-----\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "server.pem"
+            path.write_text(pem, encoding="utf-8")
+            text = self.bridge.setNetbootCert(str(path))
+            self.assertIn("1", text)
+            self.assertTrue(self.bridge.netbootDefaults["hasCert"])
+            self.assertEqual(self.bridge.clearNetbootCert(),
+                             i18n.tr.t("admin.cert_none"))
+            self.assertFalse(self.bridge.netbootDefaults["hasCert"])
+
+    def test_certificate_without_pem_is_refused(self):
+        from hackiclab import uistate
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "notes.txt"
+            path.write_text("просто текст", encoding="utf-8")
+            self.assertEqual(self.bridge.setNetbootCert(str(path)),
+                             i18n.tr.t("admin.cert_bad"))
+            self.assertEqual(uistate.get("netboot_cert"), "")
+
+    def test_document_saved_to_disk(self):
+        self.bridge.saveNetboot({"enabled": True, "protocol": "pxe",
+                                 "uri": "tftp://192.168.1.2/boot"})
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "netboot"
+            text = self.bridge.saveNetbootDocument(str(target))
+            self.assertIn("netboot", text)
+            written = target.with_suffix(".txt")
+            self.assertTrue(written.is_file())
+            self.assertIn("PXE", written.read_text(encoding="utf-8"))
+
+    def test_page_is_wired_into_nav(self):
+        main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
+        self.assertIn("AdminPage {}", main)
+        self.assertIn("index === 8 ? adminPage", main)
+        self.assertIn("[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]", main)
+
+    def test_switch_component_is_shared(self):
+        components = ROOT / "hackiclab" / "qml" / "components"
+        self.assertTrue((components / "AppSwitch.qml").is_file())
+        for name in ("AdminPage.qml", "ManualPage.qml"):
+            text = (ROOT / "hackiclab" / "qml" / "pages" / name).read_text(
+                encoding="utf-8")
+            self.assertIn("AppSwitch {", text)
+            self.assertIsNone(re.search(r"(?<!App)Switch \{", text))
 
 
 class QmlLoadTests(unittest.TestCase):

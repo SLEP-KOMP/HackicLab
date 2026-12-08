@@ -116,6 +116,20 @@ STRING_KEYS = (
     "sources.status.limited", "sources.unknown_title",
     "sources.unknown_hint", "sources.unknown_suggest",
     "sources.unknown_opened", "sources.unknown_failed",
+    "admin.title", "admin.subtitle", "admin.intro", "admin.netboot_title",
+    "admin.enable", "admin.netboot_desc", "admin.protocol",
+    "admin.protocol_both", "admin.protocol_pxe", "admin.protocol_http",
+    "admin.https_only", "admin.https_only_desc", "admin.ipv6", "admin.uri",
+    "admin.uri_placeholder", "admin.uri_desc", "admin.aux", "admin.aux_desc",
+    "admin.static_title", "admin.static_desc", "admin.mac", "admin.ip",
+    "admin.mask", "admin.gateway", "admin.dns", "admin.cert_title",
+    "admin.cert_desc", "admin.cert_pick", "admin.cert_clear",
+    "admin.cert_none", "admin.cert_set", "admin.cert_bad",
+    "admin.cert_read_error", "admin.cert_filter", "admin.doc_filter",
+    "admin.check", "admin.check_ok",
+    "admin.check_bad", "admin.save_doc", "admin.save_doc_hint",
+    "admin.doc_saved", "admin.doc_error", "admin.summary_off",
+    "admin.summary_on",
     "about.tagline", "about.version", "about.whatis", "about.whatis_text",
     "about.disc", "about.disc_text", "about.link_releases",
     "about.link_github", "about.link_issues",
@@ -211,6 +225,72 @@ _CONNECTOR_KEYS = {0: "usbmap.conn_usb2", 3: "usbmap.conn_usb3",
 
 STATUS_TONES = {"native": "ok", "patched": "warn", "limited": "err"}
 SUPPORT_TONES = {"full": "ok", "partial": "warn", "none": "err"}
+
+#: Поле формы «Для админов» → ключ в uistate.
+_NETBOOT_FIELDS = {
+    "enabled": "netboot_enabled",
+    "protocol": "netboot_protocol",
+    "httpsOnly": "netboot_https_only",
+    "ipv6": "netboot_ipv6",
+    "uri": "netboot_uri",
+    "mac": "netboot_mac",
+    "ip": "netboot_ip",
+    "mask": "netboot_mask",
+    "gateway": "netboot_gateway",
+    "dns": "netboot_dns",
+    "aux": "netboot_aux",
+}
+
+
+#: Имя поля формы → атрибут NetbootConfig (совпадают, кроме одного).
+_NETBOOT_ATTRS = {"httpsOnly": "https_only"}
+
+
+def _netboot_attr(field: str) -> str:
+    return _NETBOOT_ATTRS.get(field, field)
+
+
+def netboot_config():
+    """NetbootConfig из сохранённого состояния (общий для страницы и сборки)."""
+    from . import uistate
+    from .knowledge import netboot as nb
+
+    state = uistate.load()
+    blank = nb.NetbootConfig()
+    values = {}
+    for field, key in _NETBOOT_FIELDS.items():
+        attr = _netboot_attr(field)
+        stored = state.get(key)
+        values[attr] = getattr(blank, attr) if stored is None else stored
+    values["protocol"] = str(values["protocol"] or "both")
+    values["mask"] = str(values["mask"] or "255.255.255.0")
+    values["cert_pem"] = str(state.get("netboot_cert") or "")
+    return nb.NetbootConfig(**values)
+
+
+def netboot_cert_text(pem: str) -> str:
+    """Короткая подпись загруженного сертификата."""
+    if not (pem or "").strip():
+        return tr.t("admin.cert_none")
+    first = next((line.strip() for line in pem.splitlines() if line.strip()), "")
+    count = pem.count("BEGIN CERTIFICATE")
+    return tr.t("admin.cert_set").format(
+        count=count, first=first[:48] if first else "—")
+
+
+def netboot_summary(cfg) -> str:
+    """Словами: что попадёт в следующую сборку."""
+    from .knowledge import netboot as nb
+
+    if not cfg.enabled:
+        return tr.t("admin.summary_off")
+    mode = {"both": tr.t("admin.protocol_both"),
+            "pxe": tr.t("admin.protocol_pxe"),
+            "http": tr.t("admin.protocol_http")}.get(cfg.protocol, "")
+    if cfg.https_only:
+        mode += " · " + tr.t("admin.https_only")
+    return tr.t("admin.summary_on").format(
+        mode=mode, drivers=len(nb.drivers(cfg)))
 
 
 def config_meta(cfg) -> str:
@@ -416,6 +496,7 @@ class Bridge(QObject):
     usbMapChanged = Signal()
     diskMapChanged = Signal()
     installersChanged = Signal()
+    netbootChanged = Signal()
     message = Signal(str, str)  # текст, тон (ok/warn/err/info)
 
     def __init__(self, theme: str = "dark", accent: str = ""):
@@ -1428,6 +1509,113 @@ class Bridge(QObject):
         text = tr.t("sources.unknown_failed")
         self.message.emit(text, "warn")
         return text
+
+    # --- для админов: сетевая загрузка (PXE / HTTP(S)) ---
+    @Property("QVariantMap", notify=netbootChanged)
+    def netbootDefaults(self):
+        """Текущие сохранённые параметры сетевой загрузки."""
+        from .knowledge import netboot as nb
+
+        cfg = netboot_config()
+        return {
+            "enabled": cfg.enabled, "protocol": cfg.protocol,
+            "httpsOnly": cfg.https_only, "ipv6": cfg.ipv6, "uri": cfg.uri,
+            "mac": cfg.mac, "ip": cfg.ip, "mask": cfg.mask,
+            "gateway": cfg.gateway, "dns": cfg.dns, "aux": cfg.aux,
+            "hasCert": bool(cfg.cert_pem.strip()),
+            "certText": netboot_cert_text(cfg.cert_pem),
+            "http": cfg.wants_http,
+            "summary": netboot_summary(cfg),
+            "drivers": len(nb.drivers(cfg)) if cfg.enabled else 0,
+        }
+
+    @Slot("QVariantMap")
+    def saveNetboot(self, values) -> None:
+        """Сохраняет форму: сборка читает состояние, а не страницу."""
+        from . import uistate
+
+        changes = {}
+        for field, key in _NETBOOT_FIELDS.items():
+            if field not in values:
+                continue
+            raw = values[field]
+            if field in ("enabled", "httpsOnly", "ipv6", "aux"):
+                changes[key] = bool(raw)
+            else:
+                changes[key] = str(raw or "").strip()
+        if not changes:
+            return
+        uistate.save(**changes)
+        self.netbootChanged.emit()
+
+    @Slot(result="QVariantList")
+    def checkNetboot(self):
+        """Ошибки параметров; пустой список — сборка готова их использовать."""
+        from .knowledge import netboot as nb
+
+        cfg = netboot_config()
+        errors = [str(item) for item in nb.validate(cfg)]
+        if errors:
+            self.message.emit(tr.t("admin.check_bad"), "warn")
+        else:
+            self.message.emit(tr.t("admin.check_ok"), "ok")
+        return errors
+
+    @Slot(str, result=str)
+    def netbootDocument(self) -> str:
+        from .knowledge import netboot as nb
+
+        return nb.server_instructions(netboot_config())
+
+    @Slot(str, result=str)
+    def saveNetbootDocument(self, path: str) -> str:
+        from .knowledge import netboot as nb
+
+        raw = str(path or "").strip().strip('"')
+        if not raw:
+            return tr.t("admin.doc_error").format(error="—")
+        target = Path(raw)
+        if target.suffix == "":
+            target = target.with_suffix(".txt")
+        try:
+            target.write_text(nb.server_instructions(netboot_config()),
+                              encoding="utf-8")
+        except OSError as exc:
+            text = tr.t("admin.doc_error").format(error=exc)
+            self.message.emit(text, "err")
+            return text
+        text = tr.t("admin.doc_saved").format(path=target)
+        self.message.emit(text, "ok")
+        return text
+
+    @Slot(str, result=str)
+    def setNetbootCert(self, path: str) -> str:
+        """Читает PEM-файл и сохраняет его содержимое для NVRAM."""
+        from . import uistate
+
+        raw = str(path or "").strip().strip('"')
+        if not raw:
+            return ""
+        try:
+            text = Path(raw).read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            result = tr.t("admin.cert_read_error").format(error=exc)
+            self.message.emit(result, "err")
+            return result
+        if "BEGIN CERTIFICATE" not in text:
+            self.message.emit(tr.t("admin.cert_bad"), "err")
+            return tr.t("admin.cert_bad")
+        uistate.save(netboot_cert=text)
+        self.netbootChanged.emit()
+        return netboot_cert_text(text)
+
+    @Slot(result=str)
+    def clearNetbootCert(self) -> str:
+        from . import uistate
+
+        uistate.save(netboot_cert="")
+        self.netbootChanged.emit()
+        return netboot_cert_text("")
 
     @Slot(str)
     def check(self, path: str) -> None:

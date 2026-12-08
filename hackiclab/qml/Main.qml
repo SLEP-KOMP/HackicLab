@@ -253,11 +253,12 @@ ApplicationWindow {
                                        : index === 5 ? installersPage
                                        : index === 6 ? sourcesPage
                                        : index === 7 ? supportPage
+                                       : index === 8 ? adminPage
                                        : index === 9 ? settingsPage
                                        : index === 10 ? aboutPage
                                        : placeholderPage
                         onLoaded: {
-                            const real = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10]
+                            const real = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
                             if (real.indexOf(index) === -1) {
                                 item.title = root.pageTitles[index]
                                 item.sub = root.pageSubs[index]
@@ -314,6 +315,7 @@ ApplicationWindow {
     Component { id: sourcesPage; SourcesPage {} }
     Component { id: settingsPage; SettingsPage {} }
     Component { id: supportPage; SupportPage {} }
+    Component { id: adminPage; AdminPage {} }
     Component { id: aboutPage; AboutPage {} }
     Component { id: placeholderPage; PlaceholderPage {} }
 
