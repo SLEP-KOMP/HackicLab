@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 from .. import uistate
 from ..builder import BuildOptions, BuildPlan
 from ..i18n import tr
-from ._common import FlowRow, _efi_root_for, _muted, _val, announce, netboot_options
+from ._common import FlowRow, _efi_root_for, _muted, _val, netboot_options
 from ._workers import BuildWorker, ScanWorker, UsbListWorker
 from .apple_progress import AppleProgressBar
 from .hwview import hardware_rows
@@ -581,18 +581,7 @@ class WizardMixin:
             text = tr.t("wizard.wifi.hint")
         elif step == 5:
             text = tr.t("wizard.hint.options")
-        changed = label.text() != text
         label.setText(text)
-        if changed:
-            # Шаг сменился или выбор другой — проговариваем номер, название
-            # и подсказку: иначе диктор продолжает читать кнопку «Далее».
-            chip = self.wiz_chips[step] if 0 <= step < len(getattr(self, "wiz_chips", [])) else None
-            parts = []
-            if chip is not None:
-                parts.append(chip.text())
-            if text:
-                parts.append(text)
-            announce(". ".join(parts), self)
     def _wiz_fill_hw(self):
         layout = getattr(self, "wiz_hw_rows", None)
         if layout is None:

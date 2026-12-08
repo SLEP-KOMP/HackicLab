@@ -85,16 +85,6 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-Классический интерфейс на Qt Widgets запускается по умолчанию. Новый интерфейс
-на Qt Quick (мастер, проверка EFI и каркас приложения) включается флагом:
-
-```powershell
-python main.py --qml
-```
-
-Его логика общая с классическим: скан железа, сборка EFI и аудит вызывают те же
-классы. Остальные разделы пока открываются в классическом интерфейсе.
-
 Собранный EXE всегда запускается от администратора: права запрашиваются один раз при старте, поэтому запись на флешку идёт без отдельного UAC-подтверждения.
 
 ### macOS
@@ -189,8 +179,6 @@ hackiclab/
                 # config_editor, history, usb_writer, usb_map (UTBMap)
   analyzer/     # модели, анализ файлов, аудит EFI (efi_health), лог OC (oc_log)
   ui/           # главное окно PySide6
-  qml/          # интерфейс Qt Quick: Main.qml, components/, pages/
-  ui_qml.py     # мост QML ↔ Python (Bridge, CheckWorker, run_qml_app)
   assets/acpi/  # встроенные SSDT (.aml)
   i18n.py       # RU/EN переводы
   themes.py     # темы оформления
