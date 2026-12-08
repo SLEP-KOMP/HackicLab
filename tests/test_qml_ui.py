@@ -389,7 +389,7 @@ class UsbMapBridgeTests(unittest.TestCase):
         main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
         self.assertIn("UsbMapPage {}", main)
         self.assertIn("index === 3 ? usbMapPage", main)
-        self.assertIn("[0, 1, 2, 3, 4, 5, 7, 9, 10]", main)
+        self.assertIn("[0, 1, 2, 3, 4, 5, 6, 7, 9, 10]", main)
 
     def test_save_needs_map(self):
         self.assertEqual(self.bridge.saveUsbMap([], str(ROOT)),
@@ -491,7 +491,71 @@ class InstallersBridgeTests(unittest.TestCase):
         main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
         self.assertIn("InstallersPage {}", main)
         self.assertIn("index === 5 ? installersPage", main)
-        self.assertIn("[0, 1, 2, 3, 4, 5, 7, 9, 10]", main)
+        self.assertIn("[0, 1, 2, 3, 4, 5, 6, 7, 9, 10]", main)
+
+
+class SourcesBridgeTests(unittest.TestCase):
+    """Источники: каталог, фильтры, ссылки и подсказка для своего железа."""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import QCoreApplication
+
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def setUp(self):
+        i18n.tr.set_lang("ru")
+        self.bridge = ui_qml.Bridge()
+
+    def test_categories_cover_catalog(self):
+        cats = self.bridge.sourceCategories
+        self.assertEqual(cats[0]["key"], "")
+        keys = [item["key"] for item in cats[1:]]
+        self.assertIn("desktop_amd", keys)
+        self.assertIn("laptop", keys)
+
+    def test_configs_have_badges_and_links(self):
+        rows = self.bridge.sourceConfigs("", "")
+        self.assertGreaterEqual(len(rows), 40)
+        row = next(item for item in rows if item["kexts"] != "")
+        for key in ("heading", "status", "statusTone", "support",
+                    "supportTone", "meta", "note", "links"):
+            self.assertIn(key, row)
+        self.assertIn(row["statusTone"], ("ok", "warn", "err", "muted"))
+        self.assertTrue(row["links"])
+
+    def test_search_and_category_filter(self):
+        laptop = self.bridge.sourceConfigs("", "laptop")
+        self.assertTrue(laptop)
+        self.assertTrue(all("Ноутбук" in item["meta"] for item in laptop))
+        narrowed = self.bridge.sourceConfigs("thinkpad", "laptop")
+        self.assertLess(len(narrowed), len(laptop))
+        self.assertTrue(all("ThinkPad" in item["heading"] for item in narrowed))
+
+    def test_link_groups_are_split(self):
+        groups = self.bridge.sourceGroups()
+        titles = [group["title"] for group in groups]
+        self.assertEqual(len(groups), 4)
+        self.assertIn(i18n.tr.t("sources.guides"), titles)
+        self.assertTrue(all(group["items"] for group in groups))
+        self.assertTrue(all(item["url"].startswith("https://")
+                            for group in groups for item in group["items"]))
+
+    def test_similar_configs_need_profile(self):
+        self.assertEqual(self.bridge.similarConfigs(), [])
+
+    def test_suggest_needs_profile(self):
+        tones: list[str] = []
+        self.bridge.message.connect(lambda text, tone: tones.append(tone))
+        text = self.bridge.suggestConfig()
+        self.assertEqual(text, i18n.tr.t("sources.no_profile"))
+        self.assertEqual(tones, ["warn"])
+
+    def test_page_is_wired_into_nav(self):
+        main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
+        self.assertIn("SourcesPage {}", main)
+        self.assertIn("index === 6 ? sourcesPage", main)
 
 
 class QmlLoadTests(unittest.TestCase):

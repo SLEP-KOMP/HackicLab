@@ -105,6 +105,17 @@ STRING_KEYS = (
     "installers.pick_title", "installers.note", "installers.running",
     "installers.done", "installers.failed", "installers.need_version",
     "installers.full_confirm",
+    "sources.title", "sources.subtitle", "sources.hint", "sources.for_hw",
+    "sources.no_profile", "sources.guides", "sources.hardware",
+    "sources.efi", "sources.community", "sources.search", "sources.all",
+    "sources.configs", "sources.details", "sources.kexts", "sources.ssdt",
+    "sources.quirks", "sources.found", "sources.similar",
+    "sources.cat.desktop_intel", "sources.cat.desktop_amd",
+    "sources.cat.laptop", "sources.cat.mini", "sources.cat.workstation",
+    "sources.status.native", "sources.status.patched",
+    "sources.status.limited", "sources.unknown_title",
+    "sources.unknown_hint", "sources.unknown_suggest",
+    "sources.unknown_opened", "sources.unknown_failed",
     "about.tagline", "about.version", "about.whatis", "about.whatis_text",
     "about.disc", "about.disc_text", "about.link_releases",
     "about.link_github", "about.link_issues",
@@ -197,6 +208,51 @@ def theme_map(theme: str = "dark", accent: str = "") -> dict:
 
 _CONNECTOR_KEYS = {0: "usbmap.conn_usb2", 3: "usbmap.conn_usb3",
                    255: "usbmap.conn_internal"}
+
+STATUS_TONES = {"native": "ok", "patched": "warn", "limited": "err"}
+SUPPORT_TONES = {"full": "ok", "partial": "warn", "none": "err"}
+
+
+def config_meta(cfg) -> str:
+    """Строка «категория · CPU · GPU · macOS» для карточки каталога."""
+    from .knowledge.configs import localize
+
+    return (f"{tr.t('sources.cat.' + cfg.category)} · "
+            f"{localize(cfg.cpu, tr.current)} · "
+            f"{localize(cfg.gpu, tr.current)} · "
+            f"macOS: {localize(cfg.macos, tr.current)}")
+
+
+def config_row(cfg) -> dict:
+    """Словарь карточки каталога: статус, поддержка, кексты, ссылки."""
+    from .knowledge.configs import localize
+    from .knowledge.sources import SOURCES, title_of
+    from .knowledge.support import support_report
+
+    report = support_report(cfg)
+    links = []
+    for key in cfg.sources:
+        src = SOURCES.get(key)
+        if src is not None:
+            links.append({"title": title_of(src, tr.current), "url": src.url})
+    if cfg.url:
+        links.append({"title": tr.t("sources.details"), "url": cfg.url})
+    return {
+        "key": cfg.key,
+        "heading": cfg.heading(tr.current),
+        "status": tr.t("sources.status." + cfg.status),
+        "statusTone": STATUS_TONES.get(cfg.status, "muted"),
+        "support": tr.t("support.level." + report.level),
+        "supportTone": SUPPORT_TONES.get(report.level, "warn"),
+        "supportTip": "\n".join([tr.t("support.tooltip")]
+                                + ["- " + tr.t(key) for key in report.failed]),
+        "meta": config_meta(cfg),
+        "kexts": ", ".join(localize(v, tr.current) for v in cfg.kexts),
+        "ssdts": ", ".join(localize(v, tr.current) for v in cfg.ssdts),
+        "quirks": ", ".join(localize(v, tr.current) for v in cfg.quirks),
+        "note": cfg.text(tr.current),
+        "links": links,
+    }
 
 
 def connector_key(row: dict) -> str:
@@ -1291,6 +1347,87 @@ class Bridge(QObject):
         self._installer_log.append(self._installer_status)
         self.installersChanged.emit()
         self.message.emit(str(text), "err")
+
+    # --- источники: каталог конфигураций и ссылки ---
+    @Property("QVariantList", notify=stringsChanged)
+    def sourceCategories(self):
+        from .knowledge.configs import by_category, categories_of
+
+        out = [{"key": "", "title": tr.t("sources.all"), "count": 0}]
+        for cat in categories_of():
+            count = len(by_category(cat))
+            out.append({"key": cat, "count": count,
+                        "title": f"{tr.t('sources.cat.' + cat)} ({count})"})
+        return out
+
+    @Slot(str, str, result="QVariantList")
+    def sourceConfigs(self, query: str, category: str):
+        """Карточки каталога под строку поиска и категорию."""
+        from .knowledge.configs import search_configs
+
+        return [config_row(cfg) for cfg in
+                search_configs(query or "", category or "")]
+
+    @Slot(result="QVariantList")
+    def similarConfigs(self):
+        """Две ближайшие конфигурации каталога под просканированное железо."""
+        from .knowledge.configs import similar_configs
+
+        if self._profile is None:
+            return []
+        return [{"heading": cfg.heading(tr.current),
+                 "status": tr.t("sources.status." + cfg.status),
+                 "tone": STATUS_TONES.get(cfg.status, "muted"),
+                 "meta": config_meta(cfg)}
+                for cfg in similar_configs(self._profile, limit=2)]
+
+    @Slot(result="QVariantList")
+    def sourceGroups(self):
+        """Ссылки по группам: железо, гайды, EFI, сообщество."""
+        from .knowledge.sources import (
+            GROUP_COMMUNITY,
+            GROUP_EFI,
+            GROUP_GUIDES,
+            GROUP_HARDWARE,
+            note_of,
+            sources_by_group,
+            title_of,
+        )
+
+        out = []
+        groups = ((GROUP_HARDWARE, "sources.hardware"),
+                  (GROUP_GUIDES, "sources.guides"),
+                  (GROUP_EFI, "sources.efi"),
+                  (GROUP_COMMUNITY, "sources.community"))
+        for group, key in groups:
+            items = [{"title": title_of(src, tr.current),
+                      "note": note_of(src, tr.current),
+                      "url": src.url}
+                     for src in sources_by_group(group, tr.current)]
+            out.append({"title": tr.t(key), "items": items})
+        return out
+
+    @Slot(result=str)
+    def suggestConfig(self) -> str:
+        """Открывает issue с обезличенным описанием просканированного железа."""
+        from .knowledge import registry as hw_registry
+
+        if self._profile is None:
+            text = tr.t("sources.no_profile")
+            self.message.emit(text, "warn")
+            return text
+        try:
+            record = hw_registry.find(self._profile) or hw_registry.register(
+                self._profile)
+        except Exception:
+            record = None
+        if record and hw_registry.open_issue(record):
+            text = tr.t("sources.unknown_opened")
+            self.message.emit(text, "ok")
+            return text
+        text = tr.t("sources.unknown_failed")
+        self.message.emit(text, "warn")
+        return text
 
     @Slot(str)
     def check(self, path: str) -> None:
