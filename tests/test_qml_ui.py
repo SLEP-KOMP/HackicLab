@@ -277,6 +277,88 @@ class ManualBridgeTests(unittest.TestCase):
         self.assertEqual(tones, ["warn"])
 
 
+class UsbBridgeTests(unittest.TestCase):
+    """USB: список, фраза подтверждения и отказы. Запись на реальный носитель
+    тесты не запускают — проверяются только защитные ветки."""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import QCoreApplication
+
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def setUp(self):
+        i18n.tr.set_lang("ru")
+        self.bridge = ui_qml.Bridge()
+        self.bridge._usb_devices = [
+            {"device": "F:", "letter": "F:", "disk_number": "3",
+             "label": "USB", "model": "General UDisk", "size": "29 GB",
+             "raw": False},
+        ]
+
+    def test_defaults_come_from_uistate(self):
+        defaults = self.bridge.usbDefaults
+        self.assertIn(defaults["mode"], ("full", "formatted", "repair"))
+        self.assertIn("recovery", defaults)
+
+    def test_recovery_versions_are_available(self):
+        self.assertTrue(self.bridge.recoveryVersions)
+        self.assertIn("key", self.bridge.recoveryVersions[0])
+
+    def test_confirm_phrase_uses_letter(self):
+        self.assertEqual(self.bridge.confirmPhrase("F:"), "WRITE F:")
+
+    def test_confirm_phrase_uses_disk_number(self):
+        self.assertEqual(self.bridge.confirmPhrase("DISK3"), "WRITE DISK3")
+        self.assertEqual(self.bridge.confirmPhrase("DISK 3"), "WRITE DISK 3")
+
+    def test_write_refused_without_source(self):
+        tones: list[str] = []
+        self.bridge.message.connect(lambda text, tone: tones.append(tone))
+        self.bridge.writeUsb({"source": "", "device": "F:", "mode": "full",
+                              "phrase": "WRITE F:"})
+        self.assertEqual(tones, ["warn"])
+        self.assertFalse(self.bridge.usbBusy)
+        self.assertIsNone(self.bridge._usb_worker)
+
+    def test_write_refused_for_unknown_device(self):
+        tones: list[str] = []
+        self.bridge.message.connect(lambda text, tone: tones.append(tone))
+        self.bridge.writeUsb({"source": str(ROOT), "device": "Z:",
+                              "mode": "full", "phrase": "WRITE Z:"})
+        self.assertEqual(tones, ["warn"])
+        self.assertFalse(self.bridge.usbBusy)
+
+    def test_write_refused_on_wrong_phrase(self):
+        tones: list[str] = []
+        self.bridge.message.connect(lambda text, tone: tones.append(tone))
+        self.bridge.writeUsb({"source": str(ROOT), "device": "F:",
+                              "mode": "full", "phrase": "WRITE G:"})
+        self.assertEqual(tones, ["err"])
+        self.assertFalse(self.bridge.usbBusy)
+        self.assertIsNone(self.bridge._usb_worker)
+
+    def test_write_refused_without_phrase(self):
+        tones: list[str] = []
+        self.bridge.message.connect(lambda text, tone: tones.append(tone))
+        self.bridge.writeUsb({"source": str(ROOT), "device": "F:",
+                              "mode": "full", "phrase": ""})
+        self.assertEqual(tones, ["err"])
+        self.assertIsNone(self.bridge._usb_worker)
+
+    def test_verify_needs_real_efi(self):
+        self.assertEqual(self.bridge.verifyUsb(""),
+                         i18n.tr.t("usb.verify_no_efi"))
+        self.assertEqual(self.bridge.verifyUsb(str(ROOT / "нет-папки")),
+                         i18n.tr.t("usb.verify_no_efi"))
+
+    def test_clear_log(self):
+        self.bridge._usb_log = ["строка"]
+        self.bridge.clearUsbLog()
+        self.assertEqual(self.bridge.usbLog, [])
+
+
 class QmlLoadTests(unittest.TestCase):
     """Загрузка QML проверяется в отдельном процессе: Qt Quick не дружит
     с виджетным QApplication, который создают соседние тесты."""

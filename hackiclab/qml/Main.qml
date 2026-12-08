@@ -55,6 +55,24 @@ ApplicationWindow {
     property bool manualScanRequest: false
     onWizardStepChanged: root.applyWizardStep()
     onManualScanRequestChanged: if (root.manualScanRequest) root.applyManualScan()
+    onPageIndexChanged: {
+        if (root.pageIndex === 4) {
+            const usb = root.pageItem("usbPage")
+            if (usb) usb.refreshDevices(false)
+        }
+    }
+
+    // Только для сценариев: выбрать флешку и показать экран подтверждения.
+    property string usbDeviceRequest: ""
+    property bool usbConfirmRequest: false
+    onUsbDeviceRequestChanged: {
+        const usb = root.pageItem("usbPage")
+        if (usb) usb.device = root.usbDeviceRequest
+    }
+    onUsbConfirmRequestChanged: {
+        const usb = root.pageItem("usbPage")
+        if (usb && root.usbConfirmRequest) usb.openConfirm()
+    }
 
     function pageItem(name) {
         for (let i = 0; i < stack.children.length; i++) {
@@ -230,12 +248,13 @@ ApplicationWindow {
                         sourceComponent: index === 0 ? wizardPage
                                        : index === 1 ? manualPage
                                        : index === 2 ? validationPage
+                                       : index === 4 ? usbPage
                                        : index === 7 ? supportPage
                                        : index === 9 ? settingsPage
                                        : index === 10 ? aboutPage
                                        : placeholderPage
                         onLoaded: {
-                            const real = [0, 1, 2, 7, 9, 10]
+                            const real = [0, 1, 2, 4, 7, 9, 10]
                             if (real.indexOf(index) === -1) {
                                 item.title = root.pageTitles[index]
                                 item.sub = root.pageSubs[index]
@@ -286,6 +305,7 @@ ApplicationWindow {
     Component { id: wizardPage; WizardPage {} }
     Component { id: manualPage; ManualPage {} }
     Component { id: validationPage; ValidationPage {} }
+    Component { id: usbPage; UsbPage {} }
     Component { id: settingsPage; SettingsPage {} }
     Component { id: supportPage; SupportPage {} }
     Component { id: aboutPage; AboutPage {} }

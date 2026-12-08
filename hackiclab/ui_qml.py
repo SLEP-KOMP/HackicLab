@@ -73,6 +73,19 @@ STRING_KEYS = (
     "manual.r.kexts", "manual.r.ssdts", "manual.pick", "manual.build",
     "manual.open", "manual.build.ok", "manual.build.fail",
     "build.wifi_airport_native",
+    "usb.title", "usb.subtitle", "usb.source", "usb.source_hint",
+    "usb.source_last", "usb.source_last_none", "usb.refresh",
+    "usb.refreshing", "usb.no_devices", "usb.selected", "usb.choose",
+    "usb.mode_title", "usb.mode_full", "usb.mode_formatted", "usb.mode_repair",
+    "usb.warn_erase", "usb.warn_formatted", "usb.warn_repair",
+    "usb.include_recovery", "usb.include_recovery_desc", "usb.recovery_version",
+    "usb.raw_note", "usb.start", "usb.proceed", "usb.cancel",
+    "usb.confirm_title", "usb.confirm_target", "usb.confirm_action",
+    "usb.confirm_phrase", "usb.confirm_mismatch", "usb.need_source",
+    "usb.need_admin", "usb.running", "usb.done", "usb.failed", "usb.log",
+    "usb.log_clear", "usb.map_label", "usb.verify", "usb.verify_hint", "usb.verify_ok",
+    "usb.verify_bad", "usb.verify_no_efi", "usb.verify_no_manifest",
+    "usb.verify_need_device",
     "about.tagline", "about.version", "about.whatis", "about.whatis_text",
     "about.disc", "about.disc_text", "about.link_releases",
     "about.link_github", "about.link_issues",
@@ -302,6 +315,9 @@ class Bridge(QObject):
     buildResultChanged = Signal()
     issuesChanged = Signal()
     checkingChanged = Signal()
+    usbBusyChanged = Signal()
+    usbDevicesChanged = Signal()
+    usbLogChanged = Signal()
     message = Signal(str, str)  # текст, тон (ok/warn/err/info)
 
     def __init__(self, theme: str = "dark", accent: str = ""):
@@ -320,6 +336,10 @@ class Bridge(QObject):
         self._issues: list[dict] = []
         self._threads: list[object] = []
         self._default_dir = str(Path.home() / "Documents")
+        self._usb_devices: list[dict] = []
+        self._usb_log: list[str] = []
+        self._usb_busy = False
+        self._usb_worker = None
 
     # --- свойства, которые читает QML ---
     @Property("QVariantMap", notify=stringsChanged)
@@ -389,6 +409,51 @@ class Bridge(QObject):
     @Property(str, notify=stringsChanged)
     def language(self):
         return tr.current
+
+    # --- USB ---
+    @Property("QVariantList", notify=usbDevicesChanged)
+    def usbDevices(self):
+        return self._usb_devices
+
+    @Property("QVariantList", notify=usbLogChanged)
+    def usbLog(self):
+        return self._usb_log
+
+    @Property(bool, notify=usbBusyChanged)
+    def usbBusy(self):
+        return self._usb_busy
+
+    @Property("QVariantList", constant=True)
+    def recoveryVersions(self):
+        from .builder.recovery import MACOS_VERSIONS
+
+        return [{"key": item.name, "title": item.name} for item in MACOS_VERSIONS]
+
+    @Property("QVariantMap", constant=True)
+    def usbDefaults(self):
+        from . import uistate
+
+        return {
+            "mode": str(uistate.get("usb_mode", "full") or "full"),
+            "recovery": bool(uistate.get("usb_recovery", True)),
+            "source": str(uistate.get("usb_source", "") or ""),
+            "map": bool(uistate.get("usb_map", True)),
+        }
+
+    @Slot(str, result=str)
+    def confirmPhrase(self, device: str) -> str:
+        """Фраза подтверждения ровно по тому, что видно в поле."""
+        raw = (device or "").strip().upper()
+        if len(raw) == 2 and raw.endswith(":"):
+            return f"WRITE {raw}"
+        for item in self._usb_devices:
+            if item.get("device") == device:
+                number = str(item.get("disk_number", "") or "").strip()
+                if number:
+                    return f"WRITE DISK {number}"
+        if raw.startswith("DISK"):
+            return f"WRITE {raw}"
+        return f"WRITE {raw}" if raw else ""
 
     @Property(bool, notify=busyChanged)
     def busy(self):
@@ -735,6 +800,150 @@ class Bridge(QObject):
         limit = index_of("Sonoma")
         pos = index_of(name)
         return limit >= 0 and 0 <= pos <= limit
+
+    # --- USB: список флешек, запись, проверка ---
+    @Slot()
+    def refreshUsb(self) -> None:
+        from .ui._workers import UsbListWorker
+
+        if self._usb_busy:
+            return
+        worker = UsbListWorker()
+        self._threads.append(worker)
+        worker.done.connect(self._usb_devices_done)
+        worker.failed.connect(self._usb_devices_failed)
+        worker.finished.connect(lambda: self._drop(worker))
+        worker.start()
+
+    def _usb_devices_done(self, devices) -> None:
+        rows = []
+        for dev in devices or []:
+            rows.append({
+                "device": str(getattr(dev, "device", "") or ""),
+                "label": str(getattr(dev, "label", "") or ""),
+                "model": str(getattr(dev, "model", "") or ""),
+                "size": str(getattr(dev, "size", "") or ""),
+                "letter": str(getattr(dev, "letter", "") or ""),
+                "disk_number": str(getattr(dev, "disk_number", "") or ""),
+                "raw": bool(getattr(dev, "raw", False)),
+            })
+        self._usb_devices = rows
+        self.usbDevicesChanged.emit()
+        if not rows:
+            self.message.emit(tr.t("usb.no_devices"), "warn")
+
+    def _usb_devices_failed(self, text: str) -> None:
+        self._usb_devices = []
+        self.usbDevicesChanged.emit()
+        self.message.emit(text or tr.t("usb.no_devices"), "err")
+
+    @Slot(str, bool, str, bool)
+    def saveUsbSettings(self, mode: str, recovery: bool, source: str,
+                        make_map: bool) -> None:
+        from . import uistate
+
+        if mode in ("full", "formatted", "repair"):
+            uistate.save(usb_mode=mode)
+        uistate.save(usb_recovery=bool(recovery), usb_source=str(source or ""),
+                     usb_map=bool(make_map))
+
+    @Slot()
+    def clearUsbLog(self) -> None:
+        self._usb_log = []
+        self.usbLogChanged.emit()
+
+    @Slot(str, result=str)
+    def verifyUsb(self, path: str) -> str:
+        """Сверка записанной флешки с манифестом сборки (только чтение)."""
+        from .builder.integrity_manifest import verify_manifest
+
+        raw = (path or "").strip().strip('"')
+        if not raw:
+            return tr.t("usb.verify_no_efi")
+        root = Path(raw)
+        if root.is_dir() and (root / "EFI").is_dir():
+            root = root / "EFI"
+        if not (root / "OC" / "config.plist").is_file():
+            return tr.t("usb.verify_no_efi")
+        report = verify_manifest(root)
+        if report is None:
+            return tr.t("usb.verify_no_manifest")
+        if report.ok:
+            return tr.t("usb.verify_ok").format(count=report.checked)
+        return tr.t("usb.verify_bad").format(count=report.drift)
+
+    @Slot("QVariantMap")
+    def writeUsb(self, request) -> None:
+        """Запись EFI на флешку. Запускается только с точной фразой-подтверждением."""
+        from .builder.usb_writer import is_admin
+        from .ui._workers import USBWriteWorker
+
+        if self._usb_busy:
+            return
+        source_raw = str(request.get("source", "") or "").strip().strip('"')
+        device = str(request.get("device", "") or "")
+        mode = str(request.get("mode", "full") or "full")
+        phrase = str(request.get("phrase", "") or "").strip().upper()
+        recovery = str(request.get("recovery", "") or "")
+        make_map = bool(request.get("map", False))
+        if mode not in ("full", "formatted", "repair"):
+            mode = "full"
+        if not source_raw or not Path(source_raw).is_dir():
+            self.message.emit(tr.t("usb.need_source"), "warn")
+            return
+        if device not in [item["device"] for item in self._usb_devices]:
+            self.message.emit(tr.t("usb.no_devices"), "warn")
+            return
+        expected = self.confirmPhrase(device)
+        if not expected or phrase != expected.upper():
+            self.message.emit(f"{tr.t('usb.confirm_mismatch')} {expected}", "err")
+            return
+        if not is_admin():
+            self.message.emit(tr.t("usb.need_admin"), "err")
+            return
+
+        self._usb_busy = True
+        self._usb_log = [tr.t("usb.running")]
+        self.usbBusyChanged.emit()
+        self.usbLogChanged.emit()
+        worker = USBWriteWorker(
+            Path(source_raw), device, mode in ("formatted", "repair"),
+            recovery, "", make_map,
+        )
+        self._usb_worker = worker
+        worker.signal.connect(self._usb_log_line)
+        worker.done.connect(self._usb_write_done)
+        worker.failed.connect(self._usb_write_failed)
+        worker.finished.connect(lambda: self._drop(worker))
+        worker.start()
+
+    def _usb_log_line(self, text: str) -> None:
+        self._usb_log.append(str(text))
+        self.usbLogChanged.emit()
+
+    def _usb_write_done(self, result) -> None:
+        self._usb_busy = False
+        self._usb_worker = None
+        self.usbBusyChanged.emit()
+        ok = bool(getattr(result, "ok", False))
+        letter = str(getattr(result, "target_letter", "") or "")
+        error = str(getattr(result, "error", "") or "")
+        if ok:
+            self._usb_log.append(f"{tr.t('usb.done')} → {letter}")
+            self.usbLogChanged.emit()
+            self.message.emit(f"{tr.t('usb.done')} → {letter}", "ok")
+        else:
+            self._usb_log.append(f"ERROR: {error}")
+            self.usbLogChanged.emit()
+            self.message.emit(error or tr.t("usb.failed"), "err")
+
+    def _usb_write_failed(self, text: str) -> None:
+        self._usb_busy = False
+        self._usb_worker = None
+        self.usbBusyChanged.emit()
+        self._usb_log.append(f"ERROR: {text}")
+        self.usbLogChanged.emit()
+        self.message.emit(str(text), "err")
 
     @Slot(str)
     def check(self, path: str) -> None:

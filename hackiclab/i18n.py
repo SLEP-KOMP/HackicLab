@@ -608,6 +608,7 @@ T = {
         "usb.running": "Идёт запись…",
         "usb.log": "Журнал записи",
         "usb.log_clear": "Очистить журнал",
+        "usb.map_label": "UTBMap / карта USB-портов",
         "usb.log_save": "Сохранить журнал…",
         "usb.backups.title": "Резервные копии EFI",
         "usb.backups.hint": "Копии создаются автоматически перед перезаписью EFI на флешке. Восстановление вернёт копию на выбранную флешку, текущая EFI тоже сохранится в бэкап.",
@@ -645,6 +646,7 @@ T = {
         "usb.include_recovery_desc": "Скачивает загрузочные файлы Apple (~1 ГБ) и кладёт их в com.apple.recovery.boot — с флешки можно загрузиться в восстановление и установить macOS.",
         "usb.recovery_version": "Версия macOS",
         "usb.need_source": "Выберите папку с собранной EFI.",
+        "usb.need_admin": "Нужны права администратора: перезапустите HackicLab от имени администратора.",
         "usb.need_confirm": "Сначала подтвердите запись.",
         # installers
         "nav.installers": "Установщики",
@@ -1539,6 +1541,7 @@ T = {
         "usb.running": "Writing…",
         "usb.log": "Write log",
         "usb.log_clear": "Clear log",
+        "usb.map_label": "UTBMap / USB port map",
         "usb.log_save": "Save log…",
         "usb.backups.title": "EFI backups",
         "usb.backups.hint": "Backups are created automatically before an EFI is overwritten on a USB drive. Restoring returns a copy to the selected drive and backs up the current EFI first.",
@@ -1576,6 +1579,7 @@ T = {
         "usb.include_recovery_desc": "Downloads Apple boot files (~1 GB) into com.apple.recovery.boot, so the stick can boot into Recovery and install macOS.",
         "usb.recovery_version": "macOS version",
         "usb.need_source": "Choose the folder with the built EFI.",
+        "usb.need_admin": "Administrator rights are required — restart HackicLab as administrator.",
         "usb.need_confirm": "Confirm the write first.",
         # installers
         "nav.installers": "Installers",
