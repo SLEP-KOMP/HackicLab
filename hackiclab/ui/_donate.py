@@ -229,5 +229,6 @@ class DonateMixin:
         QDesktopServices.openUrl(QUrl(self._DONATE_ALERTS_URL))
     def _copy_wallet(self):
         QGuiApplication.clipboard().setText(self._DONATE_WALLET)
-        self.statusBar().showMessage(
-            tr.t("donate.copied").format(wallet=self._DONATE_WALLET), 5000)
+        text = tr.t("donate.copied").format(wallet=self._DONATE_WALLET)
+        self.statusBar().showMessage(text, 5000)
+        self._toast(text)

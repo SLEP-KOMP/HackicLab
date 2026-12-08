@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import uistate
+from ..design_tokens import SPACE_L, SPACE_M, SPACE_XS
 from ..i18n import tr
 from ._common import (
     COLUMN_MAX_WIDTH,
@@ -33,6 +34,8 @@ from ._common import (
     install_qt_translator,
     sidebar_width,
 )
+from .components import card as _card_frame
+from .components import fade_in, show_toast
 from .nav_highlight import NavList
 
 
@@ -180,11 +183,16 @@ class CoreMixin:
         self._adapt_page_margins()
         self._go_page(0)
     def _card(self, parent):
-        w = QFrame(parent); w.setObjectName("card"); return w
+        """Карточка из общего набора компонентов (см. ``ui/components.py``)."""
+        return _card_frame(parent)
+
+    def _toast(self, text: str, msec: int = 2600):
+        """Короткое подтверждение поверх окна вместо строки статуса."""
+        return show_toast(self, text, msec)
     def _page_header(self, page, layout, title_key: str, subtitle_key: str | None = None):
         """Заголовок страницы: крупный заголовок и, если нужен, короткое пояснение."""
         head = QVBoxLayout()
-        head.setSpacing(4)
+        head.setSpacing(SPACE_XS)
         head.addWidget(_h1(page, tr.t(title_key)))
         if subtitle_key:
             sub = _muted(page, tr.t(subtitle_key))
@@ -194,12 +202,12 @@ class CoreMixin:
     def _stat_tiles(self, page, layout, items):
         """Ряд плиток-метрик: крупное значение и короткая подпись."""
         row = QHBoxLayout()
-        row.setSpacing(12)
+        row.setSpacing(SPACE_M)
         for value, caption in items:
             tile = self._card(page)
             tv = QVBoxLayout(tile)
-            tv.setContentsMargins(16, 14, 16, 14)
-            tv.setSpacing(2)
+            tv.setContentsMargins(SPACE_L, SPACE_M, SPACE_L, SPACE_M)
+            tv.setSpacing(SPACE_XS)
             big = QLabel(str(value), tile)
             big.setObjectName("tileValue")
             cap = QLabel(caption, tile)
@@ -357,6 +365,7 @@ class CoreMixin:
             self._set_nav_corner(True)
             self.stack.setCurrentIndex(index)
             self._sync_corner_buttons()
+            self._fade_current_page()
             return
         self._set_nav_corner(False)
         self.nav.setCurrentRow(row)
@@ -367,6 +376,16 @@ class CoreMixin:
         if stack is not None and 0 <= page < stack.count() and stack.currentIndex() != page:
             stack.setCurrentIndex(page)
             self._sync_corner_buttons()
+            self._fade_current_page()
+    def _fade_current_page(self) -> None:
+        """Мягко проявляет открытую страницу; в тестах и offscreen — без анимации."""
+        stack = getattr(self, "stack", None)
+        if stack is None:
+            return
+        page = stack.currentWidget()
+        if page is not None:
+            fade_in(page)
+
     def _corner_nav_row(self) -> int:
         """Строка меню, которая остаётся «текущей» на страницах угла."""
         rows = getattr(self, "_nav_rows", [])

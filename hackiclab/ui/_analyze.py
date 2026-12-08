@@ -221,6 +221,7 @@ class AnalyzeMixin:
             out.write_text(json.dumps(self.profile.to_dict(), ensure_ascii=False, indent=2),
                            encoding="utf-8")
             self.statusBar().showMessage(f"{tr.t('scan.saved')}: {out}", 4000)
+            self._toast(f"{tr.t('scan.saved')}: {out.name}", 3200)
         except Exception as e:
             QMessageBox.warning(self, tr.t("scan.save_title"), str(e))
     def _on_macos_change(self):

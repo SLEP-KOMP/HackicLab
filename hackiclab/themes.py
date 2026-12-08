@@ -15,6 +15,17 @@ from __future__ import annotations
 import sys
 from dataclasses import dataclass, replace
 
+from .design_tokens import (
+    FONT_BODY,
+    FONT_H1,
+    FONT_H2,
+    FONT_MUTED,
+    FONT_TILE,
+    RADIUS_L,
+    RADIUS_M,
+    RADIUS_PILL,
+)
+
 
 @dataclass(frozen=True)
 class Palette:
@@ -443,7 +454,7 @@ QWidget {{
     background-color: transparent;
     color: {p.text};
     font-family: 'Segoe UI Variable Text', 'Segoe UI';
-    font-size: 13px;
+    font-size: {FONT_BODY}px;
 }}
 QMainWindow, QDialog {{ background: {bg}; {bg_image} }}
 #pageRoot {{ background: {window}; }}
@@ -521,7 +532,7 @@ QPushButton#cornerBtn:checked {{
 }}
 QPushButton#chip {{
     background: {p.input_bg}; border: 1px solid {border}; color: {p.text};
-    border-radius: 15px; padding: 6px 16px; font-size: 12px; font-weight: 600;
+    border-radius: {RADIUS_PILL}px; padding: 6px 16px; font-size: {FONT_MUTED}px; font-weight: 600;
 }}
 QPushButton#chip:hover {{ border-color: {p.accent}; color: {p.accent}; background: {hover}; }}
 QPushButton#chip:focus {{ border-color: {p.accent}; color: {p.accent}; }}
@@ -534,13 +545,13 @@ QPushButton#chip:checked {{
 }}
 #card {{
     background: {surface}; border: 1px solid {border};
-    border-radius: 14px;
+    border-radius: {RADIUS_L}px;
 }}
-QLabel#h1 {{ font-size: 26px; font-weight: 800; letter-spacing: -0.3px; color: {p.text}; }}
-QLabel#tileValue {{ font-size: 20px; font-weight: 700; color: {p.text}; }}
-QLabel#h2 {{ font-size: 13px; font-weight: 700; color: {p.text}; letter-spacing: 0.2px; }}
+QLabel#h1 {{ font-size: {FONT_H1}px; font-weight: 800; letter-spacing: -0.3px; color: {p.text}; }}
+QLabel#tileValue {{ font-size: {FONT_TILE}px; font-weight: 700; color: {p.text}; }}
+QLabel#h2 {{ font-size: {FONT_H2}px; font-weight: 700; color: {p.text}; letter-spacing: 0.2px; }}
 QLabel#val {{ font-size: 13px; color: {p.text}; }}
-QLabel#muted, QLabel#kv {{ color: {p.muted}; font-size: 12px; }}
+QLabel#muted, QLabel#kv {{ color: {p.muted}; font-size: {FONT_MUTED}px; }}
 QLabel#ok {{ color: {p.ok}; font-size: 12px; font-weight: 600; }}
 QLabel#warn {{ color: {p.warn}; font-size: 12px; font-weight: 600; }}
 QLabel#err {{ color: {p.danger}; font-size: 12px; font-weight: 600; }}
@@ -605,6 +616,39 @@ QCheckBox::indicator {{
 QCheckBox::indicator:hover {{ border-color: {p.accent}; }}
 QCheckBox::indicator:checked {{ background: {_accent(p)}; border-color: {p.accent}; }}
 QCheckBox::indicator:checked:hover {{ background: {_accent_hover(p)}; }}
+/* --- Компоненты на дизайн-токенах --- */
+QLabel#banner {{
+    border-radius: {RADIUS_M}px; padding: 8px 12px;
+    font-size: {FONT_MUTED}px; border: 1px solid transparent;
+}}
+QLabel#banner[tone="info"] {{
+    color: {p.text}; background: {soft};
+    border-color: {_rgba(p.accent, 0.35)};
+}}
+QLabel#banner[tone="ok"] {{
+    color: {p.ok}; background: {_rgba(p.ok, 0.12)};
+    border-color: {_rgba(p.ok, 0.35)};
+}}
+QLabel#banner[tone="warn"] {{
+    color: {p.warn}; background: {_rgba(p.warn, 0.12)};
+    border-color: {_rgba(p.warn, 0.40)};
+}}
+QLabel#banner[tone="err"] {{
+    color: {p.danger}; background: {_rgba(p.danger, 0.12)};
+    border-color: {_rgba(p.danger, 0.40)};
+}}
+QFrame#emptyState {{
+    background: {_rgba(p.border, 0.14)}; border: 1px dashed {border};
+    border-radius: {RADIUS_M}px;
+}}
+QLabel#emptyTitle {{ font-size: {FONT_BODY}px; font-weight: 600; color: {p.text}; }}
+QLabel#toast {{
+    background: {_rgba(p.panel, 0.97)}; color: {p.text};
+    border: 1px solid {border}; border-radius: {RADIUS_M}px;
+    padding: 8px 16px; font-size: {FONT_MUTED}px;
+}}
+QFrame#divider {{ background: {_rgba(p.border, 0.55)}; border: none; }}
+
 QSplitter::handle {{ background: {border}; }}
 QLineEdit {{
     background: {field}; border: 1px solid {border}; border-radius: 9px;
