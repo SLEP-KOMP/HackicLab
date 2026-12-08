@@ -30,6 +30,7 @@ from ._common import (
     WINDOW_DESIRED,
     _h1,
     _muted,
+    announce,
     fit_window_size,
     install_qt_translator,
     sidebar_width,
@@ -385,6 +386,39 @@ class CoreMixin:
         page = stack.currentWidget()
         if page is not None:
             fade_in(page)
+        self._announce_page()
+
+    def _page_title(self, page) -> str:
+        """Название раздела для диктора: из меню или из кнопки угла."""
+        stack = getattr(self, "stack", None)
+        if stack is None or page is None:
+            return ""
+        index = self._page_index(page)
+        for row, page_index in enumerate(getattr(self, "_nav_rows", [])):
+            if page_index == index and 0 <= row < self.nav.count():
+                item = self.nav.item(row)
+                # У пункта меню текст лежит в подписи-виджете, а строка пункта
+                # пустая — берём роль доступного текста, её же читает диктор.
+                title = item.data(Qt.ItemDataRole.AccessibleTextRole) or item.text()
+                return str(title or "")
+        for btn, corner in (
+            (getattr(self, "btn_settings", None), getattr(self, "page_settings", None)),
+            (getattr(self, "btn_about", None), getattr(self, "page_about", None)),
+        ):
+            if corner is None or btn is None:
+                continue
+            if corner is page or self._page_index(corner) == index:
+                return btn.text()
+        return ""
+
+    def _announce_page(self) -> None:
+        """Озвучивает открытый раздел: смену QStackedWidget диктор не замечает."""
+        stack = getattr(self, "stack", None)
+        if stack is None:
+            return
+        title = self._page_title(stack.currentWidget())
+        if title:
+            announce(title, self)
 
     def _corner_nav_row(self) -> int:
         """Строка меню, которая остаётся «текущей» на страницах угла."""

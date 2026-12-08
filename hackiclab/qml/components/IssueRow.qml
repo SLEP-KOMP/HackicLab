@@ -12,6 +12,24 @@ Rectangle {
                                        : tone === "warn" ? theme.warn
                                        : tone === "ok" ? theme.ok : theme.muted
 
+    // Строка отчёта читается целиком, с тоном: цвет полоски диктору не виден.
+    readonly property var strings: bridge.strings
+
+    Accessible.role: Accessible.StaticText
+    Accessible.name: {
+        const s = issueRow.strings
+        const tone = issueRow.tone === "err" ? (s["issue.tone_err"] || "Ошибка")
+                   : issueRow.tone === "warn" ? (s["issue.tone_warn"] || "Предупреждение")
+                   : issueRow.tone === "ok" ? (s["issue.tone_ok"] || "Готово")
+                   : (s["issue.tone_info"] || "Сведения")
+        let text = tone + ": " + issueRow.title
+        if (issueRow.detail !== "")
+            text += ". " + issueRow.detail
+        if (issueRow.fix !== "")
+            text += ". " + (s["issue.fix"] || "Как исправить") + ": " + issueRow.fix
+        return text
+    }
+
     implicitHeight: body.implicitHeight + theme.space_m * 2
     radius: theme.radius_m
     color: theme.surface

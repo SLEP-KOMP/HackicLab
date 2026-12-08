@@ -18,6 +18,10 @@ Rectangle {
     opacity: 0
     z: 1000
 
+    // Всплывающее сообщение должно быть услышано сразу и целиком.
+    Accessible.role: Accessible.AlertMessage
+    Accessible.name: label.text
+
     anchors.right: parent ? parent.right : undefined
     anchors.top: parent ? parent.top : undefined
     anchors.rightMargin: theme.space_xl
@@ -47,5 +51,8 @@ Rectangle {
         fadeOut.stop()
         fadeIn.start()
         hideTimer.restart()
+        if (text !== "")
+            Accessible.announce(text, toast.tone === "err" ? Accessible.AssertiveAnnouncement
+                                                          : Accessible.PoliteAnnouncement)
     }
 }

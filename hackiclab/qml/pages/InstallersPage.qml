@@ -129,6 +129,7 @@ Item {
                         font.pixelSize: theme.font_small
                     }
                     AppCombo {
+                        accessibleLabel: (page.s["installers.version"] || "Версия macOS")
                         Layout.fillWidth: true
                         options: page.versions
                         currentKey: page.version
@@ -145,6 +146,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: theme.space_s
                         AppField {
+                            accessibleLabel: (page.s["installers.dest"] || "Папка загрузок")
                             Layout.fillWidth: true
                             text: bridge.installersDir
                             readOnly: true

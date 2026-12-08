@@ -160,6 +160,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: theme.space_m
                     AppSwitch {
+                        accessibleLabel: (page.s["manual.laptop"] || "Ноутбук")
                         checked: page.laptop
                         onToggled: {
                             page.laptop = checked
@@ -182,6 +183,9 @@ Item {
                         from: 2
                         to: 64
                         value: page.cores
+                        Accessible.role: Accessible.SpinBox
+                        Accessible.name: page.s["manual.cores"] || "Ядра"
+                        Accessible.focusable: true
                         implicitHeight: 34
                         onValueModified: {
                             page.cores = value
@@ -192,6 +196,7 @@ Item {
 
                 Text { text: page.s["manual.cpu"] || "Процессор"; color: theme.muted; font.pixelSize: theme.font_small }
                 AppCombo {
+                    accessibleLabel: (page.s["manual.cpu"] || "Процессор")
                     Layout.fillWidth: true
                     options: page.cpus
                     currentKey: page.cpuKey
@@ -200,6 +205,7 @@ Item {
 
                 Text { text: page.s["manual.gpu"] || "Графика"; color: theme.muted; font.pixelSize: theme.font_small }
                 AppCombo {
+                    accessibleLabel: (page.s["manual.gpu"] || "Графика")
                     Layout.fillWidth: true
                     options: page.gpus
                     currentKey: page.gpuKey
@@ -208,6 +214,7 @@ Item {
 
                 Text { text: page.s["manual.audio"] || "Аудиокодек"; color: theme.muted; font.pixelSize: theme.font_small }
                 AppField {
+                    accessibleLabel: (page.s["manual.audio"] || "Аудиокодек")
                     Layout.fillWidth: true
                     text: page.audio
                     placeholderText: page.s["manual.audio_ph"] || "ALC256"
@@ -217,6 +224,7 @@ Item {
 
                 Text { text: page.s["manual.eth"] || "Ethernet"; color: theme.muted; font.pixelSize: theme.font_small }
                 AppCombo {
+                    accessibleLabel: (page.s["manual.eth"] || "Ethernet")
                     Layout.fillWidth: true
                     options: page.ethernets
                     currentKey: page.ethKey
@@ -225,6 +233,7 @@ Item {
 
                 Text { text: page.s["manual.wifi"] || "Wi-Fi"; color: theme.muted; font.pixelSize: theme.font_small }
                 AppCombo {
+                    accessibleLabel: (page.s["manual.wifi"] || "Wi-Fi")
                     Layout.fillWidth: true
                     options: page.wifis
                     currentKey: page.wifiKey
@@ -234,6 +243,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: theme.space_s
                     AppSwitch {
+                        accessibleLabel: (page.s["build.wifi_airport_native"] || "AirportItlwm")
                         enabled: page.review.airportApplicable === true
                         checked: page.airport
                         onToggled: {
@@ -258,6 +268,7 @@ Item {
                     font.pixelSize: theme.font_small
                 }
                 AppCombo {
+                    accessibleLabel: (page.s["manual.touchpad"] || "Тачпад")
                     Layout.fillWidth: true
                     visible: page.laptop
                     enabled: page.laptop
@@ -271,6 +282,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: theme.space_s
                     AppCombo {
+                        accessibleLabel: (page.s["manual.tb_row"] || "Thunderbolt")
                         Layout.fillWidth: true
                         enabled: page.thunderbolt
                         options: page.controllers
@@ -278,6 +290,7 @@ Item {
                         onPicked: function (key) { page.tbKey = key; page.recompute() }
                     }
                     AppSwitch {
+                        accessibleLabel: (page.s["manual.tb_row"] || "Thunderbolt")
                         checked: page.thunderbolt
                         onToggled: {
                             page.thunderbolt = checked
@@ -290,6 +303,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: theme.space_m
                     AppSwitch {
+                        accessibleLabel: (page.s["manual.nvme"] || "NVMe")
                         checked: page.nvme
                         onToggled: {
                             page.nvme = checked
@@ -306,6 +320,7 @@ Item {
 
                 Text { text: page.s["manual.smbios"] || "SMBIOS"; color: theme.muted; font.pixelSize: theme.font_small }
                 AppCombo {
+                    accessibleLabel: (page.s["manual.smbios"] || "SMBIOS")
                     Layout.fillWidth: true
                     options: page.smbiosOptions
                     currentKey: page.smbiosKey
@@ -424,6 +439,7 @@ Item {
 
                     Text { text: page.s["wizard.sum.macos"] || "macOS"; color: theme.muted; font.pixelSize: theme.font_small }
                     AppCombo {
+                        accessibleLabel: (page.s["wizard.sum.macos"] || "macOS")
                         Layout.fillWidth: true
                         options: page.macosList.map(function (item) {
                             return { key: item.name, title: item.name + " · " + item.version }
@@ -437,6 +453,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: theme.space_s
                         AppField {
+                            accessibleLabel: (page.s["manual.pick"] || "Куда собрать EFI")
                             Layout.fillWidth: true
                             text: page.folder
                             placeholderText: page.targetDir
@@ -453,6 +470,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: theme.space_m
                         AppSwitch {
+                            accessibleLabel: (page.s["build.gui_picker"] || "OpenCanopy")
                             checked: page.guiPicker
                             onToggled: page.guiPicker = checked
                         }
@@ -463,6 +481,7 @@ Item {
                         }
                         Item { Layout.fillWidth: true }
                         AppSwitch {
+                            accessibleLabel: "UTBMap"
                             checked: page.usbToolbox
                             onToggled: page.usbToolbox = checked
                         }

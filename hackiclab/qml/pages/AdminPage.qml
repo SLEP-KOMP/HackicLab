@@ -110,6 +110,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: theme.space_s
                         AppSwitch {
+                            accessibleLabel: (page.s["admin.enable"] || "Включить сетевую загрузку")
                             checked: page.enabled
                             onToggled: {
                                 page.enabled = checked
@@ -139,6 +140,7 @@ Item {
                         font.pixelSize: theme.font_small
                     }
                     AppCombo {
+                        accessibleLabel: (page.s["admin.protocol"] || "Что разрешить")
                         Layout.fillWidth: true
                         options: page.protocols
                         currentKey: page.protocol
@@ -153,6 +155,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: theme.space_s
                         AppSwitch {
+                            accessibleLabel: (page.s["admin.https_only"] || "Только HTTPS")
                             checked: page.httpsOnly
                             enabled: page.enabled && page.httpOn
                             onToggled: {
@@ -180,6 +183,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: theme.space_s
                         AppSwitch {
+                            accessibleLabel: (page.s["admin.ipv6"] || "IPv6")
                             checked: page.ipv6
                             enabled: page.enabled
                             onToggled: {
@@ -203,6 +207,7 @@ Item {
                         font.pixelSize: theme.font_small
                     }
                     AppField {
+                        accessibleLabel: (page.s["admin.uri"] || "Адрес образа (URI)")
                         Layout.fillWidth: true
                         enabled: page.httpOn
                         text: page.uri
@@ -224,6 +229,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: theme.space_s
                         AppSwitch {
+                            accessibleLabel: (page.s["admin.aux"] || "Дополнительные точки меню")
                             checked: page.aux
                             enabled: page.enabled
                             onToggled: {
@@ -297,6 +303,7 @@ Item {
                         font.pixelSize: theme.font_small
                     }
                     AppField {
+                        accessibleLabel: (page.s["admin.mac"] || "MAC-адрес")
                         Layout.fillWidth: true
                         enabled: page.enabled
                         text: page.mac
@@ -313,6 +320,7 @@ Item {
                         font.pixelSize: theme.font_small
                     }
                     AppField {
+                        accessibleLabel: (page.s["admin.ip"] || "IP-адрес")
                         Layout.fillWidth: true
                         enabled: page.enabled
                         text: page.ip
@@ -329,6 +337,7 @@ Item {
                         font.pixelSize: theme.font_small
                     }
                     AppField {
+                        accessibleLabel: (page.s["admin.mask"] || "Маска")
                         Layout.fillWidth: true
                         enabled: page.enabled
                         text: page.mask
@@ -345,6 +354,7 @@ Item {
                         font.pixelSize: theme.font_small
                     }
                     AppField {
+                        accessibleLabel: (page.s["admin.gateway"] || "Шлюз")
                         Layout.fillWidth: true
                         enabled: page.enabled
                         text: page.gateway
@@ -361,6 +371,7 @@ Item {
                         font.pixelSize: theme.font_small
                     }
                     AppField {
+                        accessibleLabel: (page.s["admin.dns"] || "DNS (через пробел)")
                         Layout.fillWidth: true
                         enabled: page.enabled
                         text: page.dns

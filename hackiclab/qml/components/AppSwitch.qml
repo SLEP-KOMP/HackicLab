@@ -4,10 +4,21 @@ import QtQuick.Controls
 Switch {
     id: control
 
+    // Название для скринридера: сам переключатель без подписи читается
+    // как «флажок» без пояснений.
+    property string accessibleLabel: ""
+
     implicitWidth: 46
     implicitHeight: 26
     padding: 0
     spacing: 0
+    focusPolicy: Qt.StrongFocus
+
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: control.accessibleLabel
+    Accessible.checked: control.checked
+    Accessible.focusable: true
+    Accessible.onToggleAction: control.toggle()
 
     indicator: Rectangle {
         implicitWidth: 44
@@ -18,8 +29,9 @@ Switch {
         color: control.checked
                ? (control.enabled ? theme.accent : theme.border)
                : (control.enabled ? theme.input_bg : theme.panel)
-        border.width: 1
-        border.color: control.checked ? "transparent" : theme.border
+        border.width: control.activeFocus ? 2 : 1
+        border.color: control.activeFocus ? theme.text
+                      : (control.checked ? "transparent" : theme.border)
 
         Rectangle {
             width: 18

@@ -8,11 +8,16 @@ Rectangle {
     property int spacing: theme.space_s
     property bool outlined: true
     property color fillColor: theme.surface
+    // Заголовок группы для скринридера: без него карточка — просто «панель».
+    property string heading: ""
 
     color: fillColor
     radius: theme.radius_l
     border.width: outlined ? 1 : 0
     border.color: theme.border
+
+    Accessible.role: Accessible.Grouping
+    Accessible.name: card.heading
 
     implicitWidth: body.implicitWidth + padding * 2
     implicitHeight: body.implicitHeight + padding * 2

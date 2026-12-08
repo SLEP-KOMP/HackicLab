@@ -49,6 +49,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: theme.space_s
                 AppField {
+                    accessibleLabel: (page.s["validate.path"] || "Путь к config.plist")
                     id: pathField
                     Layout.fillWidth: true
                     text: page.path

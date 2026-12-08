@@ -17,8 +17,13 @@ from hackiclab import __version__, i18n, ui_qml
 ROOT = Path(__file__).resolve().parent.parent
 QML = ROOT / "hackiclab" / "qml"
 
-#: Какие страницы уже перенесены в QML. Остальные показывают заглушку.
-REAL_PAGES = {0: "wizardPage", 2: "validationPage"}
+#: Все разделы меню и страницы угла уже в QML; заглушка остаётся только
+#: на случай индекса вне списка.
+REAL_PAGES = {
+    0: "wizardPage", 1: "manualPage", 2: "validationPage", 3: "usbMapPage",
+    4: "usbPage", 5: "installersPage", 6: "sourcesPage", 7: "supportPage",
+    8: "adminPage", 9: "settingsPage", 10: "aboutPage",
+}
 
 STRING_RE = re.compile(r"""s\["([a-z0-9_.]+)"\]""")
 THEME_RE = re.compile(r"\btheme\.([a-z0-9_]+)")
@@ -142,8 +147,9 @@ class QmlLocalizationTests(unittest.TestCase):
                 "auto", "build", "validate", "usbmap", "usb",
                 "installers", "sources", "donate", "admin",
             ][index])
-        self.assertIn(0, REAL_PAGES)
-        self.assertIn(2, REAL_PAGES)
+        main = (QML / "Main.qml").read_text(encoding="utf-8")
+        for index, page in REAL_PAGES.items():
+            self.assertIn("index === %d ? %s" % (index, page), main)
 
 
 class BridgeTests(unittest.TestCase):
@@ -715,6 +721,70 @@ class QmlLoadTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0,
                          result.stdout + result.stderr)
         self.assertIn("ok", result.stdout)
+
+
+class QmlAccessibilityTests(unittest.TestCase):
+    """Управляющие элементы доступны с клавиатуры и читаются скринридером."""
+
+    EXPECTED = {
+        "AppButton.qml": ["Accessible.role: Accessible.Button",
+                          "Accessible.name: control.text",
+                          "focusPolicy: Qt.StrongFocus",
+                          "Accessible.onPressAction"],
+        "AppField.qml": ["Accessible.role: Accessible.EditableText",
+                         "accessibleLabel"],
+        "AppSwitch.qml": ["Accessible.role: Accessible.CheckBox",
+                          "Accessible.checked: control.checked",
+                          "accessibleLabel"],
+        "AppCombo.qml": ["Accessible.role: Accessible.ComboBox",
+                         "activeFocusOnTab",
+                         "Keys.onPressed",
+                         "Accessible.onPressAction"],
+        "NavItem.qml": ["Accessible.role: Accessible.ListItem",
+                        "activeFocusOnTab",
+                        "Accessible.onPressAction"],
+        "StepChip.qml": ["Accessible.role: Accessible.PageTab",
+                         "activeFocusOnTab"],
+        "IssueRow.qml": ["Accessible.role: Accessible.StaticText"],
+        "Card.qml": ["Accessible.role: Accessible.Grouping"],
+        "Toast.qml": ["Accessible.announce"],
+    }
+
+    def test_components_expose_accessibility(self):
+        for name, parts in self.EXPECTED.items():
+            text = (QML / "components" / name).read_text(encoding="utf-8")
+            for part in parts:
+                self.assertIn(part, text, f"{name}: нет {part}")
+
+    def test_every_input_has_a_label(self):
+        for path in sorted((QML / "pages").glob("*.qml")):
+            lines = path.read_text(encoding="utf-8").splitlines()
+            for index, line in enumerate(lines):
+                if line.strip() not in ("AppSwitch {", "AppField {", "AppCombo {"):
+                    continue
+                window = lines[index + 1:index + 6]
+                self.assertTrue(
+                    any(item.strip().startswith("accessibleLabel:")
+                        for item in window),
+                    f"{path.name}: у {line.strip()} нет accessibleLabel",
+                )
+
+    def test_no_raw_switch_left(self):
+        for path in sorted((QML / "pages").glob("*.qml")):
+            text = path.read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"(?<!App)Switch \{", text), path.name)
+
+    def test_navigation_and_steps_are_announced(self):
+        main = (QML / "Main.qml").read_text(encoding="utf-8")
+        self.assertIn("function announcePage()", main)
+        self.assertIn("Accessible.announce(", main)
+        self.assertIn("accessibility.role: Accessible.Heading",
+                      main.replace("Accessible.role", "accessibility.role"))
+        self.assertIn("root.announcePage()", main)
+
+        wizard = (QML / "pages" / "WizardPage.qml").read_text(encoding="utf-8")
+        self.assertIn("function announceStep()", wizard)
+        self.assertIn("onStepChanged: page.announceStep()", wizard)
 
 
 if __name__ == "__main__":

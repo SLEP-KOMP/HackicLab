@@ -10,10 +10,30 @@ import re
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QTranslator
+from PySide6.QtCore import QObject, QTranslator
+from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent
 from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QSizePolicy, QWidget
 
 from ..i18n import tr
+
+
+def announce(text: str, target: QObject | None = None, assertive: bool = False) -> None:
+    """Озвучивает сообщение скринридеру, не забирая фокус у элемента.
+
+    Смену страницы, шага мастера или итог проверки диктор не замечает сам:
+    без объявления он продолжает читать кнопку, на которой остался фокус.
+    """
+    text = (text or "").strip()
+    if not text or target is None:
+        return
+    try:
+        event = QAccessibleAnnouncementEvent(target, text)
+        politeness = QAccessible.AnnouncementPoliteness
+        event.setPoliteness(politeness.Assertive if assertive else politeness.Polite)
+        QAccessible.updateAccessibility(event)
+    except (AttributeError, RuntimeError, TypeError):
+        # Старый Qt без объявлений — молча работаем как раньше.
+        pass
 
 #: Имя локального сервера для проверки «программа уже запущена».
 SINGLE_INSTANCE = "hackiclab-single-instance"

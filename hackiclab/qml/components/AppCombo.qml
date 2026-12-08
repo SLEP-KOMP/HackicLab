@@ -6,11 +6,24 @@ Item {
     property var options: []
     property string currentKey: ""
     property bool hoverable: true
+    // Название группы для скринридера: видимый текст — только выбранный пункт.
+    property string accessibleLabel: ""
 
     signal picked(string key)
 
     implicitHeight: 38
     implicitWidth: 220
+
+    // Список сделан руками, поэтому клавиатуру и доступность подключаем сами:
+    // без этого Tab проходил мимо поля, а диктор его не видел.
+    focus: false
+    activeFocusOnTab: combo.enabled
+    Accessible.role: Accessible.ComboBox
+    Accessible.name: combo.accessibleLabel !== "" ? combo.accessibleLabel
+                    : combo.currentTitle
+    Accessible.description: combo.currentTitle
+    Accessible.focusable: true
+    Accessible.onPressAction: popup.visible ? popup.close() : popup.open()
 
     readonly property string currentTitle: {
         for (let i = 0; i < options.length; i++)
@@ -18,13 +31,41 @@ Item {
         return options.length > 0 ? options[0].title : ""
     }
 
+    function step(delta) {
+        if (options.length === 0)
+            return
+        let at = 0
+        for (let i = 0; i < options.length; i++)
+            if (options[i].key === currentKey) at = i
+        const next = Math.max(0, Math.min(options.length - 1, at + delta))
+        if (options[next].key !== currentKey)
+            combo.picked(options[next].key)
+    }
+
+    Keys.onPressed: function (event) {
+        if (event.key === Qt.Key_Down) {
+            step(1)
+            event.accepted = true
+        } else if (event.key === Qt.Key_Up) {
+            step(-1)
+            event.accepted = true
+        } else if (event.key === Qt.Key_Space || event.key === Qt.Key_Return
+                   || event.key === Qt.Key_Enter) {
+            popup.visible ? popup.close() : popup.open()
+            event.accepted = true
+        } else if (event.key === Qt.Key_Escape && popup.visible) {
+            popup.close()
+            event.accepted = true
+        }
+    }
+
     Rectangle {
         id: box
         anchors.fill: parent
         radius: theme.radius_m
         color: theme.input_bg
-        border.width: 1
-        border.color: popup.visible ? theme.accent : theme.border
+        border.width: combo.activeFocus ? 2 : 1
+        border.color: combo.activeFocus || popup.visible ? theme.accent : theme.border
         opacity: combo.enabled ? 1.0 : 0.55
 
         Text {
@@ -54,7 +95,10 @@ Item {
 
     TapHandler {
         enabled: combo.enabled
-        onTapped: popup.visible ? popup.close() : popup.open()
+        onTapped: {
+            combo.forceActiveFocus()
+            popup.visible ? popup.close() : popup.open()
+        }
     }
 
     Popup {
@@ -85,6 +129,10 @@ Item {
                 color: modelData.key === combo.currentKey
                        ? theme.hover
                        : (itemHover.hovered ? theme.hover : "transparent")
+
+                Accessible.role: Accessible.ListItem
+                Accessible.name: modelData.title
+                Accessible.selected: modelData.key === combo.currentKey
 
                 Text {
                     anchors.fill: parent

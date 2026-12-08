@@ -106,6 +106,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: theme.space_s
                         AppField {
+                            accessibleLabel: (page.s["usb.source"] || "Источник EFI")
                             Layout.fillWidth: true
                             text: page.source
                             placeholderText: bridge.defaultDir
@@ -335,7 +336,8 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: theme.space_m
-                        Switch {
+                        AppSwitch {
+                            accessibleLabel: page.s["usb.include_recovery"] || "Добавить установщик Recovery"
                             checked: page.recovery
                             onToggled: {
                                 page.recovery = checked
@@ -362,6 +364,7 @@ Item {
                     }
 
                     AppCombo {
+                        accessibleLabel: (page.s["usb.recovery_version"] || "Версия macOS")
                         Layout.fillWidth: true
                         enabled: page.recovery
                         options: bridge.recoveryVersions
@@ -372,7 +375,8 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: theme.space_m
-                        Switch {
+                        AppSwitch {
+                            accessibleLabel: page.s["usb.map_label"] || "UTBMap"
                             checked: page.makeMap
                             onToggled: {
                                 page.makeMap = checked
@@ -582,6 +586,7 @@ Item {
                 wrapMode: Text.WordWrap
             }
             AppField {
+                accessibleLabel: (page.s["usb.confirm_phrase"] || "Чтобы продолжить, введите")
                 id: phraseInput
                 Layout.fillWidth: true
                 Layout.leftMargin: theme.space_l

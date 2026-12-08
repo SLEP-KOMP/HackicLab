@@ -16,8 +16,9 @@ ApplicationWindow {
     font.family: "Segoe UI Variable Text, Segoe UI"
     font.pixelSize: theme.font_body
 
-    // Индексы страниц совпадают с порядком меню: 0 — мастер, 1 — проверка,
-    // дальше разделы, ещё не перенесённые в QML, затем «Настройки» и «О программе».
+    // Индексы страниц совпадают с порядком меню: 0 — мастер, 1 — ручная сборка,
+    // 2 — проверка, 3 — USB-карта, 4 — запись, 5 — установщики, 6 — источники,
+    // 7 — поддержка, 8 — админы, затем «Настройки» (9) и «О программе» (10).
     property int pageIndex: 0
     readonly property int navCount: nav.items.length
     readonly property int settingsIndex: navCount
@@ -38,6 +39,28 @@ ApplicationWindow {
     readonly property string pageTitle: pageTitles[pageIndex] || "HackicLab"
     readonly property string pageSub: pageSubs[pageIndex] || ""
 
+    // Смена страницы в StackLayout сама по себе для диктора незаметна:
+    // объявляем заголовок раздела и его подпись.
+    function announcePage() {
+        const parts = [pageTitle]
+        if (pageSub !== "")
+            parts.push(pageSub)
+        announcer.say(parts.join(". "))
+    }
+
+    // Accessible.announce привязывается только к Item, поэтому окно и таймеры
+    // говорят через этот невидимый элемент.
+    Item {
+        id: announcer
+        visible: false
+        function say(text, assertive) {
+            if (!text)
+                return
+            Accessible.announce(text, assertive ? Accessible.AssertiveAnnouncement
+                                                : Accessible.PoliteAnnouncement)
+        }
+    }
+
     readonly property var s: bridge.strings
 
     QtObject {
@@ -56,6 +79,7 @@ ApplicationWindow {
     onWizardStepChanged: root.applyWizardStep()
     onManualScanRequestChanged: if (root.manualScanRequest) root.applyManualScan()
     onPageIndexChanged: {
+        root.announcePage()
         if (root.pageIndex === 4) {
             const usb = root.pageItem("usbPage")
             if (usb) usb.refreshDevices(false)
@@ -136,11 +160,15 @@ ApplicationWindow {
                         color: theme.text
                         font.pixelSize: 22
                         font.weight: Font.ExtraBold
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text
                     }
                     Text {
                         text: "Hackintosh EFI · " + bridge.version
                         color: theme.muted
                         font.pixelSize: theme.font_small
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
                     }
                 }
 
@@ -224,6 +252,8 @@ ApplicationWindow {
                     font.pixelSize: theme.font_h1
                     font.weight: Font.ExtraBold
                     elide: Text.ElideRight
+                    Accessible.role: Accessible.Heading
+                    Accessible.name: text
                 }
                 Text {
                     Layout.fillWidth: true
@@ -231,6 +261,8 @@ ApplicationWindow {
                     color: theme.muted
                     font.pixelSize: theme.font_body
                     elide: Text.ElideRight
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
                 }
             }
 
@@ -287,6 +319,7 @@ ApplicationWindow {
                     spacing: theme.space_m
 
                     Text {
+                        id: statusText
                         text: bridge.status !== "" ? bridge.status
                               : (bridge.checking ? (s["validate.audit_running"] || "Проверка…")
                                                  : (s["wizard.subtitle"] || ""))
@@ -294,6 +327,27 @@ ApplicationWindow {
                         font.pixelSize: theme.font_small
                         elide: Text.ElideRight
                         Layout.fillWidth: true
+                        Accessible.role: Accessible.StatusBar
+                        Accessible.name: text
+
+                        // Статус меняется часто (прогресс), поэтому говорим
+                        // только итог: не чаще раза в 0,9 с и без повторов.
+                        property string spoken: ""
+                        onTextChanged: statusAnnounce.restart()
+                    }
+
+                    Timer {
+                        id: statusAnnounce
+                        interval: 900
+                        onTriggered: {
+                            const text = statusText.text
+                            if (text === "" || text === statusText.spoken)
+                                return
+                            if (bridge.busy || bridge.checking)
+                                return
+                            statusText.spoken = text
+                            announcer.say(text)
+                        }
                     }
                     BusyIndicator {
                         running: bridge.busy || bridge.checking

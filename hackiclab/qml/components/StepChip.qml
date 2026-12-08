@@ -10,8 +10,26 @@ Rectangle {
     implicitWidth: label.implicitWidth + theme.space_l * 2
     radius: 15
     color: chip.active ? theme.accent : (hover.hovered ? theme.panel : "transparent")
-    border.width: 1
-    border.color: chip.active ? theme.accent : theme.border
+    border.width: chip.activeFocus ? 2 : 1
+    border.color: chip.active ? theme.accent
+                  : (chip.activeFocus ? theme.text : theme.border)
+
+    // Шаг мастера — тоже кнопка: с клавиатуры и для скринридера.
+    focus: false
+    activeFocusOnTab: true
+    Accessible.role: Accessible.PageTab
+    Accessible.name: chip.text
+    Accessible.selected: chip.active
+    Accessible.focusable: true
+    Accessible.onPressAction: chip.clicked()
+
+    Keys.onPressed: function (event) {
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return
+                || event.key === Qt.Key_Enter) {
+            chip.clicked()
+            event.accepted = true
+        }
+    }
 
     Text {
         id: label
@@ -23,5 +41,10 @@ Rectangle {
     }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-    TapHandler { onTapped: chip.clicked() }
+    TapHandler {
+        onTapped: {
+            chip.forceActiveFocus()
+            chip.clicked()
+        }
+    }
 }

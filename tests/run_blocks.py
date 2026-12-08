@@ -79,6 +79,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_ssdt_reset.py",
     ],
     "ui": [
+        "test_a11y.py",
         "test_components.py",
         "test_donate_page.py",
         "test_drivers_picker.py",

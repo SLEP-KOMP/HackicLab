@@ -13,6 +13,16 @@ Button {
     font.weight: Font.DemiBold
     hoverEnabled: true
 
+    // Кнопка должна быть достижима с клавиатуры и читаться скринридером:
+    // без явного focusPolicy Tab проходит мимо, а без Accessible.name
+    // диктор говорит только «кнопка».
+    focusPolicy: Qt.StrongFocus
+    Accessible.role: Accessible.Button
+    Accessible.name: control.text
+    Accessible.description: control.toolTip || ""
+    Accessible.focusable: true
+    Accessible.onPressAction: control.clicked()
+
     contentItem: Text {
         text: control.text
         color: control.ghost ? theme.text : theme.accent_text
@@ -36,7 +46,7 @@ Button {
                 return Qt.darker(control.tone, 1.15)
             return control.hovered ? Qt.lighter(control.tone, 1.08) : control.tone
         }
-        border.width: control.ghost ? 1 : 0
-        border.color: theme.border
+        border.width: control.ghost ? 1 : (control.activeFocus ? 2 : 0)
+        border.color: control.activeFocus ? theme.text : theme.border
     }
 }

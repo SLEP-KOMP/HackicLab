@@ -47,6 +47,16 @@ Item {
         return ""
     }
 
+    // Шаг сменился — проговариваем номер, название и подсказку: без этого
+    // диктор молчал при переходах «Далее»/«Назад».
+    function announceStep() {
+        const parts = [(page.step + 1) + " / " + page.steps.length, page.steps[page.step]]
+        if (page.hint !== "")
+            parts.push(page.hint)
+        Accessible.announce(parts.join(". "), Accessible.PoliteAnnouncement)
+    }
+    onStepChanged: page.announceStep()
+
     function goStep(index) {
         if (index > maxStep) return
         step = index
@@ -272,6 +282,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: theme.space_s
                         AppField {
+                            accessibleLabel: (page.s["manual.pick"] || "Куда собрать EFI")
                             Layout.fillWidth: true
                             text: page.folder
                             placeholderText: page.targetDir
@@ -405,7 +416,8 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: theme.space_m
-                        Switch {
+                        AppSwitch {
+                            accessibleLabel: page.s["build.gui_picker"] || "OpenCanopy"
                             checked: page.guiPicker
                             onToggled: page.guiPicker = checked
                         }
@@ -433,7 +445,8 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: theme.space_m
-                        Switch {
+                        AppSwitch {
+                            accessibleLabel: "UTBMap / USBToolBox"
                             checked: page.usbToolbox
                             onToggled: page.usbToolbox = checked
                         }

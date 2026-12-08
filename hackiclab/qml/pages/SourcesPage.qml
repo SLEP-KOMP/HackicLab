@@ -64,6 +64,7 @@ Item {
             spacing: theme.space_s
 
             AppField {
+                accessibleLabel: (page.s["sources.search"] || "Поиск")
                 Layout.fillWidth: true
                 placeholderText: page.s["sources.search"] || "Поиск"
                 onTextChanged: {
@@ -72,6 +73,7 @@ Item {
                 }
             }
             AppCombo {
+                accessibleLabel: (page.s["sources.category"] || "Категория")
                 Layout.preferredWidth: 250
                 options: page.categories
                 currentKey: page.category
