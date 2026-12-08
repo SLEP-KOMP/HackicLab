@@ -70,7 +70,7 @@ Item {
                                          ? theme.text : theme.muted)
                 font.pixelSize: theme.font_body
                 font.weight: navItem.active ? Font.DemiBold : Font.Normal
-                opacity: navItem.enabledPage ? 1.0 : 0.55
+                opacity: navItem.enabledPage ? 1.0 : 0.72
             }
             Text {
                 width: parent.width
@@ -79,7 +79,7 @@ Item {
                 visible: navItem.sub !== ""
                 color: theme.muted
                 font.pixelSize: theme.font_small
-                opacity: navItem.enabledPage ? 0.85 : 0.4
+                opacity: navItem.enabledPage ? 0.85 : 0.55
             }
         }
     }
@@ -94,3 +94,4 @@ Item {
         onTapped: navItem.clicked()
     }
 }
+

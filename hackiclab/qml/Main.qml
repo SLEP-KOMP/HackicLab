@@ -219,9 +219,10 @@ ApplicationWindow {
                         Layout.fillHeight: true
                         sourceComponent: index === 0 ? wizardPage
                                        : index === 2 ? validationPage
+                                       : index === root.settingsIndex ? settingsPage
                                        : placeholderPage
                         onLoaded: {
-                            if (index !== 0 && index !== 2) {
+                            if (index !== 0 && index !== 2 && index !== root.settingsIndex) {
                                 item.title = root.pageTitles[index]
                                 item.sub = root.pageSubs[index]
                             }
@@ -270,6 +271,7 @@ ApplicationWindow {
 
     Component { id: wizardPage; WizardPage {} }
     Component { id: validationPage; ValidationPage {} }
+    Component { id: settingsPage; SettingsPage {} }
     Component { id: placeholderPage; PlaceholderPage {} }
 
     Toast { id: toast }

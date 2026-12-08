@@ -6,6 +6,7 @@ Item {
     id: page
     property string title: ""
     property string sub: ""
+    property string note: bridge.strings["placeholder.note"] || ""
 
     ColumnLayout {
         anchors.fill: parent
@@ -40,9 +41,7 @@ Item {
             }
             Text {
                 Layout.fillWidth: true
-                text: "Этот раздел пока работает в классическом интерфейсе. "
-                      + "Запустите HackicLab без флага --qml, чтобы открыть его: "
-                      + "перенос идёт по одному разделу, чтобы не потерять логику."
+                text: page.note
                 color: theme.muted
                 font.pixelSize: theme.font_body
                 wrapMode: Text.WordWrap

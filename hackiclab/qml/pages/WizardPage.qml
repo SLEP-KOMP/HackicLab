@@ -382,7 +382,7 @@ Item {
                         Layout.fillWidth: true
                         text: profile.wifi && profile.wifi !== ""
                               ? "Wi-Fi: " + profile.wifi
-                              : "Wi-Fi не найден — мастер не будет добавлять кексты Wi-Fi"
+                              : (page.s["wizard.wifi.not_found"] || "")
                         color: theme.text
                         font.pixelSize: theme.font_h2
                         font.weight: Font.DemiBold
@@ -420,7 +420,7 @@ Item {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "Графическое меню выбора macOS в загрузчике"
+                                text: page.s["wizard.options.canopy_desc"] || ""
                                 color: theme.muted
                                 font.pixelSize: theme.font_small
                                 wrapMode: Text.WordWrap
@@ -448,7 +448,7 @@ Item {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "Положить кексты карты USB-портов в EFI"
+                                text: page.s["wizard.options.utb_desc"] || ""
                                 color: theme.muted
                                 font.pixelSize: theme.font_small
                                 wrapMode: Text.WordWrap

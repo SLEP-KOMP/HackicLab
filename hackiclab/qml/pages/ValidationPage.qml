@@ -63,12 +63,12 @@ Item {
                 }
                 AppButton {
                     ghost: true
-                    text: "Папка EFI…"
+                    text: page.s["validate.pick_folder"] || "Папка EFI…"
                     onClicked: folderDialog.open()
                 }
                 AppButton {
                     ghost: true
-                    text: "Последняя сборка"
+                    text: page.s["validate.last_build_btn"] || "Последняя сборка"
                     visible: bridge.buildDir !== ""
                     onClicked: {
                         page.path = bridge.buildDir
@@ -170,7 +170,7 @@ Item {
 
     FolderDialog {
         id: folderDialog
-        title: "Папка EFI"
+        title: page.s["validate.pick_folder"] || "Папка EFI"
         onAccepted: {
             page.path = selectedFolder.toString().replace("file:///", "")
             bridge.check(page.path)

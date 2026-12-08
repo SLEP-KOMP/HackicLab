@@ -36,6 +36,19 @@ class QmlFilesTests(unittest.TestCase):
         self.assertTrue((QML / "Main.qml").is_file())
         self.assertTrue((QML / "pages" / "WizardPage.qml").is_file())
         self.assertTrue((QML / "pages" / "ValidationPage.qml").is_file())
+        self.assertTrue((QML / "pages" / "SettingsPage.qml").is_file())
+
+    def test_settings_page_switches_theme_and_language(self):
+        text = (QML / "pages" / "SettingsPage.qml").read_text(encoding="utf-8")
+        self.assertIn("bridge.setTheme", text)
+        self.assertIn("bridge.setAccent", text)
+        self.assertIn("bridge.setLanguage", text)
+        self.assertIn('bridge.themeName', text)
+
+    def test_main_uses_settings_component(self):
+        text = (QML / "Main.qml").read_text(encoding="utf-8")
+        self.assertIn("settingsIndex", text)
+        self.assertIn("Component { id: settingsPage; SettingsPage {} }", text)
 
     def test_main_py_knows_qml_flag(self):
         text = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -84,6 +97,22 @@ class QmlLocalizationTests(unittest.TestCase):
         used -= {"text", "font", "color", "width", "height", "padding"}  # не свойства theme.*
         missing = sorted(used - set(ui_qml.theme_map()))
         self.assertEqual(missing, [], f"нет в theme_map(): {missing}")
+
+    def test_no_russian_literals_outside_fallbacks(self):
+        """Русский текст в QML допустим только как запасной после || и в комментариях."""
+        cyrillic = re.compile("[\u0400-\u04FF]")
+        offenders = []
+        for path in qml_files():
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if not cyrillic.search(line):
+                    continue
+                stripped = line.strip()
+                if stripped.startswith("//"):
+                    continue
+                if "||" not in line:
+                    offenders.append(f"{path.name}:{number}: {stripped[:80]}")
+        self.assertEqual(offenders, [], "текст без ключа локализации: "
+                         + "; ".join(offenders))
 
     def test_nav_items_follow_sidebar_groups(self):
         items = ui_qml.nav_items()

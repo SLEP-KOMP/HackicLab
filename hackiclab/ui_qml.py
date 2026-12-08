@@ -55,6 +55,12 @@ STRING_KEYS = (
     "wizard.mode.folder_replace_desc", "wizard.mode.folder_new_hint",
     "wizard.mode.folder_replace_hint",
     "wizard.wifi.hint", "wizard.wifi.native", "wizard.wifi.native_desc",
+    "wizard.wifi.not_found", "wizard.options.canopy_desc",
+    "wizard.options.utb_desc", "placeholder.note",
+    "validate.pick_folder", "validate.last_build_btn",
+    "settings.theme", "settings.theme_system", "settings.theme_dark",
+    "settings.theme_light", "settings.accent", "settings.accent_theme",
+    "settings.language", "settings.subtitle",
     "wizard.sum.macos", "wizard.sum.target", "wizard.sum.mode",
     "wizard.sum.wifi", "wizard.sum.dgpu", "wizard.sum.dual",
     "wizard.sum.dgpu_off",
@@ -240,6 +246,21 @@ class Bridge(QObject):
     def version(self):
         return __version__
 
+    @Property(str, notify=themeChanged)
+    def themeName(self):
+        return self._theme
+
+    @Property(str, notify=themeChanged)
+    def accent(self):
+        return self._accent
+
+    @Property("QVariantList", notify=stringsChanged)
+    def languages(self):
+        from .i18n import LANGS
+
+        return [{"code": item.code, "native": item.native,
+                 "active": item.code == tr.current} for item in LANGS]
+
     @Property(bool, notify=busyChanged)
     def busy(self):
         return self._busy
@@ -289,12 +310,26 @@ class Bridge(QObject):
 
     @Slot(str)
     def setTheme(self, name: str) -> None:
+        from . import uistate
+
         self._theme = name or "dark"
+        uistate.save(theme=self._theme)
+        self.themeChanged.emit()
+
+    @Slot(str)
+    def setAccent(self, value: str) -> None:
+        from . import uistate
+
+        self._accent = value or ""
+        uistate.save(accent=self._accent)
         self.themeChanged.emit()
 
     @Slot(str)
     def setLanguage(self, lang: str) -> None:
+        from . import uistate
+
         tr.set_lang(lang or "ru")
+        uistate.save(language=tr.current)
         self.stringsChanged.emit()
         self.macosChanged.emit()
 
