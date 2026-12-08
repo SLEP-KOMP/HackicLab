@@ -61,6 +61,12 @@ STRING_KEYS = (
     "settings.theme", "settings.theme_system", "settings.theme_dark",
     "settings.theme_light", "settings.accent", "settings.accent_theme",
     "settings.language", "settings.subtitle",
+    "donate.title", "donate.subtitle", "donate.wallet", "donate.copy",
+    "donate.pay", "donate.legal", "donate.da_title", "donate.da_text",
+    "donate.da_button",
+    "about.tagline", "about.version", "about.whatis", "about.whatis_text",
+    "about.disc", "about.disc_text", "about.link_releases",
+    "about.link_github", "about.link_issues",
     "wizard.sum.macos", "wizard.sum.target", "wizard.sum.mode",
     "wizard.sum.wifi", "wizard.sum.dgpu", "wizard.sum.dual",
     "wizard.sum.dgpu_off",
@@ -260,6 +266,27 @@ class Bridge(QObject):
 
         return [{"code": item.code, "native": item.native,
                  "active": item.code == tr.current} for item in LANGS]
+
+    @Property("QVariantMap", constant=True)
+    def links(self):
+        from .ui.main_window import MainWindow
+
+        return {
+            "wallet": MainWindow._DONATE_WALLET,
+            "yoomoney": MainWindow._DONATE_URL,
+            "alerts": MainWindow._DONATE_ALERTS_URL,
+            "releases": "https://github.com/SLEP-KOMP/HackicLab/releases",
+            "github": "https://github.com/SLEP-KOMP/HackicLab",
+            "issues": "https://github.com/SLEP-KOMP/HackicLab/issues",
+        }
+
+    @Property(str, constant=True)
+    def licenseName(self):
+        return "MIT"
+
+    @Property(str, notify=stringsChanged)
+    def language(self):
+        return tr.current
 
     @Property(bool, notify=busyChanged)
     def busy(self):
@@ -573,6 +600,15 @@ class Bridge(QObject):
         raw = (path or "").strip()
         if raw and Path(raw).exists():
             QProcess.startDetached("explorer", [str(Path(raw))])
+
+    @Slot(str)
+    def openUrl(self, url: str) -> None:
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        raw = (url or "").strip()
+        if raw.startswith("https://"):
+            QDesktopServices.openUrl(QUrl(raw))
 
     @Slot(str)
     def copyText(self, text: str) -> None:

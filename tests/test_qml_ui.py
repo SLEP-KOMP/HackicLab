@@ -34,9 +34,15 @@ def qml_text() -> str:
 class QmlFilesTests(unittest.TestCase):
     def test_entry_points_exist(self):
         self.assertTrue((QML / "Main.qml").is_file())
-        self.assertTrue((QML / "pages" / "WizardPage.qml").is_file())
-        self.assertTrue((QML / "pages" / "ValidationPage.qml").is_file())
-        self.assertTrue((QML / "pages" / "SettingsPage.qml").is_file())
+        for page in ("WizardPage", "ValidationPage", "SettingsPage",
+                     "SupportPage", "AboutPage"):
+            self.assertTrue((QML / "pages" / f"{page}.qml").is_file(), page)
+
+    def test_support_page_hides_yoomoney_in_english(self):
+        text = (QML / "pages" / "SupportPage.qml").read_text(encoding="utf-8")
+        self.assertIn('bridge.language === "ru"', text)
+        self.assertIn("visible: page.isRu", text)
+        self.assertIn("bridge.openUrl", text)
 
     def test_settings_page_switches_theme_and_language(self):
         text = (QML / "pages" / "SettingsPage.qml").read_text(encoding="utf-8")
