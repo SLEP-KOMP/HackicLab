@@ -25,6 +25,7 @@ a = Analysis(
     datas=[
         ('hackiclab/assets/acpi', 'hackiclab/assets/acpi'),
         ('hackiclab/assets/brands', 'hackiclab/assets/brands'),
+        ('hackiclab/qml', 'hackiclab/qml'),
         (QT_TRANSLATIONS + '/qtbase_ru.qm', 'PySide6/translations'),
     ],
     hiddenimports=[
@@ -43,6 +44,10 @@ a = Analysis(
         'hackiclab.knowledge.rationale',
         'hackiclab.builder.integrity_manifest',
         'hackiclab.builder.kext_updates',
+        'hackiclab.ui_qml',
+        'PySide6.QtQml',
+        'PySide6.QtQuick',
+        'PySide6.QtQuickControls2',
     ],
     hookspath=[],
     hooksconfig={},

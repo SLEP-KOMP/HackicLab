@@ -18,6 +18,31 @@
 его в подходящий миксин по названию. Новые UI-функции — сразу с переводами
 в `i18n.py` (RU и EN) и прогоном тестов.
 
+## QML-интерфейс (Qt Quick) — второй фронтенд
+
+Логика одна, представлений два. Классические виджеты остаются по умолчанию,
+QML включается флагом `python main.py --qml` (`HACKICLAB_UI=qml`):
+
+- `hackiclab/ui_qml.py` — мост: `Bridge` (свойства `strings`, `navItems`,
+  `theme`, `profile`, `macosList`, `issueCounts`; слоты `scan`, `build`,
+  `check`, `reveal`), `CheckWorker` (аудит + ocvalidate в фоне),
+  `run_qml_app`. `STRING_KEYS` — явный список ключей для QML, его проверяет
+  тест.
+- `hackiclab/qml/Main.qml` — окно: сайдбар с группами, шапка, `StackLayout`
+  со страницами, тост, строка состояния.
+- `hackiclab/qml/components/` — `Card`, `AppButton`, `AppField`, `NavItem`,
+  `StepChip`, `IssueRow`, `Toast`.
+- `hackiclab/qml/pages/` — `WizardPage` (7 шагов), `ValidationPage`,
+  `PlaceholderPage` для ещё не перенесённых разделов.
+
+Правила: индекс страницы в `StackLayout` совпадает с индексом пункта меню
+(мастер — 0, проверка — 2, дальше заглушки, затем «Настройки» и
+«О программе»), поэтому новые страницы вставляются строго на своё место.
+Любой используемый в QML ключ обязан быть в `STRING_KEYS` и в обоих языках
+`i18n.py`; `theme.*` — только из `theme_map()`. Оба инварианта и загрузку
+окна в offscreen-процессе проверяет `tests/test_qml_ui.py`. Сквозной прогон
+мастера со снимками: `python build/qml_shots.py`.
+
 ## Тесты
 
 Тесты запускаются блоками, каждый модуль — в отдельном процессе. Это
