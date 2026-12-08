@@ -1,0 +1,61 @@
+"""Страница поддержки: ЮMoney для RU и DonationAlerts как второй способ."""
+
+from __future__ import annotations
+
+import unittest
+
+import _bootstrap  # noqa: F401
+
+from hackiclab.i18n import tr
+
+
+class DonatePageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from PySide6.QtWidgets import QApplication
+        except Exception as exc:  # pragma: no cover
+            raise unittest.SkipTest(f"PySide6 недоступен: {exc}") from None
+        cls.app = QApplication.instance() or QApplication([])
+
+    def _page(self, lang: str):
+        from hackiclab.ui.main_window import MainWindow
+
+        previous = tr.current
+        tr.set_lang(lang)
+        self.addCleanup(tr.set_lang, previous)
+        win = MainWindow()
+        self.addCleanup(win.close)
+        self.addCleanup(win.deleteLater)
+        return win, win.page_donate
+
+    def test_link_points_to_project_page(self):
+        from hackiclab.ui.main_window import MainWindow
+
+        self.assertEqual(MainWindow._DONATE_ALERTS_URL,
+                         "https://www.donationalerts.com/r/hackiclab")
+
+    def test_russian_page_has_both_methods(self):
+        from PySide6.QtWidgets import QLabel, QPushButton
+
+        win, page = self._page("ru")
+        labels = [w.text() for w in page.findChildren(QLabel)]
+        buttons = [b.text() for b in page.findChildren(QPushButton)]
+        self.assertTrue(any(win._DONATE_WALLET in text for text in labels))
+        self.assertIn(tr.t("donate.da_button"), buttons)
+
+    def test_english_page_has_only_donation_alerts(self):
+        from PySide6.QtWidgets import QLabel, QPushButton
+
+        win, page = self._page("en")
+        labels = [w.text() for w in page.findChildren(QLabel)]
+        buttons = [b.text() for b in page.findChildren(QPushButton)]
+        self.assertFalse(any(win._DONATE_WALLET in text for text in labels))
+        self.assertIn(tr.t("donate.da_button"), buttons)
+        # Калькулятор ЮMoney в английском интерфейсе не строится — расчёт
+        # комиссии должен молча выйти, а не упасть.
+        win._donate_recalc()
+
+
+if __name__ == "__main__":
+    unittest.main()

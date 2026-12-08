@@ -76,6 +76,9 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
 
     _DONATE_URL = "https://yoomoney.ru/to/4100115796556073"
 
+    #: Страница DonationAlerts: дополнительный способ для RU, основной для EN.
+    _DONATE_ALERTS_URL = "https://www.donationalerts.com/r/hackiclab"
+
     _DONATE_WALLET = "4100115796556073"
 
     NAV_GROUPS = (

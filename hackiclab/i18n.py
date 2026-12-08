@@ -107,6 +107,11 @@ T = {
         "donate.copy": "Скопировать номер кошелька",
         "donate.copied": "Номер кошелька скопирован: {wallet}",
         "donate.wallet": "Кошелёк ЮMoney",
+        "donate.da_title": "Поддержать через DonationAlerts",
+        "donate.da_text": "Дополнительный способ: откроется страница DonationAlerts, "
+                          "где можно заплатить картой, через СБП или ЮMoney — сумма любая. "
+                          "Комиссию сервиса удерживает DonationAlerts.",
+        "donate.da_button": "Открыть DonationAlerts",
         "donate.methods_title": "Способы оплаты",
         "donate.methods_text": "Карты МИР, Visa и Mastercard, СБП и SberPay, а также перевод с кошелька ЮMoney без комиссии.",
         "donate.methods_foreign": "Зарубежные карты на странице перевода, как правило, не проходят: ЮMoney принимает карты российских банков. Если перевод не удался — напишите, найдём вариант.",
@@ -1032,6 +1037,10 @@ T = {
         "donate.copy": "Copy wallet number",
         "donate.copied": "Wallet number copied: {wallet}",
         "donate.wallet": "YooMoney wallet",
+        "donate.da_title": "Support via DonationAlerts",
+        "donate.da_text": "Opens the DonationAlerts page: pay by card, SBP or YooMoney, "
+                          "any amount. DonationAlerts keeps its own service fee.",
+        "donate.da_button": "Open DonationAlerts",
         "donate.methods_title": "Payment methods",
         "donate.methods_text": "MIR, Visa and Mastercard cards, SBP and SberPay, plus wallet-to-wallet transfers with no fee.",
         "donate.methods_foreign": "Cards issued outside Russia usually fail on the transfer page: YooMoney accepts Russian-issued cards. If a transfer does not go through, write to me and we will find a way.",

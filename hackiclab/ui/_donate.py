@@ -68,8 +68,53 @@ class DonateMixin:
         wv.addWidget(_h2(page, tr.t("donate.why_title")))
         why_text = _muted(page, tr.t("donate.why_text")); why_text.setWordWrap(True)
         wv.addWidget(why_text)
-        left.addWidget(why)
+        v.addWidget(why)
 
+        yoomoney = str(tr.current).startswith("ru")
+        if yoomoney:
+            self._build_donate_yoomoney(page, left)
+
+        da = self._card(page)
+        dv = QVBoxLayout(da)
+        dv.addWidget(_h2(page, tr.t("donate.da_title")))
+        da_text = _muted(page, tr.t("donate.da_text"))
+        da_text.setWordWrap(True)
+        dv.addWidget(da_text)
+        da_row = QHBoxLayout()
+        da_btn = QPushButton(tr.t("donate.da_button"))
+        da_btn.clicked.connect(self._open_donationalerts)
+        da_row.addWidget(da_btn)
+        da_row.addStretch()
+        dv.addLayout(da_row)
+        left.addWidget(da)
+
+        use = self._card(page)
+        uv = QVBoxLayout(use)
+        uv.addWidget(_h2(page, tr.t("donate.use_title")))
+        for key in ("donate.use1", "donate.use2", "donate.use3", "donate.use4"):
+            item = _muted(page, "•  " + tr.t(key)); item.setWordWrap(True)
+            uv.addWidget(item)
+        left.addWidget(use)
+        left_host = QWidget(page)
+        left_host.setLayout(left)
+        v.addWidget(left_host, 0, Qt.AlignmentFlag.AlignTop)
+
+        legal = self._card(page)
+        lv = QVBoxLayout(legal)
+        legal_text = _muted(page, tr.t("donate.legal")); legal_text.setWordWrap(True)
+        lv.addWidget(legal_text)
+        v.addWidget(legal)
+
+        thanks = _muted(page, tr.t("donate.author_thanks"))
+        thanks.setWordWrap(True)
+        v.addWidget(thanks)
+        v.addStretch(1)
+
+        self._donate_recalc()
+        return page
+
+    def _build_donate_yoomoney(self, page, left) -> None:
+        """Карточки ЮMoney: сумма, кошелёк и способы оплаты (только RU)."""
         form = self._card(page)
         fv = QVBoxLayout(form)
         fv.addWidget(_h2(page, tr.t("donate.amount_title")))
@@ -154,33 +199,12 @@ class DonateMixin:
             mv.addWidget(lbl)
         left.addWidget(methods)
 
-        use = self._card(page)
-        uv = QVBoxLayout(use)
-        uv.addWidget(_h2(page, tr.t("donate.use_title")))
-        for key in ("donate.use1", "donate.use2", "donate.use3", "donate.use4"):
-            item = _muted(page, "•  " + tr.t(key)); item.setWordWrap(True)
-            uv.addWidget(item)
-        left.addWidget(use)
-        left_host = QWidget(page)
-        left_host.setLayout(left)
-        v.addWidget(left_host, 0, Qt.AlignmentFlag.AlignTop)
-
-        legal = self._card(page)
-        lv = QVBoxLayout(legal)
-        legal_text = _muted(page, tr.t("donate.legal")); legal_text.setWordWrap(True)
-        lv.addWidget(legal_text)
-        v.addWidget(legal)
-
-        thanks = _muted(page, tr.t("donate.author_thanks"))
-        thanks.setWordWrap(True)
-        v.addWidget(thanks)
-        v.addStretch(1)
-
-        self._donate_recalc()
-        return page
     def _donate_recalc(self, *_args):
         """Считает комиссию и подсказывает про лимит в один перевод."""
-        amount = self.donate_amount.value()
+        spin = getattr(self, "donate_amount", None)
+        if spin is None:
+            return  # английский интерфейс: карточек ЮMoney нет
+        amount = spin.value()
         fee = 0 if amount >= 4000 else max(1, round(amount * 0.01))
         self.donate_fee.setText(
             tr.t("donate.fee_free") if fee == 0
@@ -201,6 +225,8 @@ class DonateMixin:
                 btn.blockSignals(False)
     def _open_donate(self):
         QDesktopServices.openUrl(QUrl(self._DONATE_URL))
+    def _open_donationalerts(self):
+        QDesktopServices.openUrl(QUrl(self._DONATE_ALERTS_URL))
     def _copy_wallet(self):
         QGuiApplication.clipboard().setText(self._DONATE_WALLET)
         self.statusBar().showMessage(
