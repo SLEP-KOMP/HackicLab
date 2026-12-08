@@ -52,29 +52,39 @@ ApplicationWindow {
 
     // Управление для сценариев и автотестов: свойство страницы и шага мастера.
     property int wizardStep: 0
+    property bool manualScanRequest: false
     onWizardStepChanged: root.applyWizardStep()
+    onManualScanRequestChanged: if (root.manualScanRequest) root.applyManualScan()
 
-    function applyWizardStep() {
+    function pageItem(name) {
         for (let i = 0; i < stack.children.length; i++) {
             const child = stack.children[i]
             const page = child && child.item ? child.item : child
-            if (page && page.objectName === "wizardPage") {
-                page.maxStep = Math.max(page.maxStep, root.wizardStep)
-                page.step = root.wizardStep
-                return true
-            }
+            if (page && page.objectName === name)
+                return page
+        }
+        return null
+    }
+
+    function applyManualScan() {
+        const page = root.pageItem("manualPage")
+        if (page)
+            page.applyScan()
+    }
+
+    function applyWizardStep() {
+        const page = root.pageItem("wizardPage")
+        if (page) {
+            page.maxStep = Math.max(page.maxStep, root.wizardStep)
+            page.step = root.wizardStep
+            return true
         }
         return false
     }
 
     function wizardStepOf() {
-        for (let i = 0; i < stack.children.length; i++) {
-            const child = stack.children[i]
-            const page = child && child.item ? child.item : child
-            if (page && page.objectName === "wizardPage")
-                return page.step
-        }
-        return -1
+        const page = root.pageItem("wizardPage")
+        return page ? page.step : -1
     }
 
     RowLayout {
@@ -218,13 +228,14 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         sourceComponent: index === 0 ? wizardPage
+                                       : index === 1 ? manualPage
                                        : index === 2 ? validationPage
                                        : index === 7 ? supportPage
                                        : index === 9 ? settingsPage
                                        : index === 10 ? aboutPage
                                        : placeholderPage
                         onLoaded: {
-                            const real = [0, 2, 7, 9, 10]
+                            const real = [0, 1, 2, 7, 9, 10]
                             if (real.indexOf(index) === -1) {
                                 item.title = root.pageTitles[index]
                                 item.sub = root.pageSubs[index]
@@ -273,6 +284,7 @@ ApplicationWindow {
     }
 
     Component { id: wizardPage; WizardPage {} }
+    Component { id: manualPage; ManualPage {} }
     Component { id: validationPage; ValidationPage {} }
     Component { id: settingsPage; SettingsPage {} }
     Component { id: supportPage; SupportPage {} }

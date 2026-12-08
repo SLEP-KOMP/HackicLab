@@ -64,6 +64,15 @@ STRING_KEYS = (
     "donate.title", "donate.subtitle", "donate.wallet", "donate.copy",
     "donate.pay", "donate.legal", "donate.da_title", "donate.da_text",
     "donate.da_button",
+    "manual.step_hw", "manual.step_build", "manual.cpu", "manual.gpu",
+    "manual.audio", "manual.audio_ph", "manual.eth", "manual.wifi",
+    "manual.touchpad", "manual.nvme", "manual.tb_row", "manual.smbios",
+    "manual.smbios_auto", "manual.laptop", "manual.cores",
+    "manual.from_scan", "manual.need_scan", "manual.review",
+    "manual.r.gen", "manual.r.platform", "manual.r.max", "manual.r.smbios",
+    "manual.r.kexts", "manual.r.ssdts", "manual.pick", "manual.build",
+    "manual.open", "manual.build.ok", "manual.build.fail",
+    "build.wifi_airport_native",
     "about.tagline", "about.version", "about.whatis", "about.whatis_text",
     "about.disc", "about.disc_text", "about.link_releases",
     "about.link_github", "about.link_issues",
@@ -186,6 +195,99 @@ class CheckWorker(QThread):
             self.done.emit(audit, result)
         except Exception as exc:
             self.failed.emit(f"{type(exc).__name__}: {exc}")
+
+
+def manual_selection_dict(selection) -> dict:
+    """ManualSelection → словарь для QML (и обратно в manual_selection)."""
+    return {
+        "cpu": selection.cpu,
+        "laptop": selection.laptop,
+        "cores": selection.cores,
+        "gpu": selection.gpu,
+        "audio": selection.audio_codec,
+        "ethernet": selection.ethernet,
+        "wifi": selection.wifi,
+        "nvme": selection.nvme,
+        "thunderbolt": selection.thunderbolt,
+        "tb_model": selection.tb_model,
+        "touchpad": selection.touchpad,
+        "macos": "",
+        "smbios": "",
+        "airport": False,
+    }
+
+
+def manual_selection(values: dict):
+    """Словарь из QML → ManualSelection."""
+    from .knowledge import manual_hw
+
+    return manual_hw.ManualSelection(
+        cpu=str(values.get("cpu", "") or "intel-8d"),
+        laptop=bool(values.get("laptop")),
+        cores=int(values.get("cores", 0) or 0),
+        gpu=str(values.get("gpu", "") or ""),
+        audio_codec=str(values.get("audio", "") or ""),
+        ethernet=str(values.get("ethernet", "") or ""),
+        wifi=str(values.get("wifi", "") or ""),
+        nvme=bool(values.get("nvme", True)),
+        thunderbolt=bool(values.get("thunderbolt")),
+        tb_model=str(values.get("tb_model", "") or ""),
+        touchpad=str(values.get("touchpad", "ps2") or "ps2"),
+    )
+
+
+def selection_from_profile(profile) -> dict:
+    """Железо из сканирования в терминах ручной формы."""
+    from .knowledge import manual_hw
+
+    cpu = getattr(profile, "cpu", None)
+    vendor = (getattr(cpu, "vendor", "") or "").lower()
+    generation = int(getattr(cpu, "generation", 0) or 0)
+    laptop = str(getattr(profile, "platform", "")) == "laptop"
+    key = ""
+    if vendor == "amd":
+        key = f"amd-zen{generation - 8 if generation > 8 else 1}d"
+        if generation == 10:
+            key = "amd-zen2d"
+        elif generation == 11:
+            key = "amd-zen3d"
+        elif generation == 12:
+            key = "amd-zen4d"
+        key = key.replace("d", "m") if laptop else key
+    elif vendor == "intel":
+        key = manual_hw.intel_option_key(generation, laptop)
+    gpu = getattr(profile, "dgpu", None) or getattr(profile, "igpu", None)
+    gpu_key = ""
+    if gpu is not None:
+        vendor_gpu = (getattr(gpu, "vendor", "") or "").lower()
+        device = (getattr(gpu, "device_id", "") or "").lower().replace("0x", "")
+        if vendor_gpu in ("amd", "nvidia"):
+            gpu_key = device or vendor_gpu
+        elif device:
+            gpu_key = device
+    audio = getattr(profile, "audio", None)
+    net = getattr(profile, "net", None)
+    storage = getattr(profile, "storage", None)
+    touch = str(getattr(profile, "touchpad_type", "") or "none")
+    if not laptop or touch not in {key for key, _ in manual_hw.TOUCHPAD_OPTIONS}:
+        touch = "ps2" if laptop else "none"
+    return {
+        "cpu": key,
+        "laptop": laptop,
+        "cores": max(2, min(64, int(getattr(cpu, "core_count", 0)
+                                    or getattr(cpu, "cores", 4) or 4))),
+        "gpu": gpu_key,
+        "audio": str(getattr(audio, "codec", "") or ""),
+        "ethernet": (getattr(net, "eth_chipset", "") or "").lower(),
+        "wifi": (getattr(net, "wifi_chipset", "") or "").lower(),
+        "nvme": bool(getattr(storage, "nvme_present", False)) if storage else True,
+        "thunderbolt": bool(getattr(profile, "has_thunderbolt", False)),
+        "tb_model": str(getattr(profile, "tb_model", "") or ""),
+        "touchpad": touch,
+        "macos": "",
+        "smbios": "",
+        "airport": False,
+    }
 
 
 class Bridge(QObject):
@@ -421,28 +523,35 @@ class Bridge(QObject):
         self._macos = []
         self._macos_name = ""
         if p is not None:
-            ceiling = max_macos_for(p)
-            order = list(MACOS_ORDER)
-
-            def rank(name: str) -> int:
-                low = (name or "").lower()
-                return next((i for i, item in enumerate(order)
-                             if item.lower() in low), -1)
-
-            limit = rank(ceiling)
-            for entry in BUILDABLE_MACOS:
-                name = entry.get("name", "")
-                if limit >= 0 and rank(name) > limit:
-                    continue
-                self._macos.append({
-                    "name": name,
-                    "version": str(entry.get("version", "")),
-                    "release": str(entry.get("release", "")),
-                    "max": rank(name) == limit,
-                })
+            self._macos = self._macos_entries(p)
             if self._macos:
                 self._macos_name = self._macos[0]["name"]
         self.macosChanged.emit()
+
+    @staticmethod
+    def _macos_entries(profile) -> list[dict]:
+        """Версии macOS не выше потолка конкретного профиля."""
+        ceiling = max_macos_for(profile)
+        order = list(MACOS_ORDER)
+
+        def rank(name: str) -> int:
+            low = (name or "").lower()
+            return next((i for i, item in enumerate(order)
+                         if item.lower() in low), -1)
+
+        limit = rank(ceiling)
+        entries = []
+        for entry in BUILDABLE_MACOS:
+            name = entry.get("name", "")
+            if limit >= 0 and rank(name) > limit:
+                continue
+            entries.append({
+                "name": name,
+                "version": str(entry.get("version", "")),
+                "release": str(entry.get("release", "")),
+                "max": rank(name) == limit,
+            })
+        return entries
 
     @Slot(str)
     def setMacos(self, name: str) -> None:
@@ -452,9 +561,6 @@ class Bridge(QObject):
     @Slot(str, bool, bool, str, bool)
     def build(self, folder: str, gui_picker: bool, usb_toolbox: bool,
               macos: str = "", replace: bool = False) -> None:
-        from .builder import BuildOptions, BuildPlan
-        from .ui._workers import BuildWorker
-
         if self._profile is None or self._busy:
             self.message.emit(tr.t("wizard.hw.need_scan"), "warn")
             return
@@ -462,6 +568,15 @@ class Bridge(QObject):
         if not target_name:
             self.message.emit(tr.t("wizard.macos.no_profile"), "warn")
             return
+        self._start_build(self._profile, target_name, folder,
+                          gui_picker, usb_toolbox, replace)
+
+    def _start_build(self, profile, target_name: str, folder: str,
+                     gui_picker: bool, usb_toolbox: bool,
+                     replace: bool) -> None:
+        from .builder import BuildOptions, BuildPlan
+        from .ui._workers import BuildWorker
+
         base = Path(folder).expanduser() if folder else Path(self._default_dir)
         stamp = __import__("time").strftime("%Y%m%d-%H%M")
         target = base if replace else base / f"HackicLab-EFI-{stamp}"
@@ -478,7 +593,7 @@ class Bridge(QObject):
             options = BuildOptions(target_macos=target_name,
                                    gui_picker=bool(gui_picker),
                                    usb_toolbox=bool(usb_toolbox))
-            plan = BuildPlan(profile=self._profile, options=options)
+            plan = BuildPlan(profile=profile, options=options)
         except Exception as exc:
             self.message.emit(f"{type(exc).__name__}: {exc}", "err")
             return
@@ -520,6 +635,106 @@ class Bridge(QObject):
         self._build_ok = False
         self.buildResultChanged.emit()
         self.message.emit(text or tr.t("wizard.build.fail"), "err")
+
+    # --- ручная сборка ---
+    @Slot(bool, result="QVariantMap")
+    def manualCatalog(self, laptop: bool) -> dict:
+        """Списки железа для формы: зависят от того, ноутбук это или ПК."""
+        from .knowledge import manual_hw
+        from .knowledge.thunderbolt import CONTROLLERS
+
+        def title(text: str) -> str:
+            return manual_hw.ui_title(text, tr.current) if text else ""
+
+        return {
+            "cpus": [{"key": item.key, "title": title(item.title)}
+                     for item in manual_hw.cpu_options_for(laptop)],
+            "gpus": [{"key": item.key, "title": title(item.title)}
+                     for item in manual_hw.gpu_options_for(laptop)],
+            "ethernets": [{"key": key, "title": title(text)}
+                          for key, text in manual_hw.ETHERNET_OPTIONS],
+            "wifis": [{"key": key, "title": title(text),
+                       "note": title(manual_hw.WIFI_NOTES.get(key, ""))}
+                      for key, text in manual_hw.WIFI_OPTIONS],
+            "touchpads": [{"key": key, "title": title(text)}
+                          for key, text in manual_hw.TOUCHPAD_OPTIONS],
+            "thunderbolt": [{"key": "", "title": tr.t("manual.tb_auto")}]
+            + [{"key": item.key, "title": item.name} for item in CONTROLLERS],
+            "defaults": {"cpu": "intel-8d", "cores": 4, "touchpad": "none"},
+        }
+
+    @Slot(result="QVariantMap")
+    def manualFromScan(self) -> dict:
+        if self._profile is None:
+            self.message.emit(tr.t("manual.need_scan"), "warn")
+            return {}
+        return selection_from_profile(self._profile)
+
+    @Slot("QVariantMap", result="QVariantMap")
+    def manualReview(self, values) -> dict:
+        """Проверка ручного выбора по базам: что получится и где проблемы."""
+        from .knowledge import manual_hw
+
+        profile = manual_hw.build_profile(manual_selection(values))
+        target = str(values.get("macos", "") or "")
+        airport = bool(values.get("airport")) and self._airport_applicable(profile, target)
+        data = manual_hw.review(
+            profile, target, "airport" if airport else "itlwm",
+            smbios_override=str(values.get("smbios", "") or ""),
+        )
+        platform = str(data["platform"] or "")
+        platform_key = f"hw.platform.{platform}"
+        platform_label = tr.t(platform_key)
+        if platform_label == platform_key:
+            platform_label = platform
+        return {
+            "generation": data["generation"],
+            "codename": data["codename"],
+            "platform": platform_label,
+            "max_macos": data["max_macos"],
+            "smbios": data["smbios"],
+            "kexts": data["kexts"][:8],
+            "kext_count": data["kext_count"],
+            "ssdts": data["ssdts"],
+            "issues": [{"level": item["level"],
+                        "text": manual_hw.ui_issue(item["text"], tr.current)}
+                       for item in data["issues"]],
+            "macos": self._macos_entries(profile),
+            "smbiosOptions": list(manual_hw.smbios_options(profile)),
+            "airportApplicable": self._airport_applicable(profile, target),
+        }
+
+    @Slot("QVariantMap", str, bool, bool, bool)
+    def manualBuild(self, values, folder: str, gui_picker: bool,
+                    usb_toolbox: bool, replace: bool = False) -> None:
+        from .knowledge import manual_hw
+
+        if self._busy:
+            return
+        profile = manual_hw.build_profile(manual_selection(values))
+        target = str(values.get("macos", "") or "")
+        if not target:
+            entries = self._macos_entries(profile)
+            target = entries[0]["name"] if entries else ""
+        if not target:
+            self.message.emit(tr.t("wizard.macos.need"), "warn")
+            return
+        self._start_build(profile, target, folder, gui_picker,
+                          usb_toolbox, replace)
+
+    @staticmethod
+    def _airport_applicable(profile, target: str) -> bool:
+        """AirportItlwm есть только для Intel и macOS не новее Sonoma."""
+        from .knowledge.mac_range import index_of
+        from .knowledge.oc_platforms import max_macos_for
+
+        chip = (getattr(getattr(profile, "net", None), "wifi_chipset", "") or "").lower()
+        if chip != "intel":
+            return False
+        name = target or max_macos_for(profile)
+        limit = index_of("Sonoma")
+        pos = index_of(name)
+        return limit >= 0 and 0 <= pos <= limit
 
     @Slot(str)
     def check(self, path: str) -> None:

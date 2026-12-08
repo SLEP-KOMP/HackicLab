@@ -34,7 +34,7 @@ def qml_text() -> str:
 class QmlFilesTests(unittest.TestCase):
     def test_entry_points_exist(self):
         self.assertTrue((QML / "Main.qml").is_file())
-        for page in ("WizardPage", "ValidationPage", "SettingsPage",
+        for page in ("WizardPage", "ManualPage", "ValidationPage", "SettingsPage",
                      "SupportPage", "AboutPage"):
             self.assertTrue((QML / "pages" / f"{page}.qml").is_file(), page)
 
@@ -190,6 +190,91 @@ class BridgeTests(unittest.TestCase):
             {"tone": "info", "title": "d", "detail": "", "fix": ""},
         ]
         self.assertEqual(self.bridge.issueCounts, {"err": 1, "warn": 2, "info": 1})
+
+
+class ManualBridgeTests(unittest.TestCase):
+    """Ручная сборка: каталог железа, обзор и перенос данных сканирования."""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import QCoreApplication
+
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def setUp(self):
+        i18n.tr.set_lang("ru")
+        self.bridge = ui_qml.Bridge()
+
+    def selection(self, **changes):
+        values = {
+            "cpu": "amd-zen2d", "laptop": False, "cores": 6, "gpu": "amd",
+            "audio": "", "ethernet": "intel", "wifi": "", "nvme": True,
+            "thunderbolt": False, "tb_model": "", "touchpad": "none",
+            "macos": "", "smbios": "", "airport": False,
+        }
+        values.update(changes)
+        return values
+
+    def test_catalog_has_all_lists(self):
+        catalog = self.bridge.manualCatalog(False)
+        for key in ("cpus", "gpus", "ethernets", "wifis", "touchpads",
+                    "thunderbolt"):
+            self.assertTrue(catalog[key], key)
+            self.assertIn("key", catalog[key][0])
+            self.assertIn("title", catalog[key][0])
+
+    def test_laptop_catalog_differs(self):
+        desktop = self.bridge.manualCatalog(False)
+        laptop = self.bridge.manualCatalog(True)
+        self.assertNotEqual([row["key"] for row in desktop["cpus"]],
+                            [row["key"] for row in laptop["cpus"]])
+
+    def test_review_matches_desktop_amd(self):
+        review = self.bridge.manualReview(self.selection())
+        self.assertEqual(review["generation"], 10)
+        self.assertIn("Zen", review["codename"])
+        self.assertTrue(review["max_macos"])
+        self.assertTrue(review["smbios"])
+        self.assertGreater(review["kext_count"], 0)
+        self.assertIn("SSDT-EC", review["ssdts"])
+        self.assertTrue(review["macos"])
+        self.assertIn("issues", review)
+
+    def test_review_limits_macos_by_profile(self):
+        modern = self.bridge.manualReview(self.selection())
+        old = self.bridge.manualReview(self.selection(cpu="intel-2"))
+        self.assertGreaterEqual(len(modern["macos"]), len(old["macos"]))
+        self.assertEqual(sum(1 for row in modern["macos"] if row["max"]), 1)
+
+    def test_airport_only_for_intel_up_to_sonoma(self):
+        sonoma = self.bridge.manualReview(
+            self.selection(cpu="intel-8d", wifi="intel", macos="macOS Sonoma"))
+        broadcom = self.bridge.manualReview(
+            self.selection(cpu="intel-8d", wifi="broadcom", macos="macOS Sonoma"))
+        self.assertTrue(sonoma["airportApplicable"])
+        self.assertFalse(broadcom["airportApplicable"])
+        sequoia = self.bridge.manualReview(
+            self.selection(cpu="intel-8d", wifi="intel", macos="macOS Sequoia"))
+        self.assertFalse(sequoia["airportApplicable"])
+
+    def test_selection_round_trip_from_profile(self):
+        from hackiclab.knowledge import manual_hw
+
+        profile = manual_hw.build_profile(
+            manual_hw.ManualSelection(cpu="amd-zen2d", cores=6, ethernet="intel"))
+        values = ui_qml.selection_from_profile(profile)
+        self.assertEqual(values["cpu"], "amd-zen2d")
+        self.assertEqual(values["cores"], 6)
+        self.assertEqual(values["ethernet"], "intel")
+        rebuilt = manual_hw.build_profile(ui_qml.manual_selection(values))
+        self.assertEqual(rebuilt.cpu.generation, profile.cpu.generation)
+
+    def test_manual_from_scan_needs_profile(self):
+        tones: list[str] = []
+        self.bridge.message.connect(lambda text, tone: tones.append(tone))
+        self.assertEqual(self.bridge.manualFromScan(), {})
+        self.assertEqual(tones, ["warn"])
 
 
 class QmlLoadTests(unittest.TestCase):
