@@ -248,13 +248,14 @@ ApplicationWindow {
                         sourceComponent: index === 0 ? wizardPage
                                        : index === 1 ? manualPage
                                        : index === 2 ? validationPage
+                                       : index === 3 ? usbMapPage
                                        : index === 4 ? usbPage
                                        : index === 7 ? supportPage
                                        : index === 9 ? settingsPage
                                        : index === 10 ? aboutPage
                                        : placeholderPage
                         onLoaded: {
-                            const real = [0, 1, 2, 4, 7, 9, 10]
+                            const real = [0, 1, 2, 3, 4, 7, 9, 10]
                             if (real.indexOf(index) === -1) {
                                 item.title = root.pageTitles[index]
                                 item.sub = root.pageSubs[index]
@@ -305,6 +306,7 @@ ApplicationWindow {
     Component { id: wizardPage; WizardPage {} }
     Component { id: manualPage; ManualPage {} }
     Component { id: validationPage; ValidationPage {} }
+    Component { id: usbMapPage; UsbMapPage {} }
     Component { id: usbPage; UsbPage {} }
     Component { id: settingsPage; SettingsPage {} }
     Component { id: supportPage; SupportPage {} }

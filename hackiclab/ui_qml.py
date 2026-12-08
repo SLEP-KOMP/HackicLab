@@ -86,6 +86,18 @@ STRING_KEYS = (
     "usb.log_clear", "usb.map_label", "usb.verify", "usb.verify_hint", "usb.verify_ok",
     "usb.verify_bad", "usb.verify_no_efi", "usb.verify_no_manifest",
     "usb.verify_need_device",
+    "usbmap.limit_title", "usbmap.limit_text", "usbmap.ports_title",
+    "usbmap.ports_desc", "usbmap.run", "usbmap.running", "usbmap.found",
+    "usbmap.over_limit", "usbmap.port_no", "usbmap.count", "usbmap.save",
+    "usbmap.saved", "usbmap.need_map", "usbmap.no_selection",
+    "usbmap.log_title", "usbmap.log_hint", "usbmap.dsdt_note",
+    "usbmap.hint_types", "usbmap.none", "usbmap.col_port", "usbmap.col_type",
+    "usbmap.conn_usb2", "usbmap.conn_usb3", "usbmap.conn_internal",
+    "usbmap.conn_unknown", "usbmap.conn_other",
+    "storage.title", "storage.desc", "storage.none", "storage.scan",
+    "diskmap.title", "diskmap.desc", "diskmap.scan", "diskmap.hint",
+    "diskmap.running", "diskmap.empty", "diskmap.none_warn",
+    "diskmap.warn_oc_dupe", "diskmap.warn_mbr", "diskmap.note",
     "about.tagline", "about.version", "about.whatis", "about.whatis_text",
     "about.disc", "about.disc_text", "about.link_releases",
     "about.link_github", "about.link_issues",
@@ -174,6 +186,26 @@ def theme_map(theme: str = "dark", accent: str = "") -> dict:
         "font_h1": tokens.FONT_H1,
         "duration": tokens.DURATION,
     }
+
+
+_CONNECTOR_KEYS = {0: "usbmap.conn_usb2", 3: "usbmap.conn_usb3",
+                   255: "usbmap.conn_internal"}
+
+
+def connector_key(row: dict) -> str:
+    """Ключ подписи типа разъёма для строки порта."""
+    if not row.get("type_known", True):
+        return "usbmap.conn_unknown"
+    return _CONNECTOR_KEYS.get(int(row.get("connector") or 0), "")
+
+
+def connector_text(row: dict) -> str:
+    if not row.get("type_known", True):
+        return tr.t("usbmap.conn_unknown")
+    key = _CONNECTOR_KEYS.get(int(row.get("connector") or 0))
+    if key:
+        return tr.t(key)
+    return tr.t("usbmap.conn_other").format(type=int(row.get("connector") or 0))
 
 
 class CheckWorker(QThread):
@@ -318,6 +350,8 @@ class Bridge(QObject):
     usbBusyChanged = Signal()
     usbDevicesChanged = Signal()
     usbLogChanged = Signal()
+    usbMapChanged = Signal()
+    diskMapChanged = Signal()
     message = Signal(str, str)  # текст, тон (ok/warn/err/info)
 
     def __init__(self, theme: str = "dark", accent: str = ""):
@@ -340,6 +374,16 @@ class Bridge(QObject):
         self._usb_log: list[str] = []
         self._usb_busy = False
         self._usb_worker = None
+        self._map_ports: list[dict] = []
+        self._map_info: dict = {"controllers": 0, "ports": 0}
+        self._map_log: list[str] = []
+        self._map_busy = False
+        self._map_plist = None
+        self._map_worker = None
+        self._disk_busy = False
+        self._disk_text = ""
+        self._disk_warnings: list[str] = []
+        self._disk_worker = None
 
     # --- свойства, которые читает QML ---
     @Property("QVariantMap", notify=stringsChanged)
@@ -943,6 +987,172 @@ class Bridge(QObject):
         self.usbBusyChanged.emit()
         self._usb_log.append(f"ERROR: {text}")
         self.usbLogChanged.emit()
+        self.message.emit(str(text), "err")
+
+    # --- USB-карта: порты UTBMap и карта дисков ---
+    @Property("QVariantList", notify=usbMapChanged)
+    def usbMapPorts(self):
+        return self._map_ports
+
+    @Property("QVariantMap", notify=usbMapChanged)
+    def usbMapInfo(self):
+        return dict(self._map_info)
+
+    @Property(bool, notify=usbMapChanged)
+    def usbMapBusy(self):
+        return self._map_busy
+
+    @Property("QVariantList", notify=usbMapChanged)
+    def usbMapLog(self):
+        return self._map_log
+
+    @Property("QVariantList", notify=profileChanged)
+    def storageWarnings(self):
+        from .knowledge.storage_support import warnings as storage_warnings
+
+        storage = getattr(self._profile, "storage", None) \
+            if self._profile is not None else None
+        if storage is None:
+            return []
+        return [f"⚠ {line}" for line in storage_warnings(storage, tr.current)]
+
+    @Property(bool, notify=diskMapChanged)
+    def diskMapBusy(self):
+        return self._disk_busy
+
+    @Property(str, notify=diskMapChanged)
+    def diskMapText(self):
+        return self._disk_text
+
+    @Property("QVariantList", notify=diskMapChanged)
+    def diskMapWarnings(self):
+        return self._disk_warnings
+
+    @Slot()
+    def runUsbMap(self) -> None:
+        """Определение портов (DSDT → usbdump) в фоне; limit=None как во вкладке."""
+        from .ui._workers import UsbMapWorker
+
+        if self._map_busy:
+            return
+        self._map_busy = True
+        self._map_log = [tr.t("usbmap.running")]
+        self.usbMapChanged.emit()
+        worker = UsbMapWorker()
+        self._map_worker = worker
+        worker.done.connect(self._map_done)
+        worker.failed.connect(self._map_failed)
+        worker.finished.connect(lambda: self._drop(worker))
+        worker.start()
+
+    def _map_done(self, plist, log_text: str) -> None:
+        from .builder.usb_map import port_rows, summarise
+
+        self._map_busy = False
+        self._map_worker = None
+        self._map_plist = plist
+        self._map_log = [line for line in str(log_text or "").splitlines() if line]
+        rows = []
+        for row in port_rows(plist):
+            rows.append({
+                "controller": str(row["controller"]),
+                "name": str(row["name"]),
+                "index": int(row["index"]),
+                "connector": int(row["connector"]),
+                "known": bool(row.get("type_known", True)),
+                "connector_key": connector_key(row),
+                "connector_text": connector_text(row),
+            })
+        self._map_ports = rows
+        self._map_info = summarise(plist)
+        self.usbMapChanged.emit()
+        if not rows:
+            self.message.emit(tr.t("usbmap.none"), "warn")
+        else:
+            self.message.emit(tr.t("usbmap.found").format(
+                ports=len(rows),
+                controllers=int(self._map_info.get("controllers", 0))), "ok")
+
+    def _map_failed(self, text: str) -> None:
+        self._map_busy = False
+        self._map_worker = None
+        self._map_log = [f"ERROR: {text}"]
+        self.usbMapChanged.emit()
+        self.message.emit(str(text), "err")
+
+    @Slot("QVariantList", str, result=str)
+    def saveUsbMap(self, selection, folder: str) -> str:
+        """UTBMap.kext только с выбранными портами — в указанную папку EFI."""
+        from .builder.usb_map import filter_ports, write_map_kext
+
+        if not self._map_plist:
+            return tr.t("usbmap.need_map")
+        pairs = set()
+        for item in selection or []:
+            controller = str(item.get("controller", "") or "")
+            name = str(item.get("name", "") or "")
+            if controller and name:
+                pairs.add((controller, name))
+        if not pairs:
+            return tr.t("usbmap.no_selection")
+        raw = str(folder or "").strip().strip('"')
+        if not raw:
+            return tr.t("usbmap.need_map")
+        base = Path(raw)
+        if (base / "OC").is_dir():
+            kexts = base / "OC" / "Kexts"
+        elif base.name.lower() == "oc":
+            kexts = base / "Kexts"
+        else:
+            kexts = base
+        try:
+            out = write_map_kext(filter_ports(self._map_plist, pairs), kexts)
+        except Exception as exc:
+            text = f"{type(exc).__name__}: {exc}"
+            self.message.emit(text, "err")
+            return text
+        text = tr.t("usbmap.saved").format(path=out)
+        self.message.emit(text, "ok")
+        return text
+
+    @Slot()
+    def runDiskMap(self) -> None:
+        """Карта дисков и загрузчиков (только чтение) в фоне."""
+        from .ui._workers import DiskMapWorker
+
+        if self._disk_busy:
+            return
+        self._disk_busy = True
+        self._disk_warnings = []
+        self.diskMapChanged.emit()
+        worker = DiskMapWorker()
+        self._disk_worker = worker
+        worker.done.connect(self._disk_done)
+        worker.failed.connect(self._disk_failed)
+        worker.finished.connect(lambda: self._drop(worker))
+        worker.start()
+
+    def _disk_done(self, tree: str, warnings: list) -> None:
+        self._disk_busy = False
+        self._disk_worker = None
+        self._disk_text = str(tree or tr.t("diskmap.empty"))
+        lines = []
+        for item in warnings or []:
+            key = str(item.get("key", ""))
+            params = {k: v for k, v in item.items() if k != "key"}
+            try:
+                lines.append("⚠ " + tr.t(key).format(**params))
+            except Exception:
+                lines.append("⚠ " + key)
+        self._disk_warnings = lines
+        self.diskMapChanged.emit()
+
+    def _disk_failed(self, text: str) -> None:
+        self._disk_busy = False
+        self._disk_worker = None
+        self._disk_text = ""
+        self._disk_warnings = [f"⚠ {text}"]
+        self.diskMapChanged.emit()
         self.message.emit(str(text), "err")
 
     @Slot(str)

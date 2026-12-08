@@ -359,6 +359,86 @@ class UsbBridgeTests(unittest.TestCase):
         self.assertEqual(self.bridge.usbLog, [])
 
 
+class UsbMapBridgeTests(unittest.TestCase):
+    """USB-карта: типы разъёмов, сохранение UTBMap.kext и защитные ветки."""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import QCoreApplication
+
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def setUp(self):
+        i18n.tr.set_lang("ru")
+        self.bridge = ui_qml.Bridge()
+
+    def test_connector_labels(self):
+        self.assertEqual(ui_qml.connector_key({"type_known": True, "connector": 0}),
+                         "usbmap.conn_usb2")
+        self.assertEqual(ui_qml.connector_key({"type_known": True, "connector": 3}),
+                         "usbmap.conn_usb3")
+        self.assertEqual(ui_qml.connector_key({"type_known": True, "connector": 255}),
+                         "usbmap.conn_internal")
+        self.assertEqual(ui_qml.connector_key({"type_known": False, "connector": 0}),
+                         "usbmap.conn_unknown")
+        self.assertIn("9", ui_qml.connector_text({"type_known": True, "connector": 9}))
+
+    def test_page_is_wired_into_nav(self):
+        main = (ROOT / "hackiclab" / "qml" / "Main.qml").read_text(encoding="utf-8")
+        self.assertIn("UsbMapPage {}", main)
+        self.assertIn("index === 3 ? usbMapPage", main)
+        self.assertIn("[0, 1, 2, 3, 4, 7, 9, 10]", main)
+
+    def test_save_needs_map(self):
+        self.assertEqual(self.bridge.saveUsbMap([], str(ROOT)),
+                         i18n.tr.t("usbmap.need_map"))
+
+    def test_save_needs_selection(self):
+        self.bridge._map_plist = {"IOKitPersonalities": {}}
+        self.assertEqual(self.bridge.saveUsbMap([], str(ROOT)),
+                         i18n.tr.t("usbmap.no_selection"))
+
+    def test_save_writes_only_selected_ports(self):
+        import plistlib
+        import tempfile
+
+        plist = {
+            "IOKitPersonalities": {
+                "12-0-3": {
+                    "IOProviderMergeProperties": {
+                        "port-count": b"\x02\x00\x00\x00",
+                        "ports": {
+                            "PRT1": {"port": b"\x01\x00\x00\x00",
+                                     "UsbConnector": 3},
+                            "PRT2": {"port": b"\x02\x00\x00\x00",
+                                     "UsbConnector": 0},
+                        },
+                    },
+                },
+            },
+        }
+        self.bridge._map_plist = plist
+        with tempfile.TemporaryDirectory() as tmp:
+            text = self.bridge.saveUsbMap(
+                [{"controller": "12-0-3", "name": "PRT1"}], tmp)
+            self.assertIn("UTBMap.kext", text)
+            info = Path(tmp) / "UTBMap.kext" / "Contents" / "Info.plist"
+            self.assertTrue(info.is_file())
+            written = plistlib.loads(info.read_bytes())
+            ports = written["IOKitPersonalities"]["12-0-3"][
+                "IOProviderMergeProperties"]["ports"]
+            self.assertEqual(list(ports), ["PRT1"])
+
+    def test_disk_map_starts_empty(self):
+        self.assertEqual(self.bridge.diskMapText, "")
+        self.assertFalse(self.bridge.diskMapBusy)
+        self.assertEqual(self.bridge.diskMapWarnings, [])
+
+    def test_storage_warnings_need_profile(self):
+        self.assertEqual(self.bridge.storageWarnings, [])
+
+
 class QmlLoadTests(unittest.TestCase):
     """Загрузка QML проверяется в отдельном процессе: Qt Quick не дружит
     с виджетным QApplication, который создают соседние тесты."""
