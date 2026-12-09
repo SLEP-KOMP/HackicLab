@@ -5,14 +5,19 @@
 
 - ``system`` — следует теме Windows (реестр AppsUseLightTheme);
 - ``light`` / ``dark`` — базовые;
-- ``custom`` — фирменная тема с возможностью подставить своё изображение;
-- ``aqua``, ``graphite``, ``sonoma``, ``bigsur`` — встроенные оформления
-  в духе macOS: свои поверхности, градиенты и акценты, без ассетов Apple.
+- ``custom`` — фирменная тема с возможностью подставить своё изображение
+  (фон автоматически подстраивается под разрешение окна в cover-режиме);
+- ``aqua``, ``graphite``, ``sonoma``, ``bigsur``, ``midnight``,
+  ``spacegray``, ``sequoia`` — встроенные оформления в духе macOS: свои
+  поверхности, градиенты и акценты, без ассетов Apple.
 """
 
 from __future__ import annotations
 
+import hashlib
+import os
 import sys
+import tempfile
 from dataclasses import dataclass, replace
 
 from .design_tokens import (
@@ -112,12 +117,42 @@ BIGSUR = Palette(
     ok="#7dd3fc", warn="#fcd34d", danger="#fda4af",
 )
 
+MIDNIGHT = Palette(
+    "midnight", "#0b1020", "#0e1429", "#232c45", "#e6ecf8", "#7f8db0",
+    "#5b8bff", "#7fa6ff", "#0a0f1f", "#0d1326", "#0a0f1f", "#1c2740",
+    "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #5b8bff, stop:1 #9d6bff)",
+    surface="#131a30",
+    window="qlineargradient(x1:0,y1:0,x2:0.7,y2:1, stop:0 #0c1326, stop:1 #101b36)",
+    ok="#7dd3fc", warn="#fcd34d", danger="#fda4af",
+)
+
+SPACEGRAY = Palette(
+    "spacegray", "#14161a", "#16181d", "#2c2f36", "#eceef1", "#9aa0aa",
+    "#8a919c", "#aab0ba", "#14161a", "#1b1d23", "#121418", "#24262c",
+    "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #7c838e, stop:1 #b6bcc6)",
+    surface="#1c1f25",
+    window="qlineargradient(x1:0,y1:0,x2:0.6,y2:1, stop:0 #16181d, stop:1 #121418)",
+    ok="#7dd3fc", warn="#fcd34d", danger="#fda4af",
+)
+
+SEQUOIA = Palette(
+    "sequoia", "#0a1626", "#0c1c33", "#1f3452", "#e9f0fa", "#8ba1c4",
+    "#3f8cff", "#6aa6ff", "#07111f", "#0e1f38", "#0a1522", "#182940",
+    "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #3f8cff, stop:1 #5fd0f0)",
+    surface="#11233c",
+    window="qlineargradient(x1:0,y1:0,x2:0.7,y2:1, stop:0 #0a1a2e, stop:1 #0e2440)",
+    ok="#7dd3fc", warn="#fcd34d", danger="#fda4af",
+)
+
 PALETTES: dict[str, Palette] = {
-    p.name: p for p in (DARK, LIGHT, CUSTOM, AQUA, GRAPHITE, SONOMA, BIGSUR)
+    p.name: p for p in (DARK, LIGHT, CUSTOM, AQUA, GRAPHITE, SONOMA, BIGSUR,
+                        MIDNIGHT, SPACEGRAY, SEQUOIA)
 }
 
 #: Темы, которые можно выбрать плиткой. Порядок важен для интерфейса.
-BUILTIN_THEMES: tuple[str, ...] = ("aqua", "graphite", "sonoma", "bigsur")
+BUILTIN_THEMES: tuple[str, ...] = (
+    "aqua", "graphite", "sonoma", "bigsur", "midnight", "spacegray", "sequoia",
+)
 BASE_THEMES: tuple[str, ...] = ("system", "light", "dark", "custom")
 
 
@@ -691,6 +726,91 @@ def get_qss(theme: str, background: str = "", accent: str = "") -> str:
             and theme not in PALETTES):
         theme = "dark"
     return build_qss(theme, background if theme == "custom" else "", accent)
+
+
+# --- Адаптация пользовательского фона под разрешение экрана ---
+
+_BG_CACHE: dict[tuple[str, int, int], str] = {}
+_BG_TMP = ""
+
+
+def _bg_dir() -> str:
+    """Стабильная temp-папка для адаптированного фона (живёт между вызовами)."""
+    global _BG_TMP
+    if not _BG_TMP:
+        base = tempfile.gettempdir()
+        _BG_TMP = os.path.join(base, "hackiclab-bg")
+        try:
+            os.makedirs(_BG_TMP, exist_ok=True)
+        except OSError:
+            _BG_TMP = base
+    return _BG_TMP
+
+
+def _resize_cover(src: str, width: int, height: int) -> str | None:
+    """Масштабирует фоновую картинку под окно в режиме «cover».
+
+    Изображение увеличивается/уменьшается так, чтобы целиком покрыть область
+    ``width × height`` и не исказиться, а выступающие края обрезаются по центру.
+    Возвращает путь к обработанному файлу (PNG во временной папке) или None,
+    если картинку открыть/масштабировать не удалось.
+    """
+    try:
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QImage
+    except Exception:
+        return None
+    cache_key = (src, width, height)
+    cached = _BG_CACHE.get(cache_key)
+    if cached and _cached_file_exists(cached):
+        return cached
+
+    img = QImage(src)
+    if img.isNull():
+        return None
+    sw, sh = img.width(), img.height()
+    if sw <= 0 or sh <= 0 or width <= 0 or height <= 0:
+        return None
+    scale = max(width / sw, height / sh)
+    tw, th = max(1, round(sw * scale)), max(1, round(sh * scale))
+    transform = Qt.TransformationMode.SmoothTransformation
+    scaled = img.scaled(tw, th, Qt.AspectRatioMode.IgnoreAspectRatio, transform)
+    x = max(0, (tw - width) // 2)
+    y = max(0, (th - height) // 2)
+    cropped = scaled.copy(
+        min(x, tw - 1), min(y, th - 1),
+        min(width, tw - x), min(height, th - y),
+    )
+    if cropped.isNull():
+        return None
+    digest = hashlib.md5(f"{src}\0{width}x{height}".encode()).hexdigest()
+    path = os.path.join(_bg_dir(), f"bg_{digest}.png")
+    if not cropped.save(path, "PNG"):
+        return None
+    _BG_CACHE[cache_key] = path
+    return path
+
+
+def _cached_file_exists(path: str) -> bool:
+    try:
+        import os
+        return bool(path) and os.path.exists(path)
+    except Exception:
+        return False
+
+
+def prepare_background(background: str, width: int, height: int) -> str:
+    """Возвращает путь к фону, адаптированному под разрешение окна.
+
+    Для темы «custom» картинка обрезается в cover-режиме до размера рабочей
+    области окна: фон не растягивается и не оставляет полей у пользователей с
+    разными мониторами и разрешениями. Если адаптация невозможна, возвращается
+    исходный путь — QSS нарисует картинку по ``background-position: center``.
+    """
+    if not background:
+        return background
+    path = _resize_cover(background, width, height)
+    return path if path is not None else background
 
 
 def preview(theme: str) -> tuple[str, str]:

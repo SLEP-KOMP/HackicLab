@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 from .. import uistate
 from ..i18n import LANG_CODES, detect_system_language, tr
 from ..scanner import HardwareProfile
-from ..themes import detect_system_scheme, get_qss
+from ..themes import detect_system_scheme, get_qss, prepare_background
 from ._admin import AdminMixin
 from ._analyze import AnalyzeMixin
 from ._build import BuildPageMixin
@@ -139,8 +139,17 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         if theme is not None:
             self._theme = theme
             uistate.save(theme=theme)
+        # Фон темы «Моя тема» адаптируется под размер рабочей области окна:
+        # у пользователей разные мониторы и разрешения, картинка не должна
+        # растягиваться или оставлять поля. Повторная адаптация дешевле, чем
+        # пересборка хитрого QSS, поэтому делаем её здесь, а не в resize.
+        bg = getattr(self, "_theme_bg", "")
+        if bg and self._theme == "custom":
+            width = max(self.width(), 320)
+            height = max(self.height(), 240)
+            bg = prepare_background(bg, width, height)
         qss = get_qss(getattr(self, "_theme", "system"),
-                      getattr(self, "_theme_bg", ""),
+                      bg,
                       getattr(self, "_accent", ""))
         app = QApplication.instance()
         if isinstance(app, QApplication):

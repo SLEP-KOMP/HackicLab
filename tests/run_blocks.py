@@ -80,6 +80,7 @@ BLOCKS: dict[str, list[str]] = {
     ],
     "ui": [
         "test_components.py",
+        "test_bg_adapt.py",
         "test_donate_page.py",
         "test_drivers_picker.py",
         "test_i18n.py",

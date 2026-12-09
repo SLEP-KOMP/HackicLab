@@ -70,6 +70,32 @@ class CoreMixin:
         self._adapt_sidebar()
         self._adapt_page_margins()
         self._apply_combo_policy()
+        self._schedule_bg_refit()
+    def _schedule_bg_refit(self):
+        """Пересобирает фон «Моей темы» при изменении размера окна.
+
+        Картинка обрезается под текущее разрешение окна (cover). Кэш внутри
+        ``prepare_background`` делает повторные вызовы по тому же размеру
+        почти бесплатными, а таймер не даёт пересобирать QSS на каждый шаг
+        перетаскивания рамки — только когда размер устоялся.
+        """
+        if getattr(self, "_theme", "system") != "custom":
+            return
+        if not getattr(self, "_theme_bg", ""):
+            return
+        if getattr(self, "_bg_refit_timer", None) is not None:
+            return
+        timer = QTimer(self)
+        timer.setSingleShot(True)
+        timer.setInterval(60)
+        timer.timeout.connect(self._apply_bg_refit)
+        self._bg_refit_timer = timer
+        timer.start()
+    def _apply_bg_refit(self):
+        self._bg_refit_timer = None
+        apply = getattr(self, "apply_theme", None)
+        if callable(apply):
+            apply()
     def _adapt_sidebar(self):
         side = getattr(self, "sidebar_frame", None)
         if side is None:

@@ -88,6 +88,9 @@ class SettingsMixin:
             "graphite": "settings.theme_graphite",
             "sonoma": "settings.theme_sonoma",
             "bigsur": "settings.theme_bigsur",
+            "midnight": "settings.theme_midnight",
+            "spacegray": "settings.theme_spacegray",
+            "sequoia": "settings.theme_sequoia",
         }
         preset_row = QHBoxLayout(); preset_row.setSpacing(10)
         for key in BUILTIN_THEMES:
