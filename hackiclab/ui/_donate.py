@@ -17,6 +17,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -50,30 +51,152 @@ class DonateMixin:
         scaled.setDevicePixelRatio(2.0)
         return scaled
     def _build_donate(self):
-        """Вкладка поддержки: форма-калькулятор, способы оплаты и фото автора.
+        """Вкладка «Поддержать проект»: акцентный блок, суммы, способы оплаты.
 
-        Контент стоит центральной колонкой с одинаковыми отступами слева и
-        справа, как в «Параметрах» Windows: на широком окне поля не растягиваются
-        и не выглядят огромными.
+        Для русской локализации основной способ — ЮMoney, а DonationAlerts идёт
+        дополнительным. Для остальных языков (в том числе зарубежных) остаётся
+        только DonationAlerts — он принимает международные карты.
         """
         page = QWidget()
         v = QVBoxLayout(page)
         v.setContentsMargins(28, 24, 28, 24)
         self._page_header(page, v, "donate.title", "donate.subtitle")
 
-        left = QVBoxLayout(); left.setSpacing(14)
+        yoomoney = str(tr.current).startswith("ru")
+
+        v.addWidget(self._build_donate_hero(page, yoomoney))
 
         why = self._card(page)
         wv = QVBoxLayout(why)
         wv.addWidget(_h2(page, tr.t("donate.why_title")))
-        why_text = _muted(page, tr.t("donate.why_text")); why_text.setWordWrap(True)
+        why_text = _muted(page, tr.t("donate.why_text"))
+        why_text.setWordWrap(True)
         wv.addWidget(why_text)
         v.addWidget(why)
 
-        yoomoney = str(tr.current).startswith("ru")
         if yoomoney:
-            self._build_donate_yoomoney(page, left)
+            v.addWidget(self._build_donate_yoomoney(page))
+            v.addWidget(self._build_donate_methods(page))
 
+        # DonationAlerts: для RU — дополнительный способ; для остальных языков
+        # это единственный способ и он уже показан кнопкой в верхнем блоке.
+        if yoomoney:
+            v.addWidget(self._build_donate_alerts(page))
+
+        v.addWidget(self._build_donate_use(page))
+        v.addWidget(self._build_donate_steps(page))
+        v.addWidget(self._build_donate_author(page))
+
+        legal = self._card(page)
+        lv = QVBoxLayout(legal)
+        legal_text = _muted(page, tr.t("donate.legal"))
+        legal_text.setWordWrap(True)
+        lv.addWidget(legal_text)
+        v.addWidget(legal)
+
+        thanks = _muted(page, tr.t("donate.author_thanks"))
+        thanks.setWordWrap(True)
+        v.addWidget(thanks)
+        v.addStretch(1)
+
+        self._donate_recalc()
+        return page
+
+    def _build_donate_hero(self, page, yoomoney: bool) -> QFrame:
+        """Крупный акцентный блок с призывом и основной кнопкой."""
+        hero = QFrame(page)
+        hero.setObjectName("donateHero")
+        hv = QVBoxLayout(hero)
+        hv.setContentsMargins(22, 20, 22, 20)
+        hv.setSpacing(10)
+
+        title = QLabel(tr.t("donate.hero_title"))
+        title.setObjectName("donateHeroTitle")
+        title.setWordWrap(True)
+        hv.addWidget(title)
+
+        text = QLabel(tr.t("donate.hero_text"))
+        text.setObjectName("donateHeroText")
+        text.setWordWrap(True)
+        hv.addWidget(text)
+
+        badges = QHBoxLayout()
+        badges.setSpacing(8)
+        for key in ("donate.badge_once", "donate.badge_nosub",
+                    "donate.badge_transparent"):
+            badge = QLabel(tr.t(key))
+            badge.setObjectName("donateBadge")
+            badges.addWidget(badge)
+        badges.addStretch()
+        hv.addLayout(badges)
+
+        cta = QHBoxLayout()
+        cta.setSpacing(8)
+        if yoomoney:
+            primary = QPushButton(tr.t("donate.pay"))
+            primary.clicked.connect(self._open_donate)
+            cta.addWidget(primary)
+            copy = QPushButton(tr.t("donate.copy"))
+            copy.setObjectName("ghost")
+            copy.clicked.connect(self._copy_wallet)
+            cta.addWidget(copy)
+        else:
+            primary = QPushButton(tr.t("donate.da_button"))
+            primary.clicked.connect(self._open_donationalerts)
+            cta.addWidget(primary)
+        cta.addStretch()
+        hv.addLayout(cta)
+
+        note = QLabel(tr.t("donate.hero_note"))
+        note.setObjectName("donateHeroText")
+        note.setWordWrap(True)
+        hv.addWidget(note)
+        return hero
+
+    def _build_donate_methods(self, page) -> QFrame:
+        """Способы оплаты ЮMoney с логотипами и пояснением про зарубеж."""
+        methods = self._card(page)
+        mv = QVBoxLayout(methods)
+        mv.addWidget(_h2(page, tr.t("donate.methods_title")))
+
+        strip = QFrame(page)
+        strip.setObjectName("logoStrip")
+        strip.setFixedHeight(44)
+        policy = strip.sizePolicy()
+        policy.setHorizontalPolicy(policy.Policy.Maximum)
+        strip.setSizePolicy(policy)
+        sl = QHBoxLayout(strip)
+        sl.setContentsMargins(16, 0, 16, 0)
+        sl.setSpacing(22)
+        for name, height in (("yoomoney.png", 20), ("mir.png", 18), ("sbp.png", 19)):
+            lbl = QLabel()
+            pix = self._logo_pixmap(name, height)
+            if not pix.isNull():
+                lbl.setPixmap(pix)
+            sl.addWidget(lbl, 0, Qt.AlignmentFlag.AlignVCenter)
+        logo_row = QHBoxLayout()
+        logo_row.addWidget(strip, 0, Qt.AlignmentFlag.AlignLeft)
+        logo_row.addStretch()
+        mv.addLayout(logo_row)
+
+        for key in ("donate.methods_text", "donate.limits_text"):
+            lbl = _muted(page, tr.t(key))
+            lbl.setWordWrap(True)
+            mv.addWidget(lbl)
+
+        intl = _h2(page, tr.t("donate.intl_title"))
+        mv.addWidget(intl)
+        intl_text = _muted(page, tr.t("donate.intl_text"))
+        intl_text.setWordWrap(True)
+        mv.addWidget(intl_text)
+
+        logos = _muted(page, tr.t("donate.logos_note"))
+        logos.setWordWrap(True)
+        mv.addWidget(logos)
+        return methods
+
+    def _build_donate_alerts(self, page) -> QFrame:
+        """Карточка DonationAlerts как дополнительного способа (RU)."""
         da = self._card(page)
         dv = QVBoxLayout(da)
         dv.addWidget(_h2(page, tr.t("donate.da_title")))
@@ -86,54 +209,82 @@ class DonateMixin:
         da_row.addWidget(da_btn)
         da_row.addStretch()
         dv.addLayout(da_row)
-        left.addWidget(da)
+        return da
 
+    def _build_donate_use(self, page) -> QFrame:
         use = self._card(page)
         uv = QVBoxLayout(use)
         uv.addWidget(_h2(page, tr.t("donate.use_title")))
         for key in ("donate.use1", "donate.use2", "donate.use3", "donate.use4"):
-            item = _muted(page, "•  " + tr.t(key)); item.setWordWrap(True)
+            item = QLabel("✓  " + tr.t(key))
+            item.setObjectName("donateStep")
+            item.setWordWrap(True)
             uv.addWidget(item)
-        left.addWidget(use)
-        left_host = QWidget(page)
-        left_host.setLayout(left)
-        v.addWidget(left_host, 0, Qt.AlignmentFlag.AlignTop)
+        return use
 
-        legal = self._card(page)
-        lv = QVBoxLayout(legal)
-        legal_text = _muted(page, tr.t("donate.legal")); legal_text.setWordWrap(True)
-        lv.addWidget(legal_text)
-        v.addWidget(legal)
+    def _build_donate_steps(self, page) -> QFrame:
+        steps = self._card(page)
+        sv = QVBoxLayout(steps)
+        sv.addWidget(_h2(page, tr.t("donate.steps_title")))
+        for number, key in enumerate(
+                ("donate.step1", "donate.step2", "donate.step3"), start=1):
+            row = QHBoxLayout()
+            num = QLabel(str(number))
+            num.setObjectName("donateStepNum")
+            num.setFixedSize(26, 26)
+            num.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            row.addWidget(num)
+            txt = _muted(page, tr.t(key))
+            txt.setWordWrap(True)
+            row.addWidget(txt, 1)
+            sv.addLayout(row)
+        return steps
 
-        thanks = _muted(page, tr.t("donate.author_thanks"))
-        thanks.setWordWrap(True)
-        v.addWidget(thanks)
-        v.addStretch(1)
+    def _build_donate_author(self, page) -> QFrame:
+        card = self._card(page)
+        av = QVBoxLayout(card)
+        role = _muted(page, tr.t("donate.author_role"))
+        role.setWordWrap(True)
+        av.addWidget(role)
+        quote = QLabel("«" + tr.t("donate.author_quote") + "»")
+        quote.setObjectName("donateHeroText")
+        quote.setWordWrap(True)
+        av.addWidget(quote)
+        return card
 
-        self._donate_recalc()
-        return page
-
-    def _build_donate_yoomoney(self, page, left) -> None:
-        """Карточки ЮMoney: сумма, кошелёк и способы оплаты (только RU)."""
+    def _build_donate_yoomoney(self, page) -> QFrame:
+        """Карточка ЮMoney: суммы-плитки, своя сумма, кошелёк (только RU)."""
         form = self._card(page)
         fv = QVBoxLayout(form)
         fv.addWidget(_h2(page, tr.t("donate.amount_title")))
-        hint = _muted(page, tr.t("donate.amount_hint")); hint.setWordWrap(True)
+        hint = _muted(page, tr.t("donate.amount_hint"))
+        hint.setWordWrap(True)
         fv.addWidget(hint)
 
-        chips = QHBoxLayout(); chips.setSpacing(8)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(8)
         self.donate_group = QButtonGroup(self)
-        for amount in (300, 600, 1200, 3000, 5000):
-            chip = QPushButton(f"{amount} ₽")
-            chip.setObjectName("chip")
-            chip.setCheckable(True)
-            chip.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            chip.setProperty("amount", amount)
-            chip.clicked.connect(lambda _=False, a=amount: self.donate_amount.setValue(a))
-            self.donate_group.addButton(chip)
-            chips.addWidget(chip)
-        chips.addStretch()
-        fv.addLayout(chips)
+        for index, (amount, note_key) in enumerate((
+                (300, "donate.tier1"),
+                (600, "donate.tier2"),
+                (1200, "donate.tier3"),
+                (3000, "donate.tier4"),
+                (5000, "donate.tier5"),
+        )):
+            tier = QPushButton(f"{amount} ₽\n{tr.t(note_key)}")
+            tier.setObjectName("donateTier")
+            tier.setCheckable(True)
+            tier.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            tier.setProperty("amount", amount)
+            tier.setCursor(Qt.CursorShape.PointingHandCursor)
+            tier.clicked.connect(
+                lambda _=False, a=amount: self.donate_amount.setValue(a))
+            self.donate_group.addButton(tier)
+            grid.addWidget(tier, index // 3, index % 3)
+        for col in range(3):
+            grid.setColumnStretch(col, 1)
+        fv.addLayout(grid)
 
         amount_row = QHBoxLayout()
         amount_row.addWidget(_h2(page, tr.t("donate.amount_custom")))
@@ -141,7 +292,7 @@ class DonateMixin:
         self.donate_amount.setRange(100, 100000)
         self.donate_amount.setSingleStep(100)
         self.donate_amount.setSuffix(" ₽")
-        self.donate_amount.setValue(1000)
+        self.donate_amount.setValue(1200)
         self.donate_amount.valueChanged.connect(self._donate_recalc)
         amount_row.addWidget(self.donate_amount, 1)
         fv.addLayout(amount_row)
@@ -157,7 +308,8 @@ class DonateMixin:
         wallet_row.addWidget(_h2(page, tr.t("donate.wallet")))
         self.donate_wallet = QLabel(self._DONATE_WALLET)
         self.donate_wallet.setObjectName("kv")
-        self.donate_wallet.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.donate_wallet.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse)
         wallet_row.addWidget(self.donate_wallet, 1)
         fv.addLayout(wallet_row)
 
@@ -171,33 +323,7 @@ class DonateMixin:
         btns.addWidget(copy)
         btns.addStretch()
         fv.addLayout(btns)
-        left.addWidget(form)
-
-        methods = self._card(page)
-        mv = QVBoxLayout(methods)
-        mv.addWidget(_h2(page, tr.t("donate.methods_title")))
-        logo_row = QHBoxLayout(); logo_row.setSpacing(0)
-        strip = QFrame(page)
-        strip.setObjectName("logoStrip")
-        strip.setFixedHeight(44)
-        strip_fixed = strip.sizePolicy()
-        strip_fixed.setHorizontalPolicy(strip_fixed.Policy.Maximum)
-        strip.setSizePolicy(strip_fixed)
-        sl = QHBoxLayout(strip); sl.setContentsMargins(16, 0, 16, 0); sl.setSpacing(22)
-        for name, height in (("yoomoney.png", 20), ("mir.png", 18), ("sbp.png", 19)):
-            lbl = QLabel()
-            pix = self._logo_pixmap(name, height)
-            if not pix.isNull():
-                lbl.setPixmap(pix)
-            sl.addWidget(lbl, 0, Qt.AlignmentFlag.AlignVCenter)
-        logo_row.addWidget(strip, 0, Qt.AlignmentFlag.AlignLeft)
-        logo_row.addStretch()
-        mv.addLayout(logo_row)
-        for key in ("donate.methods_text", "donate.limits_text",
-                    "donate.methods_foreign", "donate.logos_note"):
-            lbl = _muted(page, tr.t(key)); lbl.setWordWrap(True)
-            mv.addWidget(lbl)
-        left.addWidget(methods)
+        return form
 
     def _donate_recalc(self, *_args):
         """Считает комиссию и подсказывает про лимит в один перевод."""

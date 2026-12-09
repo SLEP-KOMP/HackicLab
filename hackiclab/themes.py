@@ -731,6 +731,33 @@ QToolTip {{
     background-color: {surface}; color: {p.text};
     border: 1px solid {border}; border-radius: 8px; padding: 6px 9px;
 }}
+/* --- Страница «Поддержать проект» --- */
+QFrame#donateHero {{
+    background: {soft}; border: 1px solid {_rgba(p.accent, 0.45)};
+    border-radius: {RADIUS_L}px;
+}}
+QLabel#donateHeroTitle {{
+    font-size: 22px; font-weight: 800; color: {p.text}; letter-spacing: -0.2px;
+}}
+QLabel#donateHeroText {{ font-size: 13px; color: {p.muted}; }}
+QLabel#donateBadge {{
+    background: {_rgba(p.accent, 0.16)}; color: {p.accent};
+    border: 1px solid {_rgba(p.accent, 0.35)};
+    border-radius: 10px; padding: 3px 10px; font-size: 11px; font-weight: 600;
+}}
+QPushButton#donateTier {{
+    text-align: left; padding: 10px 14px; min-height: 46px;
+    background: {surface}; border: 1px solid {border};
+    border-radius: {RADIUS_M}px; color: {p.text}; font-weight: 600;
+}}
+QPushButton#donateTier:hover {{ border-color: {p.accent}; background: {hover}; }}
+QPushButton#donateTier:checked {{
+    border: 2px solid {p.accent}; background: {soft}; color: {p.text};
+}}
+QLabel#donateStepNum {{
+    background: {_rgba(p.accent, 0.16)}; color: {p.accent};
+    border-radius: 13px; font-weight: 700; font-size: 13px;
+}}
 {hc_extra}"""
 
 
