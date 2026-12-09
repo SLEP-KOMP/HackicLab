@@ -335,6 +335,51 @@ def _palette_scheme() -> str | None:
         return None
 
 
+def _abgr_to_hex(value: int) -> str:
+    """DWORD Windows в формате 0xAABBGGRR → «#rrggbb»."""
+    v = int(value) & 0xFFFFFFFF
+    r = v & 0xFF
+    g = (v >> 8) & 0xFF
+    b = (v >> 16) & 0xFF
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def system_accent() -> str:
+    """Акцентный цвет оформления Windows как «#rrggbb» (или "" если нет).
+
+    Windows хранит его в ``HKCU\\Software\\Microsoft\\Windows\\DWM`` в поле
+    ``AccentColor`` (0xAABBGGRR). Значение меняется, когда пользователь
+    выбирает другой акцент в «Персонализации».
+    """
+    if sys.platform != "win32":
+        return ""
+    try:
+        import winreg
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\DWM",
+        ) as key:
+            value, _ = winreg.QueryValueEx(key, "AccentColor")
+        return _abgr_to_hex(value)
+    except Exception:
+        return ""
+
+
+def effective_accent(theme: str, user_accent: str = "") -> str:
+    """Акцент, который реально применяется к теме.
+
+    Явный выбор пользователя важнее всего. Если акцент не выбран (режим
+    «Как в теме»), «Системная» берёт акцентный цвет Windows — так она
+    повторяет оформление ОС полностью. В высокой контрастности акцент
+    системный из палитры ``hc``, а остальные темы используют свой.
+    """
+    if user_accent:
+        return user_accent
+    if theme == "system" and not _hc_enabled():
+        return system_accent()
+    return ""
+
+
 def detect_system_scheme() -> str:
     """Возвращает «light» или «dark» по настройке приложений Windows.
 
@@ -431,7 +476,7 @@ def with_accent(theme: str, accent: str) -> Palette:
 
 def build_qss(theme: str, background: str = "", accent: str = "") -> str:
     """Собирает QSS для темы. ``background`` — путь к картинке своей темы."""
-    p = with_accent(theme, accent)
+    p = with_accent(theme, effective_accent(theme, accent))
     translucent = bool(background)
     bg = _rgba(p.bg, 0.88) if translucent else p.bg
     panel = _rgba(p.panel, 0.90) if translucent else p.panel
@@ -857,6 +902,10 @@ def prepare_background(background: str, width: int, height: int) -> str:
 def preview(theme: str) -> tuple[str, str]:
     """Два цвета для плитки-превью: верх и низ «экрана монитора»."""
     p = palette(theme)
+    if p.name != "hc":
+        acc = effective_accent(theme)
+        if acc:
+            p = with_accent(theme, acc)
     return p.panel, p.accent
 
 

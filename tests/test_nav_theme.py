@@ -92,5 +92,65 @@ class NavHighlightTests(unittest.TestCase):
         delegate.set_hover_row(-1)
 
 
+class SystemAccentTests(unittest.TestCase):
+    COLORS = {
+        "Window": "#000000",
+        "WindowText": "#ffffff",
+        "ButtonFace": "#000000",
+        "ButtonText": "#ffffff",
+        "Highlight": "#1aebff",
+        "HighlightedText": "#000000",
+        "GrayText": "#c0c0c0",
+        "HotTrackingColor": "#0057ff",
+    }
+
+    def test_abgr_decoding(self):
+        from hackiclab import themes
+
+        # Windows хранит акцент как 0xAABBGGRR: #0078d4 — фирменный синий.
+        self.assertEqual(themes._abgr_to_hex(0xFFD47800), "#0078d4")
+
+    def test_effective_accent_rules(self):
+        from hackiclab import themes
+
+        with mock.patch.object(themes, "_hc_enabled", return_value=False), \
+                mock.patch.object(themes, "system_accent", return_value="#0078d4"):
+            self.assertEqual(themes.effective_accent("system"), "#0078d4")
+            self.assertEqual(themes.effective_accent("system", "#abcdef"), "#abcdef")
+            self.assertEqual(themes.effective_accent("dark"), "")
+        with mock.patch.object(themes, "_hc_enabled", return_value=True), \
+                mock.patch.object(themes, "system_accent", return_value="#0078d4"):
+            self.assertEqual(themes.effective_accent("system"), "")
+
+    def test_system_qss_uses_windows_accent(self):
+        from hackiclab import themes
+
+        with mock.patch.object(themes, "_hc_enabled", return_value=False), \
+                mock.patch.object(themes, "_apps_light", return_value=False), \
+                mock.patch.object(themes, "system_accent", return_value="#0078d4"):
+            qss = themes.get_qss("system")
+        self.assertIn("#0078d4", qss)
+
+    def test_user_accent_overrides_windows_accent(self):
+        from hackiclab import themes
+
+        with mock.patch.object(themes, "_hc_enabled", return_value=False), \
+                mock.patch.object(themes, "_apps_light", return_value=False), \
+                mock.patch.object(themes, "system_accent", return_value="#0078d4"):
+            qss = themes.get_qss("system", "", "#abcdef")
+        self.assertIn("#abcdef", qss)
+        self.assertNotIn("#0078d4", qss)
+
+    def test_high_contrast_ignores_windows_accent(self):
+        from hackiclab import themes
+
+        with mock.patch.object(themes, "_hc_enabled", return_value=True), \
+                mock.patch.object(themes, "_hc_colors", return_value=self.COLORS), \
+                mock.patch.object(themes, "system_accent", return_value="#0078d4"):
+            qss = themes.get_qss("system")
+        self.assertIn(self.COLORS["Highlight"], qss)
+        self.assertNotIn("#0078d4", qss)
+
+
 if __name__ == "__main__":
     unittest.main()

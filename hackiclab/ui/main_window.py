@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 from .. import uistate
 from ..i18n import LANG_CODES, detect_system_language, tr
 from ..scanner import HardwareProfile
-from ..themes import detect_system_scheme, get_qss, prepare_background
+from ..themes import detect_system_scheme, get_qss, prepare_background, system_accent
 from ._admin import AdminMixin
 from ._analyze import AnalyzeMixin
 from ._build import BuildPageMixin
@@ -129,6 +129,7 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         # системная тема может смениться без сигнала Qt (например, при
         # включении высокой контрастности) — сверяемся с реестром
         self._last_system_scheme = detect_system_scheme()
+        self._last_system_accent = system_accent()
         self._sys_timer = QTimer(self)
         self._sys_timer.setInterval(5000)
         self._sys_timer.timeout.connect(self._poll_system_theme)
@@ -161,7 +162,8 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         # Подсветка меню живёт вне QSS: делегат берёт цвета из палитры темы.
         nav = getattr(self, "nav", None)
         if nav is not None and hasattr(nav, "set_theme"):
-            nav.set_theme(getattr(self, "_theme", "system"))
+            nav.set_theme(getattr(self, "_theme", "system"),
+                          getattr(self, "_accent", ""))
         self._sync_theme_tiles()
         sync_accent = getattr(self, "_sync_accent_buttons", None)
         if sync_accent is not None:
@@ -191,16 +193,20 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
 
     def _on_system_scheme_changed(self, *_args):
         self._last_system_scheme = detect_system_scheme()
+        self._last_system_accent = system_accent()
         if self._theme == "system":
             self.apply_theme()
 
     def _poll_system_theme(self):
-        """Сверяется с системной схемой: Qt не всегда сообщает о смене контраста."""
+        """Сверяется с системной схемой и акцентом: Qt не всегда о них сообщает."""
         if self._theme != "system":
             return
         scheme = detect_system_scheme()
-        if scheme != getattr(self, "_last_system_scheme", ""):
+        accent = system_accent()
+        if (scheme != getattr(self, "_last_system_scheme", "")
+                or accent != getattr(self, "_last_system_accent", "")):
             self._last_system_scheme = scheme
+            self._last_system_accent = accent
             self.apply_theme()
 
 

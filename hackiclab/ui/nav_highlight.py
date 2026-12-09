@@ -14,7 +14,7 @@ from PySide6.QtCore import QEasingCurve, QRectF, Qt, QVariantAnimation
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QListWidget, QStyledItemDelegate
 
-from ..themes import palette
+from ..themes import effective_accent, palette, with_accent
 
 
 class _HoverDelegate(QStyledItemDelegate):
@@ -32,8 +32,13 @@ class _HoverDelegate(QStyledItemDelegate):
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._anim.valueChanged.connect(self._on_anim)
 
-    def set_theme_name(self, theme: str) -> None:
+    def set_theme_name(self, theme: str, accent: str = "") -> None:
         p = palette(theme)
+        # «Системная» при пустом акценте берёт цвет Windows — подсветка меню
+        # должна совпадать с кнопками и выделением.
+        effective = effective_accent(theme, accent)
+        if p.name != "hc" and effective:
+            p = with_accent(theme, effective)
         # Подсветка под указателем — системный hot-tracking: в высокой
         # контрастности Windows красит им наведённый пункт, а выделенный
         # остаётся в цвете Highlight (его рисует QSS).
@@ -83,8 +88,8 @@ class NavList(QListWidget):
         self._hover_delegate = _HoverDelegate(self)
         self.setItemDelegate(self._hover_delegate)
 
-    def set_theme(self, theme: str) -> None:
-        self._hover_delegate.set_theme_name(theme)
+    def set_theme(self, theme: str, accent: str = "") -> None:
+        self._hover_delegate.set_theme_name(theme, accent)
 
     def mouseMoveEvent(self, event):
         row = self.indexAt(event.position().toPoint()).row()
