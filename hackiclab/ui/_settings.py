@@ -92,6 +92,7 @@ class SettingsMixin:
             "midnight": "settings.theme_midnight",
             "spacegray": "settings.theme_spacegray",
             "sequoia": "settings.theme_sequoia",
+            "monterey": "settings.theme_monterey",
         }
         preset_row = QGridLayout()
         preset_row.setSpacing(10)

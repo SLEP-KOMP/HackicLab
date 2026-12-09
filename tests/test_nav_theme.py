@@ -31,21 +31,24 @@ class HighContrastThemeTests(unittest.TestCase):
         self.assertEqual(p.accent, self.COLORS["Highlight"])
         self.assertEqual(p.accent_text, self.COLORS["HighlightedText"])
 
-    def test_hc_qss_is_built_without_theme_fallback(self):
+    def test_hc_qss_is_built_for_explicit_hc_theme(self):
         from hackiclab import themes
 
-        with mock.patch.object(themes, "_hc_colors", return_value=self.COLORS), \
-                mock.patch.object(themes, "_hc_enabled", return_value=True):
-            qss = themes.get_qss("system")
+        with mock.patch.object(themes, "_hc_colors", return_value=self.COLORS):
+            qss = themes.get_qss("hc")
         self.assertIn(self.COLORS["Highlight"], qss)
         self.assertIn(self.COLORS["Window"], qss)
 
-    def test_system_resolves_to_hc_only_when_enabled(self):
+    def test_system_follows_light_dark_not_contrast(self):
+        """«Системная» следует светлой/тёмной схеме, даже если включена
+        контрастная тема Windows: иначе приложение навсегда уходит в чёрно-
+        жёлтое оформление и не реагирует на смену light/dark."""
         from hackiclab import themes
 
-        with mock.patch.object(themes, "_hc_enabled", return_value=True):
-            self.assertEqual(themes.resolve("system"), "hc")
-        with mock.patch.object(themes, "_hc_enabled", return_value=False), \
+        with mock.patch.object(themes, "_hc_enabled", return_value=True), \
+                mock.patch.object(themes, "_apps_light", return_value=True):
+            self.assertEqual(themes.resolve("system"), "light")
+        with mock.patch.object(themes, "_hc_enabled", return_value=True), \
                 mock.patch.object(themes, "_apps_light", return_value=False):
             self.assertEqual(themes.resolve("system"), "dark")
 
@@ -55,6 +58,11 @@ class HighContrastThemeTests(unittest.TestCase):
         with mock.patch.object(themes, "_hc_enabled", return_value=True):
             self.assertEqual(themes.resolve("light"), "light")
             self.assertEqual(themes.resolve("aqua"), "aqua")
+
+    def test_explicit_hc_theme_still_resolves(self):
+        from hackiclab import themes
+
+        self.assertEqual(themes.resolve("hc"), "hc")
 
 
 class NavHighlightTests(unittest.TestCase):

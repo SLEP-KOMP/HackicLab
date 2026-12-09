@@ -97,7 +97,7 @@ class BuiltinThemeCatalogTests(unittest.TestCase):
             self.assertIn(key, themes.BASE_THEMES)
 
     def test_new_macos_themes_are_registered(self):
-        for key in ("midnight", "spacegray", "sequoia"):
+        for key in ("midnight", "spacegray", "sequoia", "monterey"):
             self.assertIn(key, themes.BUILTIN_THEMES)
             self.assertIn(key, themes.PALETTES)
 
@@ -109,6 +109,19 @@ class BuiltinThemeCatalogTests(unittest.TestCase):
         for key in themes.BUILTIN_THEMES:
             top, bottom = themes.preview(key)
             self.assertTrue(top and bottom)
+
+
+class CustomBackgroundQssTests(unittest.TestCase):
+    def test_page_is_transparent_so_image_is_visible(self):
+        """Со своим фоном страница прозрачна — иначе картинка не видна."""
+        qss = themes.get_qss("custom", "C:/tmp/my photo.png")
+        self.assertIn('background-image: url("C:/tmp/my photo.png")', qss)
+        self.assertIn("#pageRoot { background: transparent; }", qss)
+
+    def test_without_background_page_uses_theme_window(self):
+        qss = themes.get_qss("custom")
+        self.assertNotIn('background-image: url', qss)
+        self.assertNotIn("#pageRoot { background: transparent; }", qss)
 
 
 if __name__ == "__main__":

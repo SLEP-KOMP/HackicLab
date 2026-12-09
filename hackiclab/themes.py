@@ -144,14 +144,24 @@ SEQUOIA = Palette(
     ok="#7dd3fc", warn="#fcd34d", danger="#fda4af",
 )
 
+MONTEREY = Palette(
+    "monterey", "#fbf3ec", "#ffffff", "#ecd9c8", "#3a2317", "#8a7360",
+    "#f26b3a", "#ff8a5c", "#ffffff", "#fffaf5", "#fbf1e8", "#f3e4d5",
+    "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #f2703e, stop:1 #ff9f6b)",
+    surface="#fffaf5",
+    window="qlineargradient(x1:0,y1:0,x2:0.7,y2:1, stop:0 #fdf4ec, stop:1 #f6e6d7)",
+    ok="#0f766e", warn="#b45309", danger="#be123c",
+)
+
 PALETTES: dict[str, Palette] = {
     p.name: p for p in (DARK, LIGHT, CUSTOM, AQUA, GRAPHITE, SONOMA, BIGSUR,
-                        MIDNIGHT, SPACEGRAY, SEQUOIA)
+                        MIDNIGHT, SPACEGRAY, SEQUOIA, MONTEREY)
 }
 
 #: Темы, которые можно выбрать плиткой. Порядок важен для интерфейса.
 BUILTIN_THEMES: tuple[str, ...] = (
-    "aqua", "graphite", "sonoma", "bigsur", "midnight", "spacegray", "sequoia",
+    "aqua", "graphite", "sonoma", "bigsur",
+    "midnight", "spacegray", "sequoia", "monterey",
 )
 BASE_THEMES: tuple[str, ...] = ("system", "light", "dark", "custom")
 
@@ -326,15 +336,14 @@ def _palette_scheme() -> str | None:
 
 
 def detect_system_scheme() -> str:
-    """Возвращает «light» или «dark» с учётом высокой контрастности.
+    """Возвращает «light» или «dark» по настройке приложений Windows.
 
-    Порядок: схема высокой контрастности → AppsUseLightTheme → схема Qt →
-    фактическая палитра → тёмная по умолчанию.
+    Порядок: AppsUseLightTheme → схема Qt → фактическая палитра → тёмная по
+    умолчанию. Контрастная тема здесь НЕ учитывается: как и в большинстве
+    десктопных приложений, «Системная» следует обычной светлой/тёмной схеме,
+    а не контрастному чёрно-жёлтому оформлению. Палитра высокой контрастности
+    остаётся доступной отдельно (тема ``hc``), но не подменяет «Системную».
     """
-    if _hc_enabled():
-        hc = _hc_scheme()
-        if hc:
-            return hc
     light = _apps_light()
     if light is not None:
         return "light" if light else "dark"
@@ -344,13 +353,12 @@ def detect_system_scheme() -> str:
 def resolve(theme: str) -> str:
     """Имя темы → конкретная палитра.
 
-    Для ``system`` подставляется схема Windows; при включённой высокой
-    контрастности — палитра ``hc`` на системных цветах, а не обычная
-    светлая или тёмная.
+    Для ``system`` подставляется светлая или тёмная схема Windows. Явная тема
+    ``hc`` по-прежнему даёт палитру высокой контрастности на системных цветах.
     """
     if theme == "system":
-        return "hc" if _hc_enabled() else detect_system_scheme()
-    return theme if theme in PALETTES else "dark"
+        return detect_system_scheme()
+    return theme if theme in PALETTES or theme == "hc" else "dark"
 
 
 def palette(theme: str) -> Palette:
@@ -439,9 +447,16 @@ def build_qss(theme: str, background: str = "", accent: str = "") -> str:
     soft = _rgba(p.accent, soft_alpha)
     soft_hover = _rgba(p.accent, soft_hover_alpha)
     window = p.window or p.bg
-    # При своём фоне страница получает почти непрозрачную подложку: иначе
-    # текст карточек читается поверх картинки и интерфейс «плывёт».
-    shell = _rgba(window, 0.94) if background else "transparent"
+    # При своём фоне рабочая область страницы становится прозрачной, чтобы
+    # выбранная картинка была видна, а поверх неё лежит лёгкое затемнение —
+    # иначе поверх яркой картинки текст читается плохо. Без фона страница
+    # заливается обычным градиентом темы.
+    if background:
+        page_root_bg = "transparent"
+        shell = _rgba(p.bg, 0.45)
+    else:
+        page_root_bg = window
+        shell = "transparent"
 
     bg_image = ""
     if background:
@@ -492,7 +507,7 @@ QWidget {{
     font-size: {FONT_BODY}px;
 }}
 QMainWindow, QDialog {{ background: {bg}; {bg_image} }}
-#pageRoot {{ background: {window}; }}
+#pageRoot {{ background: {page_root_bg}; }}
 #pageShell {{ background: {shell}; }}
 QScrollArea {{ background: transparent; border: none; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
