@@ -7,8 +7,16 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPalette, QPen
+from PySide6.QtCore import QRectF, QSize, Qt
+from PySide6.QtGui import (
+    QColor,
+    QImage,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPalette,
+    QPen,
+)
 from PySide6.QtWidgets import QAbstractButton
 
 from ..themes import preview
@@ -28,12 +36,32 @@ class MonitorButton(QAbstractButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(label)
         self.setAccessibleName(label)
+        self._image_path = ""
+
+    def set_image(self, path: str) -> None:
+        """Свой фон пользователя для плитки «Моя тема» (превью карточки)."""
+        self._image_path = path or ""
+        self.update()
 
     def sizeHint(self) -> QSize:
         return QSize(self.WIDTH, self.HEIGHT)
 
     def minimumSizeHint(self) -> QSize:
         return QSize(self.WIDTH - 12, self.HEIGHT - 10)
+
+    def _cover_image(self, width: int, height: int) -> QImage | None:
+        """Картинка фона, обрезанная cover-режимом под экран-превью."""
+        if not self._image_path:
+            return None
+        img = QImage(self._image_path)
+        if img.isNull():
+            return None
+        scaled = img.scaled(
+            width, height, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+            Qt.TransformationMode.SmoothTransformation)
+        x = max(0, (scaled.width() - width) // 2)
+        y = max(0, (scaled.height() - height) // 2)
+        return scaled.copy(x, y, width, height)
 
     def _colors(self) -> tuple[QColor, QColor, QColor, QColor]:
         """Цвета экрана-превью и акцента; текст берём из текущей палитры окна.
@@ -70,12 +98,24 @@ class MonitorButton(QAbstractButton):
         screen_x = x + 6
         screen_w = bezel_w - 12
         screen_h = bezel_h - 12
-        gradient = QLinearGradient(screen_x, 10, screen_x, 10 + screen_h)
-        gradient.setColorAt(0.0, top_c)
-        gradient.setColorAt(1.0, bottom_c)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(gradient)
-        painter.drawRoundedRect(int(screen_x), 10, int(screen_w), int(screen_h), 5, 5)
+        image = self._cover_image(int(screen_w), int(screen_h)) if self.key == "custom" else None
+        if image is not None:
+            # «Моя тема»: показываем именно выбранный пользователем фон.
+            clip = QPainterPath()
+            clip.addRoundedRect(
+                QRectF(screen_x, 10, screen_w, screen_h), 5, 5)
+            painter.save()
+            painter.setClipPath(clip)
+            painter.drawImage(
+                QRectF(screen_x, 10, screen_w, screen_h), image)
+            painter.restore()
+        else:
+            gradient = QLinearGradient(screen_x, 10, screen_x, 10 + screen_h)
+            gradient.setColorAt(0.0, top_c)
+            gradient.setColorAt(1.0, bottom_c)
+            painter.setBrush(gradient)
+            painter.drawRoundedRect(int(screen_x), 10, int(screen_w), int(screen_h), 5, 5)
 
         # блик на экране
         painter.setBrush(QColor(255, 255, 255, 26))

@@ -114,6 +114,30 @@ class ComponentTests(unittest.TestCase):
         components.fade_in(widget)  # не должно падать и не создавать эффект
         self.assertIsNone(widget.graphicsEffect())
 
+    def test_theme_tile_paints_custom_background(self):
+        """Карточка «Моя тема» рисует выбранную картинку без ошибок."""
+        import os
+        import tempfile
+
+        from PySide6.QtGui import QImage
+
+        from hackiclab.ui.theme_tiles import MonitorButton
+
+        img = QImage(200, 100, QImage.Format.Format_RGB32)
+        img.fill(0xFF3366AA)
+        path = os.path.join(tempfile.mkdtemp(), "bg.png")
+        self.assertTrue(img.save(path, "PNG"))
+
+        btn = MonitorButton("custom", "Моя тема")
+        btn.set_image(path)
+        btn.resize(136, 116)
+        self.assertFalse(btn.grab().isNull())
+        self.assertEqual(btn._image_path, path)
+
+        btn.set_image("")
+        self.assertEqual(btn._image_path, "")
+        btn.deleteLater()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -82,6 +82,10 @@ class SettingsMixin:
             base_row.addWidget(btn)
         base_row.addStretch()
         tv.addLayout(base_row)
+        # Карточка «Моя тема» показывает сам выбранный фон, а не градиент.
+        custom_tile = self._theme_tiles.get("custom")
+        if custom_tile is not None and self._theme_bg:
+            custom_tile.set_image(self._theme_bg)
 
         tv.addWidget(_h2(page, tr.t("settings.theme_builtin")))
         preset_labels = {
@@ -127,7 +131,7 @@ class SettingsMixin:
             swatch = QPushButton(tr.t(label_key) if label_key else "")
             swatch.setObjectName("accentSwatch")
             swatch.setCheckable(True)
-            swatch.setFixedSize(64 if label_key else 28, 28)
+            swatch.setFixedSize(96 if label_key else 28, 28)
             swatch.setProperty("accent", color)
             if color:
                 swatch.setStyleSheet(
@@ -142,6 +146,9 @@ class SettingsMixin:
             accent_row.addWidget(swatch)
         accent_row.addStretch()
         tv.addLayout(accent_row)
+        accent_hint = _muted(page, tr.t("settings.accent_hint"))
+        accent_hint.setWordWrap(True)
+        tv.addWidget(accent_hint)
 
         # Свой фон для темы «Моя тема»
         bg_row = QHBoxLayout()
@@ -391,6 +398,9 @@ class SettingsMixin:
         self._theme_bg = path
         self._theme = "custom"
         uistate.save(background=path, theme="custom")
+        tile = getattr(self, "_theme_tiles", {}).get("custom")
+        if tile is not None:
+            tile.set_image(path)
         self.apply_theme()
         if hasattr(self, "bg_label"):
             self.bg_label.setText(path)
@@ -399,6 +409,9 @@ class SettingsMixin:
         """Убирает пользовательский фон, оставляя фирменную тему."""
         self._theme_bg = ""
         uistate.save(background="")
+        tile = getattr(self, "_theme_tiles", {}).get("custom")
+        if tile is not None:
+            tile.set_image("")
         self.apply_theme()
         if hasattr(self, "bg_label"):
             self.bg_label.setText(tr.t("settings.theme_bg_none"))

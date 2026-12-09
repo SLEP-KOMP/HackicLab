@@ -39,16 +39,17 @@ class HighContrastThemeTests(unittest.TestCase):
         self.assertIn(self.COLORS["Highlight"], qss)
         self.assertIn(self.COLORS["Window"], qss)
 
-    def test_system_follows_light_dark_not_contrast(self):
-        """«Системная» следует светлой/тёмной схеме, даже если включена
-        контрастная тема Windows: иначе приложение навсегда уходит в чёрно-
-        жёлтое оформление и не реагирует на смену light/dark."""
+    def test_system_follows_os_contrast_when_enabled(self):
+        """«Системная» = текущее оформление ОС: при контрастной теме Windows
+        это палитра hc, иначе — светлая/тёмная схема приложений."""
         from hackiclab import themes
 
-        with mock.patch.object(themes, "_hc_enabled", return_value=True), \
+        with mock.patch.object(themes, "_hc_enabled", return_value=True):
+            self.assertEqual(themes.resolve("system"), "hc")
+        with mock.patch.object(themes, "_hc_enabled", return_value=False), \
                 mock.patch.object(themes, "_apps_light", return_value=True):
             self.assertEqual(themes.resolve("system"), "light")
-        with mock.patch.object(themes, "_hc_enabled", return_value=True), \
+        with mock.patch.object(themes, "_hc_enabled", return_value=False), \
                 mock.patch.object(themes, "_apps_light", return_value=False):
             self.assertEqual(themes.resolve("system"), "dark")
 
