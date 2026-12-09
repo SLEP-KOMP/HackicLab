@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QFrame,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QPlainTextEdit,
@@ -92,13 +93,16 @@ class SettingsMixin:
             "spacegray": "settings.theme_spacegray",
             "sequoia": "settings.theme_sequoia",
         }
-        preset_row = QHBoxLayout(); preset_row.setSpacing(10)
-        for key in BUILTIN_THEMES:
+        preset_row = QGridLayout()
+        preset_row.setSpacing(10)
+        # Плитки встроенных тем переносятся по 4 в строку: расширяемый список
+        # macOS-тем не должен уезжать за правый край окна.
+        for index, key in enumerate(BUILTIN_THEMES):
             btn = MonitorButton(key, tr.t(preset_labels[key]), gb_theme)
             self._theme_group.addButton(btn)
             self._theme_tiles[key] = btn
-            preset_row.addWidget(btn)
-        preset_row.addStretch()
+            preset_row.addWidget(btn, index // 4, index % 4)
+        preset_row.setColumnStretch(4, 1)
         tv.addLayout(preset_row)
         self._theme_group.buttonClicked.connect(self._on_theme_tile)
 
