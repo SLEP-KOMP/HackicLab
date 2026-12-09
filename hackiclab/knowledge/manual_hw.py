@@ -251,6 +251,23 @@ GPU_OPTIONS: tuple[GpuOption, ...] = (
               "Navi 22: NootRX, нужен agdpmod=pikera"),
     GpuOption("73ff", "AMD Radeon RX 6600 / 6650 XT (Navi 23)", "amd", "73FF", False,
               "Navi 23: NootRX, нужен agdpmod=pikera"),
+    GpuOption("67df", "AMD Radeon RX 470 / 480 / 570 / 580 / 590 (Polaris 10/20)", "amd",
+              "67DF", False,
+              "Нативно. Вариант 2048SP (6FDF) — только прошивка VBIOS"),
+    GpuOption("67ff", "AMD Radeon RX 550 / 560 (Polaris 11, Baffin)", "amd", "67FF",
+              False, "Нативно (Baffin); Lexa-варианты требуют спуф на Baffin"),
+    GpuOption("67c4", "AMD Radeon Pro WX 7100 (Polaris 10)", "amd", "67C4", False,
+              "Нативно"),
+    GpuOption("67c7", "AMD Radeon Pro WX 5100 (Polaris 10)", "amd", "67C7", False,
+              "Нативно"),
+    GpuOption("67e3", "AMD Radeon Pro WX 4100 (Polaris 11)", "amd", "67E3", False,
+              "Нативно"),
+    GpuOption("687f", "AMD Radeon RX Vega 56 / 64 (Vega 10)", "amd", "687F", False,
+              "Нативно; SMBIOS iMacPro1,1"),
+    GpuOption("6861", "AMD Radeon Pro WX 9100 (Vega 10)", "amd", "6861", False,
+              "Нативно; SMBIOS iMacPro1,1"),
+    GpuOption("6868", "AMD Radeon Pro WX 8200 (Vega 10)", "amd", "6868", False,
+              "Нативно; SMBIOS iMacPro1,1"),
     GpuOption("743f", "AMD Radeon RX 6400 / 6500 XT (Navi 24)", "amd", "743F", False,
               "Драйвера нет: macOS не поддерживает Navi 24", hidden=True),
     GpuOption("744c", "AMD Radeon RX 7900 XTX (Navi 31)", "amd", "744C", False,
@@ -290,6 +307,7 @@ ETHERNET_OPTIONS = (
     ("i225", "Intel I225-V (2.5G)"),
     ("i226", "Intel I226-V (2.5G)"),
     ("i211", "Intel I211-AT"),
+    ("killer", "Killer / Atheros E2200 / E2400 / E2500 (AR816x/817x)"),
 )
 
 WIFI_OPTIONS = (
@@ -303,9 +321,9 @@ WIFI_OPTIONS = (
 )
 
 WIFI_NOTES = {
-    "intel": "itlwm + HeliPort (AirportItlwm — до Sonoma 14.4); BT: IntelBluetoothFirmware",
-    "broadcom": "BCM94360 нативно до Ventura, Sonoma+ — OCLP; BCM94352/94350 — AirportBrcmFixup",
-    "atheros": "AR92xx нативно до High Sierra; AR9462/9485/9565 — ATH9KFixup до Mojave",
+    "intel": "itlwm + HeliPort; AirportItlwm до Sonoma 14.4 (на Sequoia — только itlwm/форк). AirDrop не работает; BT: IntelBluetoothFirmware",
+    "broadcom": "BCM94360CD/NG/CS2: Ventura нативно, Sonoma+ — OCLP (IOSkywalkFamily + IO80211FamilyLegacy). BCM94352/94350 — AirportBrcmFixup (+OCLP на 14+)",
+    "atheros": "AR92xx нативно до High Sierra; AR9462/9485/9565 — ATH9KFixup до Mojave; на 13–15 — только OCLP AirPortAtheros40",
     "mediatek": "драйвера нет: замена на Intel/Broadcom или USB-адаптер",
     "realtek": "драйвера нет: PCIe-карты не заводятся, только USB-пакет chris1111",
     "qualcomm": "штатного драйвера нет: только экспериментальный Ath10kMac",
@@ -347,12 +365,12 @@ _EN_TITLES = {
         "Intel: AX210 / AX211 / AX200 / AX201, 9560 / 9260 / 8265 / 7260",
     "Нет": "None",
     "Нет / неизвестно": "None / unknown",
-    "itlwm + HeliPort (AirportItlwm — до Sonoma 14.4); BT: IntelBluetoothFirmware":
-        "itlwm + HeliPort (AirportItlwm up to Sonoma 14.4); BT: IntelBluetoothFirmware",
-    "BCM94360 нативно до Ventura, Sonoma+ — OCLP; BCM94352/94350 — AirportBrcmFixup":
-        "BCM94360 native up to Ventura, Sonoma+ via OCLP; BCM94352/94350 need AirportBrcmFixup",
-    "AR92xx нативно до High Sierra; AR9462/9485/9565 — ATH9KFixup до Mojave":
-        "AR92xx native up to High Sierra; AR9462/9485/9565 via ATH9KFixup up to Mojave",
+    "itlwm + HeliPort; AirportItlwm до Sonoma 14.4 (на Sequoia — только itlwm/форк). AirDrop не работает; BT: IntelBluetoothFirmware":
+        "itlwm + HeliPort; AirportItlwm up to Sonoma 14.4 (Sequoia: itlwm/fork only). No AirDrop; BT: IntelBluetoothFirmware",
+    "BCM94360CD/NG/CS2: Ventura нативно, Sonoma+ — OCLP (IOSkywalkFamily + IO80211FamilyLegacy). BCM94352/94350 — AirportBrcmFixup (+OCLP на 14+)":
+        "BCM94360CD/NG/CS2: native in Ventura, Sonoma+ needs OCLP (IOSkywalkFamily + IO80211FamilyLegacy). BCM94352/94350: AirportBrcmFixup (+OCLP on 14+)",
+    "AR92xx нативно до High Sierra; AR9462/9485/9565 — ATH9KFixup до Mojave; на 13–15 — только OCLP AirPortAtheros40":
+        "AR92xx native up to High Sierra; AR9462/9485/9565: ATH9KFixup up to Mojave; on 13–15 only OCLP AirPortAtheros40",
     "драйвера нет: замена на Intel/Broadcom или USB-адаптер":
         "no driver: replace with Intel/Broadcom or use a USB adapter",
     "драйвера нет: PCIe-карты не заводятся, только USB-пакет chris1111":

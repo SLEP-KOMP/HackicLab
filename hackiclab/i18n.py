@@ -1941,8 +1941,8 @@ ISSUE_EN = {
     "wifi_mediatek_unsupported": ("MediaTek Wi-Fi is not supported",
                                   "Replace the card with a supported Broadcom model."),
     "gpu_rx580_2048sp": ("RX 580 2048SP needs a device-id spoof or VBIOS",
-                         "Make sure the 6FDF→67DF spoof is applied, or flash an "
-                         "RX 570 VBIOS."),
+                         "Flash an RX 570 VBIOS with a backup — more reliable than "
+                         "the device-id spoof."),
     "eth_i211_appleigb": ("Intel I211 requires AppleIGB",
                           "Add AppleIGB.kext instead of IntelMausi."),
     "wifi_broadcom_oclp": ("Broadcom Wi-Fi on Sonoma and newer",

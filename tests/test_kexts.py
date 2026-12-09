@@ -220,6 +220,14 @@ class AudioSelectionTests(unittest.TestCase):
         profile.net = NetInfo(eth_chipset="rtl8111", eth_name="Realtek PCIe GbE")
         self.assertIn("RealtekRTL8111", [e.name for e in select_kexts(profile)])
 
+    def test_killer_nic_gets_atheros_driver(self):
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="Intel Core i7-8700", vendor="intel", generation=8)
+        profile.net = NetInfo(eth_chipset="killer",
+                              eth_name="Killer E2500 Gigabit Ethernet")
+        self.assertIn("AtherosE2200Ethernet",
+                      [e.name for e in select_kexts(profile)])
+
 
 class WifiNoneModeTests(unittest.TestCase):
     def test_none_mode_drops_wifi_and_bt(self):

@@ -194,12 +194,11 @@ class Analyzer:
         self.issues.append(AnalysisIssue(
             Severity.WARNING, "gpu_rx580_2048sp",
             "RX 580 2048SP: нужен spoof device-id или VBIOS",
-            "Карта Polaris 20 (device-id 6FDF) без правки не заводится, но "
-            "поддерживается: инжект device-id=0x67DF (HackicLab добавляет этот "
-            "патч автоматически) или прошивка VBIOS от RX 570 возвращают "
-            "аппаратное ускорение.",
-            suggestion="Убедитесь, что в config.plist применён spoof 6FDF→67DF, "
-                       "либо прошейте VBIOS от RX 570."))
+            "Карта Polaris 20 (device-id 6FDF) без правки не заводится. "
+            "Надёжный путь — прошивка VBIOS от RX 570; инжект device-id=0x67DF "
+            "(HackicLab добавляет его автоматически) помогает не всегда.",
+            suggestion="Прошейте VBIOS от RX 570 с резервной копией — это даёт "
+                       "ускорение надёжнее, чем spoof device-id."))
 
     def _check_network_notes(self, present: set[str] | None = None):
         net = self.profile.net

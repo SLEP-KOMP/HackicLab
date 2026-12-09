@@ -14,6 +14,7 @@ AMD_PREFIXES: tuple[tuple[str, str, bool, str, str], ...] = (
     ("73e", "Navi 23", True, "Navi 23: NootRX вместо WhateverGreen.", "Navi 23: NootRX instead of WhateverGreen."),
     ("73f", "Navi 23", True, "Navi 23: NootRX вместо WhateverGreen.", "Navi 23: NootRX instead of WhateverGreen."),
     ("687", "Vega", True, "Vega: нативно, нужен SMBIOS iMacPro1,1.", "Vega: native, use iMacPro1,1."),
+    ("686", "Vega", True, "Vega (WX 8200/9100): нативно, SMBIOS iMacPro1,1.", "Vega (WX 8200/9100): native, use iMacPro1,1."),
     ("69a", "Vega", True, "Vega: нативно.", "Vega: native."),
     ("743", "Navi 24", False,
      "Navi 24 (RX 6400/6500 XT): драйвера в macOS нет.",
