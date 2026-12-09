@@ -209,6 +209,9 @@ class GpuOption:
     integrated: bool = False
     note: str = ""
     platform: str = ""  # пусто — подходит и ПК, и ноутбуку
+    #: Не поддерживается macOS даже с патчами и не имеет кекстов: знание о
+    #: карте остаётся в базе, но в списке выбора её не показываем.
+    hidden: bool = False
 
 
 GPU_OPTIONS: tuple[GpuOption, ...] = (
@@ -249,13 +252,14 @@ GPU_OPTIONS: tuple[GpuOption, ...] = (
     GpuOption("73ff", "AMD Radeon RX 6600 / 6650 XT (Navi 23)", "amd", "73FF", False,
               "Navi 23: NootRX, нужен agdpmod=pikera"),
     GpuOption("743f", "AMD Radeon RX 6400 / 6500 XT (Navi 24)", "amd", "743F", False,
-              "Драйвера нет: macOS не поддерживает Navi 24"),
+              "Драйвера нет: macOS не поддерживает Navi 24", hidden=True),
     GpuOption("744c", "AMD Radeon RX 7900 XTX (Navi 31)", "amd", "744C", False,
-              "Драйвера нет: macOS не поддерживает Navi 31"),
+              "Драйвера нет: macOS не поддерживает Navi 31", hidden=True),
     GpuOption("7480", "AMD Radeon RX 7600 (Navi 33)", "amd", "7480", False,
-              "Драйвера нет: macOS не поддерживает Navi 33"),
+              "Драйвера нет: macOS не поддерживает Navi 33", hidden=True),
     GpuOption("nvidia", "NVIDIA (macOS не поддерживает)", "nvidia", "", False,
-              "Отключите в BIOS или выберите «отключить dGPU» в мастере"),
+              "Отключите в BIOS или выберите «отключить dGPU» в мастере",
+              hidden=True),
 )
 
 GPU_BY_KEY = {option.key: option for option in GPU_OPTIONS}
@@ -268,10 +272,15 @@ def cpu_options_for(laptop: bool) -> tuple[CpuOption, ...]:
 
 
 def gpu_options_for(laptop: bool) -> tuple[GpuOption, ...]:
-    """Графика для выбранной платформы; дискретные карты общие."""
+    """Графика для выбранной платформы; дискретные карты общие.
+
+    Карты без драйвера и без патчей (``hidden``) в выбор не попадают: знание о
+    них остаётся в ``GPU_OPTIONS``, но пользователю их не предлагаем.
+    """
     want = "laptop" if laptop else "desktop"
     return tuple(option for option in GPU_OPTIONS
-                 if not option.platform or option.platform == want)
+                 if not option.platform or option.platform == want
+                 if not option.hidden)
 
 ETHERNET_OPTIONS = (
     ("", "Нет / неизвестно"),
@@ -301,6 +310,16 @@ WIFI_NOTES = {
     "realtek": "драйвера нет: PCIe-карты не заводятся, только USB-пакет chris1111",
     "qualcomm": "штатного драйвера нет: только экспериментальный Ath10kMac",
 }
+
+#: Wi-Fi без драйвера и без кекстов: в выборе не показываем (знание остаётся
+#: в WIFI_OPTIONS/WIFI_NOTES, чтобы инструмент понимал, что не поддерживается).
+WIFI_HIDDEN = frozenset({"mediatek", "realtek", "qualcomm"})
+
+
+def wifi_options_for_ui() -> tuple[tuple[str, str], ...]:
+    """Список Wi-Fi для ручного выбора — без неподдерживаемых чипов."""
+    return tuple((value, title) for value, title in WIFI_OPTIONS
+                 if value not in WIFI_HIDDEN)
 
 TOUCHPAD_OPTIONS = (("ps2", "PS/2"), ("i2c", "I2C (VoodooI2C)"), ("none", "Нет"))
 

@@ -1940,8 +1940,9 @@ ISSUE_EN = {
                                  "Replace the card with a supported Broadcom model."),
     "wifi_mediatek_unsupported": ("MediaTek Wi-Fi is not supported",
                                   "Replace the card with a supported Broadcom model."),
-    "gpu_rx580_2048sp": ("RX 580 2048SP is not supported by macOS",
-                         "Flash an RX 570 VBIOS or use a card from the GPU Buyers Guide."),
+    "gpu_rx580_2048sp": ("RX 580 2048SP needs a device-id spoof or VBIOS",
+                         "Make sure the 6FDF→67DF spoof is applied, or flash an "
+                         "RX 570 VBIOS."),
     "eth_i211_appleigb": ("Intel I211 requires AppleIGB",
                           "Add AppleIGB.kext instead of IntelMausi."),
     "wifi_broadcom_oclp": ("Broadcom Wi-Fi on Sonoma and newer",

@@ -236,7 +236,7 @@ class ManualBuildMixin:
         self._manual_field(page, form, "manual.eth", self.manual_eth)
 
         self.manual_wifi = QComboBox()
-        for value, title in manual_hw.WIFI_OPTIONS:
+        for value, title in manual_hw.wifi_options_for_ui():
             self.manual_wifi.addItem(manual_hw.ui_title(title, tr.current), value)
             note = manual_hw.WIFI_NOTES.get(value)
             if note:

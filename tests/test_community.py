@@ -130,12 +130,13 @@ class AnalyzerNotesTests(_Store):
         error_notes = [n for n in self._record("6fdf")["notes"]
                        if n["code"] == "gpu_rx580_2048sp"]
         self.assertTrue(error_notes)
-        self.assertEqual(error_notes[0]["severity"], "error")
+        # 6FDF поддерживается патчем/VBIOS — это предупреждение, не блокер.
+        self.assertEqual(error_notes[0]["severity"], "warning")
 
-    def test_body_warns_that_hardware_will_not_work(self):
+    def test_body_mentions_spoof_note(self):
         body = self._body(self._record("6fdf"))
-        self.assertIn("но железо не заработает", body)
-        self.assertIn("RX 580 2048SP не поддерживается macOS", body)
+        self.assertIn("RX 580 2048SP: нужен spoof device-id или VBIOS", body)
+        self.assertNotIn("но железо не заработает", body)
 
     def test_supported_card_keeps_plain_verdict(self):
         body = self._body(self._record("67df"))

@@ -192,12 +192,14 @@ class Analyzer:
         if not unsupported:
             return
         self.issues.append(AnalysisIssue(
-            Severity.ERROR, "gpu_rx580_2048sp",
-            "RX 580 2048SP не поддерживается macOS",
-            "Dortania относит карты с device-id 6FDF к неподдерживаемым: "
-            "подмена device-id на 67DF обычно не даёт аппаратного ускорения. "
-            "Рабочий путь — прошивка VBIOS от RX 570.",
-            suggestion="Прошейте VBIOS от RX 570 или возьмите карту из GPU Buyers Guide."))
+            Severity.WARNING, "gpu_rx580_2048sp",
+            "RX 580 2048SP: нужен spoof device-id или VBIOS",
+            "Карта Polaris 20 (device-id 6FDF) без правки не заводится, но "
+            "поддерживается: инжект device-id=0x67DF (HackicLab добавляет этот "
+            "патч автоматически) или прошивка VBIOS от RX 570 возвращают "
+            "аппаратное ускорение.",
+            suggestion="Убедитесь, что в config.plist применён spoof 6FDF→67DF, "
+                       "либо прошейте VBIOS от RX 570."))
 
     def _check_network_notes(self, present: set[str] | None = None):
         net = self.profile.net
