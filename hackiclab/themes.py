@@ -791,7 +791,7 @@ QLabel#donateBadge {{
     border-radius: 10px; padding: 3px 10px; font-size: 11px; font-weight: 600;
 }}
 QPushButton#donateTier {{
-    text-align: left; padding: 10px 14px; min-height: 46px;
+    text-align: left; padding: 10px 14px; min-height: 56px;
     background: {surface}; border: 1px solid {border};
     border-radius: {RADIUS_M}px; color: {p.text}; font-weight: 600;
 }}

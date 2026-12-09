@@ -78,10 +78,9 @@ class DonateMixin:
             v.addWidget(self._build_donate_yoomoney(page))
             v.addWidget(self._build_donate_methods(page))
 
-        # DonationAlerts: для RU — дополнительный способ; для остальных языков
-        # это единственный способ и он уже показан кнопкой в верхнем блоке.
-        if yoomoney:
-            v.addWidget(self._build_donate_alerts(page))
+        # Одна карточка про DonationAlerts: для RU — с кнопкой (доп. способ),
+        # для остальных языков — только пояснение, кнопка уже есть в hero.
+        v.addWidget(self._build_donate_alerts(page, show_button=yoomoney))
 
         v.addWidget(self._build_donate_use(page))
         v.addWidget(self._build_donate_steps(page))
@@ -133,6 +132,19 @@ class DonateMixin:
         cta = QHBoxLayout()
         cta.setSpacing(8)
         if yoomoney:
+            wallet_row = QHBoxLayout()
+            wallet_row.setSpacing(8)
+            wallet_caption = QLabel(tr.t("donate.wallet"))
+            wallet_caption.setObjectName("donateHeroText")
+            wallet_row.addWidget(wallet_caption)
+            self.donate_wallet = QLabel(self._DONATE_WALLET)
+            self.donate_wallet.setObjectName("kv")
+            self.donate_wallet.setTextInteractionFlags(
+                Qt.TextInteractionFlag.TextSelectableByMouse)
+            wallet_row.addWidget(self.donate_wallet)
+            wallet_row.addStretch()
+            hv.addLayout(wallet_row)
+
             primary = QPushButton(tr.t("donate.pay"))
             primary.clicked.connect(self._open_donate)
             cta.addWidget(primary)
@@ -184,31 +196,26 @@ class DonateMixin:
             lbl.setWordWrap(True)
             mv.addWidget(lbl)
 
-        intl = _h2(page, tr.t("donate.intl_title"))
-        mv.addWidget(intl)
-        intl_text = _muted(page, tr.t("donate.intl_text"))
-        intl_text.setWordWrap(True)
-        mv.addWidget(intl_text)
-
         logos = _muted(page, tr.t("donate.logos_note"))
         logos.setWordWrap(True)
         mv.addWidget(logos)
         return methods
 
-    def _build_donate_alerts(self, page) -> QFrame:
-        """Карточка DonationAlerts как дополнительного способа (RU)."""
+    def _build_donate_alerts(self, page, show_button: bool = True) -> QFrame:
+        """Карточка про DonationAlerts: для карт за пределами России."""
         da = self._card(page)
         dv = QVBoxLayout(da)
         dv.addWidget(_h2(page, tr.t("donate.da_title")))
         da_text = _muted(page, tr.t("donate.da_text"))
         da_text.setWordWrap(True)
         dv.addWidget(da_text)
-        da_row = QHBoxLayout()
-        da_btn = QPushButton(tr.t("donate.da_button"))
-        da_btn.clicked.connect(self._open_donationalerts)
-        da_row.addWidget(da_btn)
-        da_row.addStretch()
-        dv.addLayout(da_row)
+        if show_button:
+            da_row = QHBoxLayout()
+            da_btn = QPushButton(tr.t("donate.da_button"))
+            da_btn.clicked.connect(self._open_donationalerts)
+            da_row.addWidget(da_btn)
+            da_row.addStretch()
+            dv.addLayout(da_row)
         return da
 
     def _build_donate_use(self, page) -> QFrame:
@@ -265,14 +272,15 @@ class DonateMixin:
         grid.setHorizontalSpacing(8)
         grid.setVerticalSpacing(8)
         self.donate_group = QButtonGroup(self)
-        for index, (amount, note_key) in enumerate((
-                (300, "donate.tier1"),
-                (600, "donate.tier2"),
-                (1200, "donate.tier3"),
-                (3000, "donate.tier4"),
-                (5000, "donate.tier5"),
+        for index, (amount, note_key, icon) in enumerate((
+                (300, "donate.tier1", "☕"),
+                (600, "donate.tier2", "🧪"),
+                (1200, "donate.tier3", "🖥"),
+                (3000, "donate.tier4", "💻"),
+                (5000, "donate.tier5", "🧩"),
+                (10000, "donate.tier6", "❤"),
         )):
-            tier = QPushButton(f"{amount} ₽\n{tr.t(note_key)}")
+            tier = QPushButton(f"{icon}  {amount} ₽\n{tr.t(note_key)}")
             tier.setObjectName("donateTier")
             tier.setCheckable(True)
             tier.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -303,26 +311,6 @@ class DonateMixin:
         self.donate_limit = _muted(page, "")
         self.donate_limit.setWordWrap(True)
         fv.addWidget(self.donate_limit)
-
-        wallet_row = QHBoxLayout()
-        wallet_row.addWidget(_h2(page, tr.t("donate.wallet")))
-        self.donate_wallet = QLabel(self._DONATE_WALLET)
-        self.donate_wallet.setObjectName("kv")
-        self.donate_wallet.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse)
-        wallet_row.addWidget(self.donate_wallet, 1)
-        fv.addLayout(wallet_row)
-
-        btns = QHBoxLayout()
-        pay = QPushButton(tr.t("donate.pay"))
-        pay.clicked.connect(self._open_donate)
-        copy = QPushButton(tr.t("donate.copy"))
-        copy.setObjectName("ghost")
-        copy.clicked.connect(self._copy_wallet)
-        btns.addWidget(pay)
-        btns.addWidget(copy)
-        btns.addStretch()
-        fv.addLayout(btns)
         return form
 
     def _donate_recalc(self, *_args):
