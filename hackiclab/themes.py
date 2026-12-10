@@ -785,6 +785,10 @@ QLabel#donateHeroTitle {{
     font-size: 22px; font-weight: 800; color: {p.text}; letter-spacing: -0.2px;
 }}
 QLabel#donateHeroText {{ font-size: 13px; color: {p.muted}; }}
+QLabel#donateHeroNote {{
+    font-size: 13px; font-weight: 600; color: {p.accent};
+    background: {_rgba(p.accent, 0.10)}; border-radius: 8px; padding: 8px 10px;
+}}
 QLabel#donateBadge {{
     background: {_rgba(p.accent, 0.16)}; color: {p.accent};
     border: 1px solid {_rgba(p.accent, 0.35)};
@@ -798,6 +802,18 @@ QPushButton#donateTier {{
 QPushButton#donateTier:hover {{ border-color: {p.accent}; background: {hover}; }}
 QPushButton#donateTier:checked {{
     border: 2px solid {p.accent}; background: {soft}; color: {p.text};
+}}
+QPushButton#donatePay {{ padding: 9px 18px; font-weight: 700; }}
+QFrame#donateMethod {{
+    background: {surface}; border: 1px solid {border};
+    border-radius: {RADIUS_M}px;
+}}
+QFrame#donateMethod:hover {{ border-color: {_rgba(p.accent, 0.55)}; }}
+QLabel#donateMethodTitle {{ font-size: 14px; font-weight: 700; color: {p.text}; }}
+QLabel#donateMethodText {{ font-size: 12px; color: {p.muted}; }}
+QLabel#donateNote {{
+    font-size: 12px; color: {p.text}; background: {soft};
+    border-left: 3px solid {p.accent}; border-radius: 6px; padding: 8px 10px;
 }}
 QLabel#donateStepNum {{
     background: {_rgba(p.accent, 0.16)}; color: {p.accent};

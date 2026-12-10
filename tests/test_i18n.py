@@ -590,6 +590,48 @@ class LanguageSwitchKeepsPageTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_corner_buttons_follow_language(self):
+        """Кнопки нижнего угла строились один раз и оставались на старом языке."""
+        from hackiclab.i18n import tr
+
+        cyrillic = re.compile(r"[А-Яа-яЁё]")
+        window = self._window()
+        previous = tr.current
+        try:
+            tr.set_lang("en")
+            window._rebuild_pages()
+            for btn in (window.btn_settings, window.btn_about):
+                self.assertFalse(cyrillic.search(btn.text()),
+                                 f"в EN остался русский текст: {btn.text()}")
+                self.assertFalse(cyrillic.search(btn.toolTip()),
+                                 f"в EN осталась русская подсказка: {btn.toolTip()}")
+            self.assertEqual(window.btn_settings.text(), tr.t("nav.settings"))
+            self.assertEqual(window.btn_about.text(), tr.t("nav.about"))
+            tr.set_lang("ru")
+            window._rebuild_pages()
+            self.assertEqual(window.btn_settings.text(), tr.t("nav.settings"))
+            self.assertTrue(cyrillic.search(window.btn_settings.text()))
+        finally:
+            tr.set_lang(previous)
+            window.close()
+            window.deleteLater()
+
+    def test_validation_status_follows_language(self):
+        """Статус проверки сохраняется ключом, а не готовым текстом."""
+        from hackiclab.i18n import tr
+
+        window = self._window()
+        previous = tr.current
+        try:
+            window._val_status_set("validate.no_result")
+            tr.set_lang("en" if previous == "ru" else "ru")
+            window._rebuild_pages()
+            self.assertEqual(window.val_status.text(), tr.t("validate.no_result"))
+        finally:
+            tr.set_lang(previous)
+            window.close()
+            window.deleteLater()
+
 class WizardStepKeepsTests(unittest.TestCase):
     """Пересборка страниц не сбрасывает мастер на первый шаг."""
 

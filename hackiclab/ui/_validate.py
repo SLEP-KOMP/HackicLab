@@ -184,6 +184,7 @@ class ValidateMixin:
         badge_row = QHBoxLayout()
         self.val_status = QLabel(tr.t("validate.not_checked"))
         self.val_status.setObjectName("muted")
+        self._val_status_apply()
         badge_row.addWidget(self.val_status)
         badge_row.addStretch()
         v.addLayout(badge_row)
@@ -335,6 +336,31 @@ class ValidateMixin:
         if self._ask_yes_no(tr.t("validate.quick_title"),
                              tr.t("validate.quick_revalidate")):
             self._do_validate()
+    def _val_status_set(self, key: str, tone: str = "muted", icon: str = "") -> None:
+        """Ставит статус проверки и запоминает его ключ.
+
+        Ключ, а не готовый текст: страница пересобирается при смене языка, и
+        статус должен появиться на новом языке, а не остаться прежним.
+        """
+        self._val_status_state = (key, tone, icon)
+        self._val_status_apply()
+    def _val_status_apply(self) -> None:
+        """Рисует статус проверки из сохранённого ключа в текущем языке."""
+        label = getattr(self, "val_status", None)
+        if label is None:
+            return
+        state = getattr(self, "_val_status_state", None)
+        if state is None:
+            label.setText(tr.t("validate.not_checked"))
+            tone = "muted"
+        else:
+            key, tone, icon = state
+            text = tr.t(key)
+            label.setText(f"{icon} {text}" if icon else text)
+        if label.objectName() != tone:
+            label.setObjectName(tone)
+            label.style().unpolish(label)
+            label.style().polish(label)
     def _do_validate(self):
         """Запускает ocvalidate против config.plist."""
         if getattr(self, "_worker_val", None) and self._worker_val.isRunning():
@@ -344,12 +370,12 @@ class ValidateMixin:
             if self.profile is None:
                 QMessageBox.information(self, tr.t("validate.title"), tr.t("validate.scan_first"))
             else:
-                self.val_status.setText(tr.t("validate.no_result"))
+                self._val_status_set("validate.no_result")
             return
         self.val_config_path = cfg
         self._load_quick()
         self.val_progress.setVisible(True)
-        self.val_status.setText("…")
+        self._val_status_set("validate.running")
         self._worker_val = ValidateWorker(cfg)
         self._worker_val.done.connect(self._validate_done)
         self._worker_val.failed.connect(self._validate_failed)
@@ -357,7 +383,7 @@ class ValidateMixin:
     def _validate_done(self, res):
         self.val_progress.setVisible(False)
         if res["tool_missing"]:
-            self.val_status.setText(tr.t("validate.no_ocvalidate"))
+            self._val_status_set("validate.no_ocvalidate")
             return
         missing = res.get("missing_keys", [])
         schema = res.get("schema_errors", [])
@@ -368,15 +394,12 @@ class ValidateMixin:
         tv = res.get("tool_version", "")
         self.val_meta.setText(f"{tr.t('validate.tool_version')}: {tv or '—'}")
         if res.get("ok"):
-            self.val_status.setText("✔ " + tr.t("validate.valid"))
-            self.val_status.setObjectName("ok")
+            self._val_status_set("validate.valid", "ok", "✔")
             self._set_val_tiles("ok", len(schema), len(warns))
         elif not schema and missing:
-            self.val_status.setText("⚠ " + tr.t("validate.badge_missing_only"))
-            self.val_status.setObjectName("warn")
+            self._val_status_set("validate.badge_missing_only", "warn", "⚠")
         else:
-            self.val_status.setText("✖ " + tr.t("validate.invalid"))
-            self.val_status.setObjectName("err")
+            self._val_status_set("validate.invalid", "err", "✖")
             self._set_val_tiles("err", len(schema), len(warns))
         self.statusBar().showMessage(f"ocvalidate: {len(schema)} err / {len(warns)} warn", 6000)
     def _set_val_tiles(self, tone: str, errors: int, warnings: int) -> None:
@@ -397,7 +420,7 @@ class ValidateMixin:
             tile.setProperty("tone", tone)
     def _validate_failed(self, err):
         self.val_progress.setVisible(False)
-        self.val_status.setText(tr.t("validate.invalid"))
+        self._val_status_set("validate.invalid", "err")
         QMessageBox.critical(self, tr.t("validate.title"), str(err))
     def _resolve_config(self) -> Path | None:
         """config.plist для проверки: ручной выбор или последняя сборка."""

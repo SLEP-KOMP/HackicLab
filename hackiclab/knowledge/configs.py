@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 
 # --- категории ---
@@ -38,11 +39,27 @@ STATUSES: tuple[str, ...] = (STATUS_NATIVE, STATUS_PATCHED, STATUS_LIMITED)
 _EN_PHRASES = (
     ("SSDT-PNLF не нужен", "SSDT-PNLF not needed"),
     ("iGPU отключена", "iGPU disabled"),
-    ("iGPU не поддерживается", "iGPU not supported"),
+    ("Radeon Vega 7 (интегрированная)", "Radeon Vega 7 (integrated)"),
     ("Radeon Vega 8 (интегрированная)", "Radeon Vega 8 (integrated)"),
-    ("16 ядер", "16 cores"),
     ("только для Catalina", "Catalina only"),
     ("не рекомендуется", "not recommended"),
+    ("не ускоряется", "no acceleration"),
+    ("ускорение работает", "acceleration works"),
+    ("не поддерживаются", "not supported"),
+    ("не поддерживается", "not supported"),
+    ("на плате", "on board"),
+    ("для Thunderbolt 4", "for Thunderbolt 4"),
+    ("отключена", "disabled"),
+    ("МБ", "MB"),
+)
+
+# Числительные и служебные слова: «6 ядер», «2 ядра / 4 потока» → cores/threads.
+_EN_PATTERNS = (
+    (re.compile(r"(\d+)\s*ядер"), r"\1 cores"),
+    (re.compile(r"(\d+)\s*ядра"), r"\1 cores"),
+    (re.compile(r"(\d+)\s*потоков"), r"\1 threads"),
+    (re.compile(r"(\d+)\s*потока"), r"\1 threads"),
+    (re.compile(r"и\b"), "and"),
 )
 
 
@@ -53,6 +70,8 @@ def localize(value, lang: str = "ru") -> str:
         return text
     for ru, en in _EN_PHRASES:
         text = text.replace(ru, en)
+    for pattern, repl in _EN_PATTERNS:
+        text = pattern.sub(repl, text)
     return text
 
 

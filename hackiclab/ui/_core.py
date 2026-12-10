@@ -433,6 +433,19 @@ class CoreMixin:
         nav.style().unpolish(nav)
         nav.style().polish(nav)
         nav.update()
+    def _retranslate_corner(self) -> None:
+        """Переводит кнопки нижнего угла на текущий язык.
+
+        Они создаются один раз в ``_build`` и не входят в набор страниц,
+        поэтому при смене языка их подписи оставались на прежнем языке.
+        """
+        for btn, key in ((getattr(self, "btn_settings", None), "nav.settings"),
+                         (getattr(self, "btn_about", None), "nav.about")):
+            if btn is None:
+                continue
+            text = tr.t(key)
+            btn.setText(text)
+            btn.setToolTip(text)
     def _sync_corner_buttons(self):
         """Подсвечивает кнопку угла, если открыта её страница."""
         stack = getattr(self, "stack", None)
@@ -517,7 +530,6 @@ class CoreMixin:
             "rationale": self.build_rationale.toPlainText(),
             "last_build_dir": getattr(self, "last_build_dir", None),
             "val_config_path": getattr(self, "val_config_path", None),
-            "val_status": self.val_status.text(),
             "opt_usb": self.opt_usb.isChecked(),
             "opt_gui": self.opt_gui.isChecked(),
             "macos": self.macos_combo.currentData(),
@@ -526,7 +538,8 @@ class CoreMixin:
             # Автоматическая сборка: без этого смена языка теряла журнал,
             # готовый отчёт и кнопки «Открыть папку»/«Отправить в базу».
             "wiz_log": self.wiz_log.toPlainText() if hasattr(self, "wiz_log") else "",
-            "wiz_result": self.wiz_result.text() if hasattr(self, "wiz_result") else "",
+            "wiz_tone": (str(self.wiz_result.property("tone") or "")
+                         if hasattr(self, "wiz_result") else ""),
             "wiz_record": getattr(self, "_wiz_record", ""),
             "wiz_target": getattr(self, "_wiz_last_target", None),
         }
@@ -539,6 +552,7 @@ class CoreMixin:
         self._create_pages()
         self._rebuild_nav(idx)
         self._tagline_label.setText(tr.t("app.tagline"))
+        self._retranslate_corner()
 
         self.last_build_dir = st["last_build_dir"]
         if st["val_config_path"]:
@@ -568,7 +582,9 @@ class CoreMixin:
             self._rationale_text = st["rationale"]
         self.rationale_save_btn.setEnabled(
             bool(st["rationale"].strip()) or bool(getattr(self, "profile", None)))
-        self.val_status.setText(st["val_status"])
+        # Статус проверки перерисовывается по сохранённому ключу: иначе после
+        # смены языка на странице валидации остаётся прежний русский текст.
+        self._val_status_apply()
         if st["last_build_dir"]:
             try:
                 self.val_last_label.setText(str(st["last_build_dir"]))
@@ -591,8 +607,15 @@ class CoreMixin:
 
         if st["wiz_log"]:
             self.wiz_log.setPlainText(st["wiz_log"])
-        if st["wiz_result"]:
-            self.wiz_result.setText(st["wiz_result"])
+        # Итог сборки восстанавливаем по тону, а не по тексту: текст должен
+        # быть на новом языке, а не тем, что был до переключения.
+        tone = str(st.get("wiz_tone") or "")
+        if tone in ("ok", "err"):
+            self.wiz_result.setText(
+                tr.t("wizard.build.ok") if tone == "ok" else tr.t("wizard.build.fail"))
+            self.wiz_result.setProperty("tone", tone)
+            self.wiz_result.style().unpolish(self.wiz_result)
+            self.wiz_result.style().polish(self.wiz_result)
         self._wiz_record = st["wiz_record"]
         self._wiz_last_target = st["wiz_target"]
         self.wiz_share_btn.setVisible(bool(st["wiz_record"]))
