@@ -537,7 +537,16 @@ def _wifi_kexts(chosen: _KextList, profile: HardwareProfile, mode: str,
         # работает из коробки, с Sonoma 14+ нужен набор OCLP. Набор — про
         # версию macOS, а не про «нативность»: на Ventura он ломает штатный
         # драйвер, поэтому без разницы, Apple это карта или нет.
-        if not _needs_brcm_legacy(target_macos):
+        target = target_macos
+        if not target:
+            # «Авто»: цель не задана, но набор нужен только для Sonoma/Sequoia.
+            # Без этого на Tahoe в EFI попадал неработающий OCLP-набор кекстов.
+            try:
+                from .mac_range import mac_range
+                target = mac_range(profile).recommended
+            except Exception:
+                target = ""
+        if not _needs_brcm_legacy(target):
             return
         chosen.add("AMFIPass", "IOSkywalkFamily", "IO80211FamilyLegacy")
         return

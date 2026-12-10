@@ -325,6 +325,12 @@ class AmdAndLegacyWifiTests(unittest.TestCase):
         self.assertNotIn("IOSkywalkFamily", names)
         self.assertNotIn("IO80211FamilyLegacy", names)
 
+    def test_broadcom_empty_target_uses_recommended_tahoe(self):
+        """«Авто» без цели — это рекомендованная Tahoe: OCLP-набор не кладём."""
+        names = [k.name for k in select_kexts(_amd_profile())]
+        for kext in ("AMFIPass", "IOSkywalkFamily", "IO80211FamilyLegacy"):
+            self.assertNotIn(kext, names, "auto=Tahoe")
+
     def test_non_native_broadcom_also_gets_fixup(self):
         names = [k.name for k in select_kexts(_amd_profile(bt_native=False),
                                               target_macos="Ventura")]
