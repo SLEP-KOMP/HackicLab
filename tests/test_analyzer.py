@@ -126,6 +126,37 @@ class AnalyzerKextConflictTests(unittest.TestCase):
         self.assertEqual(issues[0].kext, "WhateverGreen")
 
 
+class AnalyzerWifiVendorTests(unittest.TestCase):
+    """Неподдерживаемый Wi-Fi — ограничение железа: предупреждение, не ошибка."""
+
+    def _issues(self, chipset: str):
+        p = HardwareProfile(platform="desktop")
+        p.cpu = CPUInfo(name="Intel Core i7-8700", vendor="intel", generation=8)
+        p.net = NetInfo(wifi_chipset=chipset)
+        return Analyzer(p, "Sonoma").analyze_profile()
+
+    def test_realtek_is_warning(self):
+        issues = [i for i in self._issues("realtek")
+                  if i.code == "wifi_realtek_unsupported"]
+        self.assertEqual(issues[0].severity, Severity.WARNING)
+
+    def test_mediatek_is_warning(self):
+        issues = [i for i in self._issues("mediatek")
+                  if i.code == "wifi_mediatek_unsupported"]
+        self.assertEqual(issues[0].severity, Severity.WARNING)
+
+    def test_qualcomm_is_reported(self):
+        issues = [i for i in self._issues("qualcomm")
+                  if i.code == "wifi_qualcomm_unsupported"]
+        self.assertTrue(issues)
+        self.assertEqual(issues[0].severity, Severity.WARNING)
+
+    def test_intel_is_not_flagged_as_unsupported(self):
+        codes = {i.code for i in self._issues("intel")}
+        self.assertNotIn("wifi_realtek_unsupported", codes)
+        self.assertIn("wifi_intel", codes)
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -581,25 +581,25 @@ def _gpu_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
     # NootRX конфликтует с WhateverGreen (так пишут его авторы), поэтому при
     # Navi 22/23 WhateverGreen не ставится даже ради Intel iGPU в связке.
     navi = gpu.vendor == "amd" and _is_navi2x(gpu)
-    if not navi and (gpu.vendor == "intel"
-                     or (profile.igpu and profile.igpu.vendor == "intel")):
-        chosen.add("WhateverGreen")
-    # AMD APU без дискретки: NootedRed тянет только Vega (Ryzen 2000–5000,
-    # 7030/7035). У 6000+ iGPU уже RDNA2/RDNA3, и NootedRed их не поддерживает.
-    from .gpu_support import nootedred_supported
+    # APU без дискретки: ускорение даёт отдельный кекст под семейство iGPU.
+    from .gpu_support import apu_kext
     apu = (profile.igpu is not None and profile.igpu.vendor == "amd"
-           and not profile.dgpu
-           and nootedred_supported(profile.cpu.name))
+           and not profile.dgpu)
+    apu_name = apu_kext(profile.cpu.name, getattr(profile.igpu, "device_id", ""),
+                        getattr(profile.igpu, "name", "")) if apu else ""
+    if (not navi and not apu
+            and (gpu.vendor == "intel"
+                 or (profile.igpu and profile.igpu.vendor == "intel"))):
+        chosen.add("WhateverGreen")
     if gpu.vendor == "amd":
         if navi:
             chosen.add("NootRX", "RadeonSensor", "SMCRadeonGPU")
-        elif apu:
-            # NootedRed заменяет WhateverGreen на APU: они конфликтуют
-            chosen.add("NootedRed", "RadeonSensor", "SMCRadeonGPU")
+        elif apu_name:
+            # NootedRed/Radeonized/NullArc заменяют WhateverGreen на APU:
+            # они конфликтуют, и в EFI должен остаться только один драйвер.
+            chosen.add(apu_name, "RadeonSensor", "SMCRadeonGPU")
         else:
             chosen.add("WhateverGreen", "RadeonSensor", "SMCRadeonGPU")
-    if apu:
-        chosen.add("NootedRed")
 
 
 def _audio_kexts(chosen: _KextList, profile: HardwareProfile) -> None:

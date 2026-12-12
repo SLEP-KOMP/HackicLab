@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import plistlib
 import shutil
 import zipfile
 from dataclasses import dataclass, field, replace
@@ -62,6 +63,27 @@ def want_drivers(options) -> list:
     if cfg is not None:
         names.extend(netboot.drivers(cfg))
     return names
+
+
+def kext_bundle_ok(folder: Path) -> bool:
+    """Целый ли kext: объявленный исполняемый файл реально лежит внутри.
+
+    Копирование/распаковка могут оборваться, и папка останется с одним
+    ``Info.plist``. Такой кекст нельзя писать в config.plist: OpenCore получит
+    пустой ``ExecutablePath``, а ocvalidate — ошибку.
+    """
+    info = folder / "Contents" / "Info.plist"
+    if not info.is_file():
+        return True
+    try:
+        data = plistlib.loads(info.read_bytes())
+    except Exception:
+        return True
+    exe = str(data.get("CFBundleExecutable") or "")
+    if not exe:
+        return True
+    return (folder / "Contents" / "MacOS" / exe).is_file()
+
 
 @dataclass
 class BuildPlan:
@@ -353,9 +375,15 @@ class EFIBuilder:
             self._log("Kexts: не скачались — " + ", ".join(missing))
         res.stats["kexts_missing"] = missing
 
-        # оставляем только выбранные кексты и нужные им внутренние модули
+        # оставляем только выбранные кексты и нужные им внутренние модули;
+        # у nullarc/Radeonized имена бандлов отличаются от имени записи, но
+        # в EFI идёт только EFI-часть (framebuffer ставится в /Library/Extensions).
         from .downloader import canonical_kext_name
         allowed = {canonical_kext_name(e.bundle_name or e.name) for e in selected}
+        if any(e.name == "NullArc" for e in selected):
+            allowed.add("PhxBringup.kext")
+        if any(e.name == "Radeonized" for e in selected):
+            allowed.update({"RembrandtGPU.kext", "RembrandtProbe.kext"})
         allowed.add("SMCSuperIO.kext")
         if self.plan.profile.cpu.vendor == "intel":
             allowed.add("SMCProcessor.kext")
@@ -366,6 +394,17 @@ class EFIBuilder:
                 shutil.rmtree(str(child), ignore_errors=True)
             elif child.is_file():
                 child.unlink(missing_ok=True)
+
+        # Битая папка (нет исполняемого файла) равносильна отсутствию кекста:
+        # убираем её, чтобы config.plist не получил пустой ExecutablePath.
+        broken = []
+        for child in list(kexts_dir.iterdir()):
+            if child.is_dir() and child.name.endswith(".kext") and not kext_bundle_ok(child):
+                broken.append(child.name[:-len(".kext")])
+                shutil.rmtree(str(child), ignore_errors=True)
+        if broken:
+            self._log("Kexts: повреждены — " + ", ".join(broken))
+            missing = list(dict.fromkeys([*missing, *broken]))
 
         # Кекст засчитывается только если его папка реально оказалась в EFI:
         # архив может скачаться, но не содержать нужного .kext (BrcmPatchRAM

@@ -218,10 +218,11 @@ class Analyzer:
                 "BCM4360/BCM43602 потеряли поддержку в macOS 14; вернуть их можно "
                 "только root patch-ем OpenCore Legacy Patcher.",
                 suggestion="На Sonoma+ примените root patch OCLP (Modern Wireless)."))
-        if (net.wifi_chipset or "").lower() == "mediatek" and net.has_bt:
+        if (net.wifi_chipset or "").lower() in ("mediatek", "realtek", "qualcomm") and net.has_bt:
+            vendor = net.wifi_chipset.capitalize()
             self.issues.append(AnalysisIssue(
-                Severity.INFO, "bt_mediatek_unsupported",
-                "Bluetooth MediaTek тоже не работает",
+                Severity.INFO, f"bt_{vendor.lower()}_unsupported",
+                f"Bluetooth {vendor} тоже не работает",
                 "Драйвера под macOS нет ни для Wi-Fi, ни для Bluetooth этого модуля.",
                 suggestion="Используйте USB-Bluetooth-донгл с поддержкой macOS."))
 
@@ -241,23 +242,25 @@ class Analyzer:
         if p.cpu.vendor == "intel" and p.cpu.generation >= 11 and self._has_intel_only_gpu():
             self.issues.append(AnalysisIssue(
                 Severity.WARNING, "igpu_unsupported",
-                "Перетекает: нет macOS-драйвера для этой iGPU",
+                "Нет драйвера macOS для этой iGPU",
                 "Нужна поддерживаемая AMD dGPU"))
         if p.net.wifi_chipset == "intel" and p.net.wifi_chipset:
             self.issues.append(AnalysisIssue(
                 Severity.INFO, "wifi_intel",
                 "Intel WiFi",
                 "Работает через itlwm+HeliPort или AirportItlwm"))
-        if p.net.wifi_chipset == "realtek":
-            self.issues.append(AnalysisIssue(
-                Severity.ERROR, "wifi_realtek_unsupported",
-                "Realtek WiFi не поддерживается",
-                "Нет драйвера под macOS; замените адаптер"))
-        if p.net.wifi_chipset == "mediatek":
-            self.issues.append(AnalysisIssue(
-                Severity.ERROR, "wifi_mediatek_unsupported",
-                "MediaTek WiFi не поддерживается",
-                "Под macOS нет драйвера; используйте Ethernet или замените адаптер"))
+        # Неподдерживаемые вендоры — ограничение железа, а не дефект EFI:
+        # предупреждаем, но не считаем сборку ошибочной.
+        for vendor, key, title in (
+            ("realtek", "wifi_realtek_unsupported", "Realtek WiFi не поддерживается"),
+            ("mediatek", "wifi_mediatek_unsupported", "MediaTek WiFi не поддерживается"),
+            ("qualcomm", "wifi_qualcomm_unsupported", "Qualcomm WiFi не поддерживается"),
+        ):
+            if (p.net.wifi_chipset or "").lower() == vendor:
+                self.issues.append(AnalysisIssue(
+                    Severity.WARNING, key, title,
+                    "Нет драйвера под macOS; используйте Ethernet или замените "
+                    "адаптер на Broadcom/Intel/Atheros."))
 
     def _has_intel_only_gpu(self) -> bool:
         if self.profile.igpu and self.profile.igpu.vendor == "intel":

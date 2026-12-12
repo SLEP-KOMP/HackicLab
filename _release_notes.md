@@ -68,14 +68,29 @@
 
 ## Что проверено
 
-- 140 сборок (70 конфигураций × авто/ручная, максимум macOS для железа) и
-  20 сборок на 10 миксах железа.
-- В каждой сборке: `ocvalidate` без ошибок и предупреждений, аудит EFI без
-  замечаний, OpenCanopy с иконками, `AudioDxe`, `BOOTx64`, SMBIOS подходящей
-  модели Mac.
-- Recovery: `com.apple.recovery.boot` с `BaseSystem.dmg` проверен на Sequoia
-  и Tahoe.
+- **174 сборки** каталога (87 конфигураций × авто/ручная) — все успешны,
+  `ocvalidate` без ошибок и предупреждений, аудит EFI без замечаний.
+- **66 миксов** железа: все 46 вариантов CPU с разными GPU/Wi-Fi/аудио/
+  Ethernet, включая Vega, Radeonized и nullarc.
+- **172 сборки по версиям macOS** на 12 конфигурациях — «от потолка и ниже»
+  (High Sierra … Tahoe), включая recovery и графическое меню.
+- В каждой сборке: OpenCanopy с иконками и шрифтами, `BOOTx64`, SMBIOS
+  подходящей модели Mac, `com.apple.recovery.boot` с `BaseSystem.dmg`, копия
+  EFI и recovery на имитированную флешку (subst) без ошибок.
 - Тесты: smoke, knowledge, platform, ui, builder, usb — зелёные; `ruff` чисто.
+
+### Исправлено по итогам прогона
+
+- **AMD APU:** RDNA2 (660M/680M) получает `Radeonized`, RDNA3 (760M/780M) —
+  `nullarc`/`PhxBringup`, Vega — `NootedRed`; `WhateverGreen` на APU больше
+  не ставится. Ryzen 7035 (Rembrandt-R) больше не считается Vega.
+- **Минимум macOS для APU:** Vega — Big Sur, RDNA2 — Sequoia, RDNA3 — Tahoe;
+  ниже интерфейс версии не предлагает.
+- **Целостность кекстов:** кекст без исполняемого файла (оборванная
+  распаковка) больше не попадает в `config.plist` с пустым `ExecutablePath`.
+- **Wi-Fi Realtek/MediaTek/Qualcomm:** это ограничение железа — теперь
+  предупреждение, а не ошибка EFI; Qualcomm добавлен в проверки.
+- **Длина ссылки диагностики** ограничена 7500 символами и для кириллицы.
 
 ## Каталог по категориям
 

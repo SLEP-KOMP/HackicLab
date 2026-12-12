@@ -76,6 +76,30 @@ def _floors(profile) -> list[tuple[str, str, str]]:
             "с Monterey (это про сеть, не про процессор).",
             "The Intel I211 Ethernet card needs AppleIGB, available from "
             "Monterey on (this is about the NIC, not the CPU)."))
+    # AMD APU: драйвер iGPU живёт в отдельном кексте со своей минимальной ОС.
+    igpu = getattr(profile, "igpu", None)
+    if igpu is not None and str(getattr(igpu, "vendor", "")).lower() == "amd":
+        from .gpu_support import apu_family
+
+        family = apu_family(
+            str(getattr(getattr(profile, "cpu", None), "name", "") or ""),
+            str(getattr(igpu, "device_id", "") or ""),
+            str(getattr(igpu, "name", "") or ""))
+        if family == "rdna3":
+            out.append((
+                "Tahoe",
+                "Radeon 760M/780M: nullarc заявлен только для macOS Tahoe.",
+                "Radeon 760M/780M: nullarc is claimed for macOS Tahoe only."))
+        elif family == "rdna2":
+            out.append((
+                "Sequoia",
+                "Radeon 660M/680M: Radeonized заявлен для Sequoia и Tahoe.",
+                "Radeon 660M/680M: Radeonized is claimed for Sequoia and Tahoe."))
+        elif family == "vega":
+            out.append((
+                "Big Sur",
+                "AMD APU Vega: NootedRed требует Big Sur или новее.",
+                "AMD APU Vega: NootedRed requires Big Sur or newer."))
     return out
 
 

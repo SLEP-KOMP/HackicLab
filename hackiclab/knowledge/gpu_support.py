@@ -76,15 +76,66 @@ def gpu_note(vendor: str, device_id: str = "", name: str = "") -> dict[str, str]
                 "en": "Intel iGPU: support depends on generation (up to Comet Lake)."}
     return {}
 
-_VEGA_APU_MODELS = ("7030", "7035", "7330", "7335", "7430", "7530", "7535")
+_VEGA_APU_MODELS = ("7030", "7330", "7430", "7530", "7730")
+#: RDNA3 APU: Phoenix/Hawk Point (7040/8040 и 8xxxG).
+_RDNA3_MODELS = ("7040", "7045", "7640", "7645", "7840", "7845", "7940",
+                 "7945", "8040", "8045", "8500", "8600", "8700", "8640",
+                 "8840", "8845", "8940", "8945")
+#: RDNA2 APU с поддержкой Radeonized (Rembrandt / Rembrandt-R).
+_REMBRANDT_IDS = ("1681", "164d")
+#: RDNA3 APU с поддержкой nullarc (Phoenix / Hawk Point).
+_PHOENIX_IDS = ("15bf", "1900")
+
+
+def apu_family(cpu_name: str, device_id: str = "", gpu_name: str = "") -> str:
+    """Семейство iGPU AMD APU: ``vega`` / ``rdna2`` / ``rdna3`` / ``""``.
+
+    Источники: Ryzen 7035 — Rembrandt-R с Radeon 660M/680M (RDNA2),
+    Ryzen 7030 — Barcelo-R с Vega. Radeonized заявлен для 1002:1681/164D,
+    nullarc — для Phoenix/Hawk Point (780M/760M/740M).
+    """
+    dev = (device_id or "").lower().replace("0x", "")
+    name = (gpu_name or "").lower()
+    if dev in _REMBRANDT_IDS or any(x in name for x in ("680m", "660m", "rembrandt")):
+        return "rdna2"
+    if dev in _PHOENIX_IDS or any(x in name for x in ("780m", "760m", "740m", "phoenix", "hawk point")):
+        return "rdna3"
+    n = (cpu_name or "").lower()
+    m = re.search(r"ryzen\s+(?:[3579]\s+)?(?:pro\s+)?(\d{4})", n)
+    if m:
+        model = int(m.group(1))
+        if 6000 <= model < 7000 or model in (7035, 7335, 7535):
+            return "rdna2"
+        if model in (7020, 7520):
+            # Mendocino: RDNA2 610M, но Radeonized его не поддерживает.
+            return "rdna2_mendocino"
+        if f"{model}" in _RDNA3_MODELS:
+            return "rdna3"
+    if "vega" in name or nootedred_supported(cpu_name):
+        return "vega"
+    return ""
+
+
+def apu_kext(cpu_name: str, device_id: str = "", gpu_name: str = "") -> str:
+    """Кекст ускорения для APU: NootedRed / Radeonized / NullArc / пусто."""
+    family = apu_family(cpu_name, device_id, gpu_name)
+    if family == "rdna2":
+        return "Radeonized"
+    if family == "rdna3":
+        return "NullArc"
+    if family == "vega":
+        # В ручном списке CPU названия диапазонные («Ryzen 5/7/9 3xxx»),
+        # поэтому здесь достаточно самого семейства iGPU.
+        return "NootedRed"
+    return ""
 
 
 def nootedred_supported(cpu_name: str) -> bool:
-    """Тянет ли NootedRed iGPU этого APU: только Vega (Ryzen 2000–5000, 7030/7035).
+    """Тянет ли NootedRed iGPU этого APU: только Vega (Ryzen 2000–5000, 7030).
 
-    RDNA2/RDNA3 в NootedRed не поддерживаются: 6000 (660M/680M), 7020/7520
-    (610M), 7040/8040 (760M/780M) и Ryzen AI. Без списка моделей определить
-    нельзя: у 6000-й серии ядро Zen 3+, а iGPU уже RDNA2.
+    RDNA2/RDNA3 в NootedRed не поддерживаются: 6000 и 7035 (660M/680M),
+    7020/7520 (610M), 7040/8040 (760M/780M) и Ryzen AI. Ryzen 7030 —
+    Barcelo-R с Vega, поэтому он остаётся в списке.
     """
     n = (cpu_name or "").lower()
     m = re.search(r"ryzen\s+(?:[3579]\s+)?(?:pro\s+)?(\d{4})", n)

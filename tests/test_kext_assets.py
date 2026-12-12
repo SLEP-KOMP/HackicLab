@@ -56,5 +56,49 @@ class ExtractAssetsTests(unittest.TestCase):
         self.assertEqual(names, ["1.2.6.RELEASE.zip"])
 
 
+class KextBundleTests(unittest.TestCase):
+    """Кекст без исполняемого файла нельзя писать в config.plist."""
+
+    def test_bundle_with_binary_is_ok(self):
+        import plistlib
+        import tempfile
+        from pathlib import Path
+
+        from hackiclab.builder.builder import kext_bundle_ok
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "SMCSuperIO.kext"
+            (root / "Contents" / "MacOS").mkdir(parents=True)
+            (root / "Contents" / "Info.plist").write_bytes(plistlib.dumps(
+                {"CFBundleExecutable": "SMCSuperIO"}))
+            (root / "Contents" / "MacOS" / "SMCSuperIO").write_bytes(b"x")
+            self.assertTrue(kext_bundle_ok(root))
+
+    def test_bundle_without_binary_is_broken(self):
+        import plistlib
+        import tempfile
+        from pathlib import Path
+
+        from hackiclab.builder.builder import kext_bundle_ok
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "SMCSuperIO.kext"
+            (root / "Contents").mkdir(parents=True)
+            (root / "Contents" / "Info.plist").write_bytes(plistlib.dumps(
+                {"CFBundleExecutable": "SMCSuperIO"}))
+            self.assertFalse(kext_bundle_ok(root))
+
+    def test_plistless_bundle_is_ok(self):
+        import tempfile
+        from pathlib import Path
+
+        from hackiclab.builder.builder import kext_bundle_ok
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "Empty.kext"
+            root.mkdir()
+            self.assertTrue(kext_bundle_ok(root))
+
+
 if __name__ == "__main__":
     unittest.main()

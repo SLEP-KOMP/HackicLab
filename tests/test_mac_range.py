@@ -72,5 +72,28 @@ class MacRangeTests(unittest.TestCase):
         self.assertGreater(index_of("Tahoe"), index_of("Sonoma"))
 
 
+class ApuFloorTests(unittest.TestCase):
+    """Минимум macOS задаёт кекст ускорения APU, а не только потолок."""
+
+    def _apu(self, cpu: str, device: str, name: str):
+        p = HardwareProfile(platform="laptop")
+        p.cpu = CPUInfo(name=cpu, vendor="amd", generation=12)
+        p.igpu = GPUInfo(name=name, vendor="amd", device_id=device,
+                         is_integrated=True)
+        return mac_range(p)
+
+    def test_rdna3_apu_starts_at_tahoe(self):
+        self.assertEqual(self._apu("AMD Ryzen 7 7840HS", "15BF", "Radeon 780M").lowest,
+                         "Tahoe")
+
+    def test_rdna2_apu_starts_at_sequoia(self):
+        self.assertEqual(self._apu("AMD Ryzen 7 6800HS", "1681", "Radeon 680M").lowest,
+                         "Sequoia")
+
+    def test_vega_apu_starts_at_big_sur(self):
+        self.assertEqual(self._apu("AMD Ryzen 5 5600U", "", "Radeon Vega 7").lowest,
+                         "Big Sur")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -478,13 +478,44 @@ class AmdNaviKextTests(unittest.TestCase):
 
 
 class HwdbKextTests(unittest.TestCase):
-    def test_rdna2_apu_skips_nootedred(self):
+    def test_rdna2_apu_gets_radeonized(self):
         profile = HardwareProfile(platform="laptop")
         profile.cpu = CPUInfo(name="AMD Ryzen 7 7735HS", vendor="amd",
                               generation=12, codename="Zen 4")
         profile.igpu = GPUInfo(name="AMD Radeon 680M", vendor="amd", is_integrated=True)
         names = [e.name for e in select_kexts(profile, target_macos="Tahoe")]
         self.assertNotIn("NootedRed", names)
+        self.assertIn("Radeonized", names)
+        self.assertNotIn("WhateverGreen", names)
+
+    def test_rdna3_apu_gets_nullarc(self):
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="AMD Ryzen 7 7840HS", vendor="amd",
+                              generation=14, codename="Zen 4")
+        profile.igpu = GPUInfo(name="AMD Radeon 780M", vendor="amd",
+                               device_id="15BF", is_integrated=True)
+        names = [e.name for e in select_kexts(profile, target_macos="Tahoe")]
+        self.assertIn("NullArc", names)
+        self.assertNotIn("WhateverGreen", names)
+        self.assertNotIn("NootedRed", names)
+
+    def test_ryzen_7035_is_rdna2(self):
+        profile = HardwareProfile(platform="laptop")
+        profile.cpu = CPUInfo(name="AMD Ryzen 5 7535U", vendor="amd",
+                              generation=12, codename="Rembrandt-R")
+        profile.igpu = GPUInfo(name="AMD Radeon 660M", vendor="amd", is_integrated=True)
+        names = [e.name for e in select_kexts(profile, target_macos="Sequoia")]
+        self.assertIn("Radeonized", names)
+        self.assertNotIn("NootedRed", names)
+
+    def test_ryzen_7030_stays_vega(self):
+        profile = HardwareProfile(platform="laptop")
+        profile.cpu = CPUInfo(name="AMD Ryzen 7 7730U", vendor="amd",
+                              generation=11, codename="Barcelo-R")
+        profile.igpu = GPUInfo(name="AMD Radeon Vega 8", vendor="amd", is_integrated=True)
+        names = [e.name for e in select_kexts(profile, target_macos="Ventura")]
+        self.assertIn("NootedRed", names)
+        self.assertNotIn("Radeonized", names)
 
     def test_meteor_lake_skips_cpu_topology_rebuild(self):
         profile = HardwareProfile(platform="laptop")
