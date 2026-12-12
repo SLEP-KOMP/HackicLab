@@ -191,4 +191,20 @@ def warnings_for(profile, target: str = "") -> list[tuple[str, str]]:
                 "Intel AX200/AX210 (itlwm) или BCM94360.",
                 f"Wi-Fi ({chip}) is not supported by macOS: replace the module "
                 "with Intel AX200/AX210 (itlwm) or BCM94360."))
+
+    # --- SATA/USB-контроллеры без драйвера (PCI-ID из knowledge/pci_db) ---
+    sata = [str(s) for s in (getattr(profile, "sata_unsupported", None) or [])]
+    if sata:
+        out.append((
+            "SATA-контроллер без драйвера macOS (" + ", ".join(sata[:3]) +
+            "): поставьте CtlnaAHCIPort, иначе диск может не определиться.",
+            "SATA controller without a macOS driver (" + ", ".join(sata[:3]) +
+            "): add CtlnaAHCIPort or the disk may not show up."))
+    usb = [str(s) for s in (getattr(profile, "usb_unsupported", None) or [])]
+    if usb:
+        out.append((
+            "USB-контроллер без драйвера macOS (" + ", ".join(usb[:3]) +
+            "): нужен XHCI-unsupported или GenericUSBXHCI — USB может не работать.",
+            "USB controller without a macOS driver (" + ", ".join(usb[:3]) +
+            "): XHCI-unsupported or GenericUSBXHCI is required, or USB may not work."))
     return out

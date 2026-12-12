@@ -66,6 +66,28 @@ class SmbiosSelectionTests(unittest.TestCase):
         model = smbios_model_for(_profile(10), "macOS Sequoia")
         self.assertEqual(model, "iMac20,1")
 
+    def test_mini_pc_gets_macmini_of_its_generation(self):
+        # NUC/DeskMini/Beelink представляются Mac mini, а не iMac.
+        self.assertEqual(
+            smbios_model_for(_profile(8, platform="mini"), "macOS Sequoia"),
+            "Macmini8,1")
+        self.assertEqual(
+            smbios_model_for(_profile(2, platform="mini"), "macOS High Sierra"),
+            "Macmini5,3")
+
+    def test_mini_pc_above_macmini_range_moves_to_imac(self):
+        # Macmini8,1 в Tahoe не входит — сборка берёт iMac20,1.
+        model = smbios_model_for(_profile(8, platform="mini"), "macOS Tahoe")
+        self.assertNotEqual(model, "Macmini8,1")
+        self.assertTrue(supports(model, "Tahoe"))
+
+    def test_old_lower_bound_is_not_treated_as_supported(self):
+        # Lion/Snow Leopard ниже нашего списка версий, но это не значит
+        # «модель годится для любой macOS».
+        self.assertFalse(supports("Macmini5,3", "Ventura"))
+        self.assertFalse(supports("iMac10,1", "Ventura"))
+        self.assertTrue(supports("iMac10,1", "High Sierra"))
+
 
 if __name__ == "__main__":
     unittest.main()

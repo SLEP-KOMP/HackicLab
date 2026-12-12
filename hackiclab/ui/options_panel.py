@@ -24,7 +24,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import uistate
 from ..i18n import tr
 from ._common import _h2, _muted
 from .theme_cards import ThemeCards
@@ -164,6 +163,12 @@ class OptionsPanel(QWidget):
         dgpu_hint = _muted(self, tr.t("wizard.options.dgpu_desc"))
         dgpu_hint.setWordWrap(True)
         ev.addWidget(dgpu_hint)
+        self.legacy_chk = QCheckBox(tr.t("options.legacy_boot"))
+        self.legacy_chk.toggled.connect(self._emit)
+        ev.addWidget(self.legacy_chk)
+        legacy_hint = _muted(self, tr.t("options.legacy_boot_desc"))
+        legacy_hint.setWordWrap(True)
+        ev.addWidget(legacy_hint)
         v.addWidget(extras)
 
         # --- кексты, которых нет в релизах GitHub ---
@@ -186,15 +191,6 @@ class OptionsPanel(QWidget):
         kext_row.addStretch(1)
         kv.addLayout(kext_row)
         v.addWidget(kexts)
-
-        # --- общий отчёт ---
-        self.share_chk = QCheckBox(tr.t("community.manual_auto"))
-        self.share_chk.setChecked(bool(uistate.get("share_reports", False)))
-        self.share_chk.toggled.connect(self._share_toggled)
-        v.addWidget(self.share_chk)
-        share_hint = _muted(self, tr.t("community.manual_hint"))
-        share_hint.setWordWrap(True)
-        v.addWidget(share_hint)
 
         self._gui_toggled(self.gui_chk.isChecked())
 
@@ -284,8 +280,9 @@ class OptionsPanel(QWidget):
     def disable_dgpu(self) -> bool:
         return bool(self.dgpu_chk.isChecked())
 
-    def share_reports(self) -> bool:
-        return bool(self.share_chk.isChecked())
+    def legacy_boot(self) -> bool:
+        """BIOS-загрузка: OpenLegacyBoot + HfsPlusLegacy для старых плат."""
+        return bool(self.legacy_chk.isChecked())
 
     def patch_ids(self):
         """None — «Авто» (apply everything the profile needs)."""
@@ -306,6 +303,7 @@ class OptionsPanel(QWidget):
             "dual_boot": self.dual_boot(),
             "thunderbolt": self.thunderbolt(),
             "disable_dgpu": self.disable_dgpu(),
+            "legacy_boot": self.legacy_boot(),
             "smbios_model": self.smbios_model(),
             "patches": self.patch_ids(),
         }
@@ -361,10 +359,6 @@ class OptionsPanel(QWidget):
         # выбрал тему — значит хочет графическое меню: включаем сами
         if self.themes.selection() and not self.gui_chk.isChecked():
             self.gui_chk.setChecked(True)
-        self._emit()
-
-    def _share_toggled(self, on: bool):
-        uistate.save(share_reports=bool(on))
         self._emit()
 
     def _import_kext(self):

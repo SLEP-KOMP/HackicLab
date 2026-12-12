@@ -137,6 +137,22 @@ def _pnp_keys(value) -> tuple[str, str]:
     return full, (m.group(0) if m else full)
 
 
+def pci_id_from_pnp(value) -> str:
+    """PNP-идентификатор -> «ven-dev»; пустая строка, если его нет."""
+    from ..knowledge.pci_db import normalize
+
+    m = re.search(r"ven_([0-9a-f]{4})&dev_([0-9a-f]{4})",
+                  str(value or "").lower())
+    return normalize(m.group(1), m.group(2)) if m else ""
+
+
+def pci_family(pci_id: str) -> str:
+    """Семейство Wi-Fi или Ethernet по «ven-dev»; пусто, если неизвестно."""
+    from ..knowledge.pci_db import ethernet_family, wifi_family
+
+    return wifi_family(pci_id) or ethernet_family(pci_id)
+
+
 def _effective_vram(adapter_ram, pnp: str,
                     reg_vram: dict[str, int]) -> int:
     """Реальный объём VRAM: реестр важнее WMI, если он больше AdapterRAM."""
@@ -494,11 +510,19 @@ class WindowsScanner:
             $nic = Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object {
                 $_.InterfaceDescription -notmatch 'Wi-Fi|Wireless|WiFi|802.11|Bluetooth'
             } | Select-Object -First 1
-            $nic.InterfaceDescription
+            "$($nic.PnPDeviceID)|$($nic.InterfaceDescription)"
         """)
-        eth = raw.strip()
+        eth_pnp, _, eth_name = raw.strip().partition("|")
+        eth = eth_name.strip()
         p.net.eth_name = eth
         p.net.eth_chipset = eth_chipset_from_name(eth)
+        p.net.eth_pci_id = pci_id_from_pnp(eth_pnp)
+        if not p.net.eth_chipset and p.net.eth_pci_id:
+            p.net.eth_chipset = pci_family(p.net.eth_pci_id)
+        if not p.net.eth_name and p.net.eth_pci_id:
+            from ..knowledge.pci_names import device_name
+
+            p.net.eth_name = device_name(p.net.eth_pci_id)
 
         # Wi-Fi: среди включённых физических адаптеров берём поддерживаемый
         # (Intel/Broadcom/Atheros), даже если рядом включён MediaTek/Realtek:
@@ -508,11 +532,17 @@ class WindowsScanner:
                 $_.NetEnabled -eq $true -and $_.PhysicalAdapter -eq $true -and
                 $_.Name -match 'Wi-Fi|Wireless|WiFi|802.11|WLAN|ac' -and
                 $_.Name -notmatch 'Virtual|Wi-Fi Direct'
-            } | ForEach-Object { $_.Name }
+            } | ForEach-Object { "$($_.PNPDeviceID)|$($_.Name)" }
         """)
-        enabled_names = [line.strip() for line in wifi.splitlines() if line.strip()]
+        pairs = [line.strip().partition("|")[::2] for line in wifi.splitlines()
+                 if line.strip() and "|" in line]
+        enabled_names = [name for _, name in pairs]
         w = pick_wifi(enabled_names)
         p.net.wifi_name = w
+        for pnp, name in pairs:
+            if name == w:
+                p.net.wifi_pci_id = pci_id_from_pnp(pnp)
+                break
         # Windows видит и отключённые адаптеры (например, старый MediaTek рядом
         # с рабочим Broadcom). Их нельзя выбирать для подбора кекстов, но
         # полезно показать пользователю, чтобы не было сомнений.
@@ -528,13 +558,12 @@ class WindowsScanner:
             *[line.strip() for line in inactive.splitlines()
               if line.strip() and line.strip() != w],
         ]))
-        wl = w.lower()
-        if "intel" in wl: p.net.wifi_chipset = "intel"
-        elif "broadcom" in wl or "bcm" in wl: p.net.wifi_chipset = "broadcom"
-        elif "atheros" in wl or "qualcomm" in wl: p.net.wifi_chipset = "atheros"
-        elif "realtek" in wl: p.net.wifi_chipset = "realtek"
-        elif "mediatek" in wl: p.net.wifi_chipset = "mediatek"
-        else:
+        p.net.wifi_chipset = wifi_chipset_of(w) or pci_family(p.net.wifi_pci_id)
+        if not p.net.wifi_name and p.net.wifi_pci_id:
+            from ..knowledge.pci_names import device_name
+
+            p.net.wifi_name = device_name(p.net.wifi_pci_id)
+        if not p.net.wifi_chipset:
             # fallback: intel wifi по известным DEV-вентам (только активные)
             ids = "0070|0074|4070|2723|2725|0094"
             fallback = ps.run(
@@ -542,6 +571,7 @@ class WindowsScanner:
             )
             if fallback.strip():
                 p.net.wifi_chipset = "intel"
+                p.net.wifi_pci_id = pci_id_from_pnp(fallback)
                 p.net.wifi_name = p.net.wifi_name or "Intel WiFi (без драйвера)"
 
         # Bluetooth: активный физический адаптер + детект нативного Apple BT
@@ -595,6 +625,36 @@ class WindowsScanner:
             p.storage.nvme_present = int(raw.strip() or 0) > 0
         except Exception:
             p.storage.nvme_present = False
+        self._detect_controllers(p)
+
+    def _detect_controllers(self, p: HardwareProfile):
+        """SATA/USB-контроллеры без драйвера macOS (база knowledge/pci_db)."""
+        from ..knowledge.pci_db import is_unsupported_sata, is_unsupported_usb
+
+        sata = ps.run("""
+            Get-PnpDevice -PresentOnly -Status OK -Class SCSIAdapter |
+            ForEach-Object { "$($_.InstanceId)|$($_.FriendlyName)" }
+        """)
+        usb = ps.run("""
+            Get-PnpDevice -PresentOnly -Status OK -Class USB |
+            ForEach-Object { "$($_.InstanceId)|$($_.FriendlyName)" }
+        """)
+        p.sata_unsupported = self._unsupported(sata, is_unsupported_sata)
+        p.usb_unsupported = self._unsupported(usb, is_unsupported_usb)
+
+    @staticmethod
+    def _unsupported(raw: str, check) -> list[str]:
+        """Строки «ven-dev (имя)» для устройств, которых нет в драйверах macOS."""
+        out: list[str] = []
+        for line in str(raw or "").splitlines():
+            pnp, _, name = line.strip().partition("|")
+            dev = pci_id_from_pnp(pnp)
+            if not dev or not check(dev):
+                continue
+            item = f"{dev} ({name.strip()})" if name.strip() else dev
+            if item not in out:
+                out.append(item)
+        return out
 
     # --- peripherals (touchpad, thunderbolt) ---
     def _detect_peripherals(self, p: HardwareProfile):

@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
@@ -418,19 +416,6 @@ class ManualBuildMixin:
         target = getattr(self, "_manual_last_target", None)
         if target:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(target)))
-    def _manual_share(self):
-        """Отчёт ручной сборки: страница новой задачи GitHub."""
-        record = getattr(self, "_manual_record", "")
-        if not record:
-            self.statusBar().showMessage(tr.t("community.nothing"), 5000)
-            return
-        try:
-            from ..knowledge import community
-            payload = community.load(Path(record))
-            if community.open_issue(payload):
-                self.statusBar().showMessage(tr.t("community.share_opened"), 6000)
-        except Exception as exc:
-            self.statusBar().showMessage(f"[warn] {exc}", 6000)
     def _sync_recovery_version(self, target: str) -> None:
         """Ставит в «Записи на USB» ту же macOS, под которую собрана EFI.
 

@@ -44,11 +44,12 @@ LILU_DEPENDENTS: set[str] = {
 }
 
 #: Устаревшие/конфликтующие kexts: имя -> пояснение.
+#: AtherosE2200Ethernet сюда не относится: Mieze выпустил 2.4.0 в 2025 году,
+#: Dortania по-прежнему указывает его для Atheros/Killer (проверено 11.12.2026).
 LEGACY_KEXTS: dict[str, str] = {
     "NullCPUPowerManagement": "Устарел; ломает управление питанием",
     "VoodooHDA": "Устаревший аудио-драйвер; используйте AppleALC",
     "ApplePS2SmartTouchPad": "Устарел; используйте VoodooPS2/VoodooI2C",
-    "AtherosE2200Ethernet": "Нет поддержки в новых macOS",
 }
 
 #: Флаги SIP (csr-active-config), документированные Apple.
@@ -703,9 +704,7 @@ def format_report(issues: list[AnalysisIssue], efi_root: Path) -> str:
 # --- Консольный аудит: python -m hackiclab.analyzer.efi_health <EFI> ---------
 
 def _volume_roots() -> list[Path]:
-    """Корни, где может лежать смонтированный EFI (по платформам)."""
-    if sys.platform == "darwin":
-        return [Path("/Volumes")]
+    """Корни, где может лежать смонтированный EFI (Windows + запасные пути)."""
     if sys.platform.startswith("win"):
         return [Path(f"{chr(letter)}:\\") for letter in range(ord("A"), ord("Z") + 1)]
     return [Path("/media"), Path("/mnt")]

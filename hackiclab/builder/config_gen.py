@@ -96,6 +96,9 @@ class BuildOptions:
     dual_boot: str = ""
     # Графическое меню OpenCore (OpenCanopy + Resources) вместо текстового
     gui_picker: bool = False
+    # Легаси-загрузка через BIOS (старые платы без UEFI): добавляем
+    # OpenLegacyBoot.efi и HfsPlusLegacy.efi, иначе раздел с macOS не виден.
+    legacy_boot: bool = False
     # Звук в загрузчике (AudioDxe + UEFI/Audio): звук и сигнал ошибки в меню.
     # None — авто: включаем, когда найден HDA-кодек и нет Windows в мультизагрузке
     # (AudioDxe сбрасывает NSNPEN и может глушить звук Windows).

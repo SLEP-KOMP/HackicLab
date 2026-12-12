@@ -14,30 +14,16 @@ Golden Gate (27) здесь не встречается ни у одной мо�
 
 from __future__ import annotations
 
-#: Модель -> (минимальная macOS, максимальная macOS).
+from .mac_models import MAC_MODELS
+
+#: Модель -> (первая macOS, последняя macOS). Источник — knowledge/mac_models.
 SUPPORT: dict[str, tuple[str, str]] = {
-    "MacBookPro8,1": ("High Sierra", "High Sierra"),
-    "MacBookPro9,2": ("High Sierra", "Catalina"),
-    "MacBookPro11,1": ("High Sierra", "Catalina"),
-    "MacBookPro12,1": ("High Sierra", "Monterey"),
-    "MacBookPro13,1": ("High Sierra", "Ventura"),
-    "MacBookPro14,1": ("High Sierra", "Ventura"),
-    "MacBookPro15,2": ("Mojave", "Sequoia"),
-    "MacBookPro16,1": ("Catalina", "Tahoe"),
-    "MacBookPro16,2": ("Catalina", "Tahoe"),
-    "iMac13,1": ("High Sierra", "Catalina"),
-    "iMac14,2": ("High Sierra", "Catalina"),
-    "iMac15,1": ("High Sierra", "Monterey"),
-    "iMac17,1": ("High Sierra", "Monterey"),
-    "iMac18,3": ("High Sierra", "Ventura"),
-    "iMac19,1": ("Mojave", "Sequoia"),
-    "iMac20,1": ("Catalina", "Tahoe"),
-    "iMacPro1,1": ("High Sierra", "Sequoia"),
-    "MacPro7,1": ("Catalina", "Tahoe"),
+    model.name: (model.low, model.high) for model in MAC_MODELS
 }
 
 #: Порядок версий: индекс = «новее».
 ORDER: tuple[str, ...] = (
+    "Mountain Lion", "Mavericks", "Yosemite", "El Capitan", "Sierra",
     "High Sierra", "Mojave", "Catalina", "Big Sur", "Monterey",
     "Ventura", "Sonoma", "Sequoia", "Tahoe", "Golden Gate",
 )
@@ -57,6 +43,37 @@ def support(model: str) -> tuple[str, str] | None:
     return SUPPORT.get(model or "")
 
 
+#: Поколение Intel -> модель MacBook Pro той же поры.
+_LAPTOP: dict[int, str] = {
+    1: "MacBookPro8,1", 2: "MacBookPro8,1", 3: "MacBookPro9,2",
+    4: "MacBookPro11,1", 5: "MacBookPro12,1", 6: "MacBookPro13,1",
+    7: "MacBookPro14,1", 8: "MacBookPro15,2", 9: "MacBookPro16,1",
+    10: "MacBookPro16,2", 11: "MacBookPro16,1", 12: "MacBookPro16,1",
+    13: "MacBookPro16,1", 14: "MacBookPro16,1", 15: "MacBookPro16,1",
+}
+
+
+#: Поколение Intel -> модели iMac той же поры, от новой к старой: первая,
+#: которая держит целевую macOS, и выигрывает (Haswell на Big Sur — iMac15,1,
+#: а не iMac14,2, который остался на Catalina).
+_DESKTOP: dict[int, tuple[str, ...]] = {
+    0: ("iMac10,1",), 1: ("iMac10,1",), 2: ("iMac12,2",),
+    3: ("iMac13,1",), 4: ("iMac15,1", "iMac14,2"),
+    5: ("iMac16,2",), 6: ("iMac17,1",), 7: ("iMac18,3",),
+    8: ("iMac19,1",), 9: ("iMac19,1",), 10: ("iMac20,2", "iMac20,1"),
+}
+
+
+#: Поколение Intel -> модель Mac mini той же поры. Мини-ПК (NUC, DeskMini,
+#: Beelink) выдают себя за Mac mini: у них та же компоновка и нет dGPU.
+_MINI: dict[int, tuple[str, ...]] = {
+    2: ("Macmini5,3",), 3: ("Macmini6,2",),
+    4: ("Macmini7,1",), 5: ("Macmini7,1",),
+    6: ("Macmini7,1",), 7: ("Macmini7,1",),
+    8: ("Macmini8,1",), 9: ("Macmini8,1",), 10: ("Macmini8,1",),
+}
+
+
 def supports(model: str, macos: str) -> bool:
     """Поддерживает ли модель указанную macOS (неизвестная модель — да).
 
@@ -70,8 +87,13 @@ def supports(model: str, macos: str) -> bool:
     if need < 0:
         return True
     lo, hi = index_of(rng[0]), index_of(rng[1])
-    if lo < 0 or hi < 0:
+    if hi < 0:
+        # Неизвестный потолок (модель новее нашего списка версий) — не спорим.
         return True
+    if lo < 0:
+        # Модель вышла до Mountain Lion (Lion, Snow Leopard): нижняя граница
+        # просто вне нашего списка, а не «любая версия подходит».
+        lo = 0
     return lo <= need <= hi
 
 
@@ -102,19 +124,27 @@ def suggest_for(profile, macos: str = "") -> str:
     has_dgpu = getattr(profile, "dgpu", None) is not None
 
     if platform == "laptop":
-        base = "MacBookPro16,2" if vendor == "amd" else "MacBookPro16,1"
+        # Ноутбук по поколению: 2014 год не должен притворяться MacBook Pro
+        # 2019-го, иначе на Big Sur получится модель, которой там не было.
+        base = _LAPTOP.get(generation, "MacBookPro16,1")
+        if vendor == "amd":
+            base = "MacBookPro16,2"
     elif platform == "workstation" or "skylake-x" in codename:
         base = "MacPro7,1" if has_dgpu else "iMacPro1,1"
-    elif vendor == "amd" or has_dgpu:
+    elif platform == "mini" and vendor != "amd":
+        # Сначала Mac mini своего поколения, затем iMac (если машина тянет
+        # macOS новее, чем эта модель), и только потом MacPro7,1.
+        candidates = (_MINI.get(generation, ()) + _DESKTOP.get(generation, ())
+                      + ("MacPro7,1",))
+        base = pick(list(candidates), macos) if macos else candidates[0]
+    elif vendor == "amd":
+        base = "MacPro7,1"
+    elif has_dgpu and generation >= 10:
+        # Старому десктопу с дискретной картой нужен iMac его поры: MacPro7,1
+        # появился только в Catalina и в High Sierra его просто нет.
         base = "MacPro7,1"
     else:
-        base = {
-            10: "iMac20,1",
-            9: "iMac19,1",
-            8: "iMac19,1",
-            7: "iMac18,3",
-            6: "iMac17,1",
-        }.get(generation, "MacPro7,1")
+        base = pick(list(_DESKTOP.get(generation, ("MacPro7,1",))), macos)
     if supports(base, macos):
         return base
     return pick(["MacPro7,1", "iMac20,1", "iMac19,1", "iMacPro1,1"], macos)

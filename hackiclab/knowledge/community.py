@@ -119,7 +119,9 @@ def make_record(profile: "HardwareProfile", options=None, result=None,
                 kexts: Optional[list] = None, config: bytes = b"",
                 feature: str = "full", created: Optional[str] = None) -> dict:
     """Запись о сборке: железо, выбор, итог и отпечаток config.plist."""
-    errors = [str(e) for e in (getattr(result, "errors", []) or [])]
+    from ..telemetry.scrubber import scrub_list
+
+    errors = scrub_list(getattr(result, "errors", []) or [])
     return {
         "schema": SCHEMA,
         "created": created or datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -127,7 +129,7 @@ def make_record(profile: "HardwareProfile", options=None, result=None,
         "macos": str(getattr(options, "target_macos", "") or ""),
         "ok": bool(getattr(result, "ok", False)),
         "errors": errors[:20],
-        "warnings": [str(w) for w in (getattr(result, "warnings", []) or [])][:20],
+        "warnings": scrub_list(getattr(result, "warnings", []) or []),
         "notes": (_notes(profile) + _kext_notes(kexts))[:10],
         "kexts": sorted(str(k) for k in (kexts or [])),
         "config_sha256": hashlib.sha256(config).hexdigest() if config else "",

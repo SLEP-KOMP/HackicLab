@@ -72,8 +72,10 @@ def _floors(profile) -> list[tuple[str, str, str]]:
     if "i211" in eth:
         out.append((
             "Monterey",
-            "Intel I211 работает через AppleIGB — драйвер есть только с Monterey.",
-            "Intel I211 needs AppleIGB, available from Monterey on."))
+            "Ethernet-карта Intel I211 требует AppleIGB — драйвер есть только "
+            "с Monterey (это про сеть, не про процессор).",
+            "The Intel I211 Ethernet card needs AppleIGB, available from "
+            "Monterey on (this is about the NIC, not the CPU)."))
     return out
 
 

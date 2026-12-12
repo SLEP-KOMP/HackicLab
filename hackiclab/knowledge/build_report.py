@@ -22,6 +22,7 @@ def build_report(profile: Optional["HardwareProfile"], options=None,
     и проверку ``ocvalidate``, а не загрузку macOS.
     """
     from .. import __version__
+    from ..telemetry.scrubber import scrub_list, scrub_text
 
     def line(key: str, value: str) -> str:
         return f"{key}: {value}" if value else f"{key}: "
@@ -36,7 +37,7 @@ def build_report(profile: Optional["HardwareProfile"], options=None,
         if gpu and getattr(gpu, "name", ""):
             gpu_names.append(gpu.name)
     ok = bool(getattr(result, "ok", False))
-    errors = list(getattr(result, "errors", []) or [])
+    errors = scrub_list(getattr(result, "errors", []) or [])
     macos = str(getattr(options, "target_macos", "") or "")
     try:
         from .mac_range import mac_range
@@ -49,8 +50,8 @@ def build_report(profile: Optional["HardwareProfile"], options=None,
     except Exception:
         notes = []
     dual_boot = str(getattr(options, "dual_boot", "") or "")
-    device = " ".join(part for part in (getattr(p, "board_vendor", ""),
-                                       getattr(p, "board_name", "")) if part)
+    device = scrub_text(" ".join(part for part in (getattr(p, "board_vendor", ""),
+                                                   getattr(p, "board_name", "")) if part))
     lines = [
         line("device", device or (getattr(cpu, "name", "") if cpu else "")),
         line("feature", feature),

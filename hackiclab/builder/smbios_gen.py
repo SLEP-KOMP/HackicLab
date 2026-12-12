@@ -84,9 +84,16 @@ def _mlb(model: str, serial: str) -> str:
 
 
 def _rom() -> str:
-    first = random.randrange(0, 254, 2)          # чётный старший байт — unicast
-    rest = bytes(random.getrandbits(8) for _ in range(5))
-    return (bytes([first]) + rest).hex()
+    """ROM: MAC с префиксом Apple — так поле выглядит правдоподобно.
+
+    Случайный MAC от неизвестного вендора не ломает загрузку, но выбивается
+    из картины настоящего Mac; список OUI — в knowledge/apple_oui.
+    """
+    from ..knowledge.apple_oui import APPLE_OUI
+
+    prefix = random.choice(APPLE_OUI)
+    rest = bytes(random.getrandbits(8) for _ in range(3))
+    return (bytes.fromhex(prefix) + rest).hex()
 
 
 def generate_smbios(model: str) -> SMBIOSData:

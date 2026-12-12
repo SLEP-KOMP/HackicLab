@@ -128,6 +128,28 @@ class PipelineTests(unittest.TestCase):
         names = [s.name for s in required_ssdts(profile)]
         self.assertIn("SSDT-PLUG", names)
 
+    def test_alder_lake_gets_plug_alt(self):
+        # На 12-м поколении CPU объявлены как Device — SSDT-PLUG их не находит.
+        from hackiclab.knowledge.ssdt_logics import required_ssdts
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile
+
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="Intel Core i5-12600K", vendor="intel", generation=12)
+        names = [s.name for s in required_ssdts(profile)]
+        self.assertIn("SSDT-PLUG-ALT", names)
+        self.assertNotIn("SSDT-PLUG", names)
+
+    def test_hedt_gets_unc_and_rtc_range(self):
+        from hackiclab.knowledge.ssdt_logics import required_ssdts
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile
+
+        for generation, expect_rtc in ((3, False), (4, True), (6, True)):
+            profile = HardwareProfile(platform="workstation")
+            profile.cpu = CPUInfo(name="Xeon", vendor="intel", generation=generation)
+            names = [s.name for s in required_ssdts(profile)]
+            self.assertIn("SSDT-UNC", names, generation)
+            self.assertEqual("SSDT-RTC0-RANGE" in names, expect_rtc, generation)
+
     def test_bundled_aml_wins_over_template(self):
         import tempfile
         from pathlib import Path
@@ -172,7 +194,12 @@ class PipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             factory = ssdt_factory.SSDTFactory(self._profile(), dsdt_text=DSDT)
             self.assertIn("RHUB", ssdt_factory.build_usb_reset(factory.dsdt_text))
-            self.assertEqual(len(factory.generate_all(Path(tmp))), 3)
+            results = factory.generate_all(Path(tmp))
+            names = [r["name"] for r in results]
+            self.assertEqual(len(results), 4)
+            # AMD берёт CPUR вместо Intel-ного PLUG.
+            self.assertIn("SSDT-CPUR", names)
+            self.assertNotIn("SSDT-PLUG-ALT", names)
 
 
 if __name__ == "__main__":

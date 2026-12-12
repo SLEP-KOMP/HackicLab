@@ -26,7 +26,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import uistate
 from ..builder import BuildOptions, BuildPlan
 from ..i18n import tr
 from ._common import FlowRow, _efi_root_for, _muted, _val, netboot_options
@@ -46,6 +45,7 @@ class WizardMixin:
                 "usb_toolbox": True, "dual_boot": "", "disable_dgpu": False,
                 "usb_mode": "auto", "usb_ports": None,
                 "gui_picker": False,
+                "legacy_boot": False,
                 "thunderbolt": False,
                 "smbios_model": "",
 
@@ -388,7 +388,6 @@ class WizardMixin:
         self.wiz_gui_chk = self.wiz_options.gui_chk
         self.wiz_dgpu_chk = self.wiz_options.dgpu_chk
         self.wiz_smbios = self.wiz_options.smbios
-        self.wiz_share_chk = self.wiz_options.share_chk
         self.wiz_options.changed.connect(self._wiz_options_changed)
         lay.addWidget(self.wiz_options)
         lay.addStretch()
@@ -404,6 +403,7 @@ class WizardMixin:
         state["thunderbolt"] = panel.thunderbolt()
         state["smbios_model"] = panel.smbios_model()
         state["gui_picker"] = panel.gui_picker()
+        state["legacy_boot"] = panel.legacy_boot()
         chosen = panel.themes_selection()
         state["themes"] = set(chosen) or None
         state["picker_variant"] = chosen[0] if chosen else ""
@@ -435,7 +435,6 @@ class WizardMixin:
                 panel.dgpu_chk.setChecked(True)
                 state["disable_dgpu"] = True
             panel.tb_chk.setChecked(bool(state.get("thunderbolt", False)))
-            panel.share_chk.setChecked(bool(uistate.get("share_reports", False)))
             panel.usb_map.set_state(bool(state.get("usb_toolbox", True)),
                                     str(state.get("usb_mode") or "auto"),
                                     state.get("usb_ports"))
@@ -448,6 +447,7 @@ class WizardMixin:
                 panel.themes.set_selection(set(chosen))
             else:
                 panel.gui_chk.setChecked(bool(state.get("gui_picker", False)))
+            panel.legacy_chk.setChecked(bool(state.get("legacy_boot", False)))
             for value, btn in panel._dual_buttons.items():
                 if value == str(state.get("dual_boot") or ""):
                     btn.setChecked(True)
@@ -501,12 +501,6 @@ class WizardMixin:
         self.wiz_usb_btn.setVisible(False)
         self.wiz_usb_btn.clicked.connect(self._wiz_to_usb)
         row.addWidget(self.wiz_usb_btn)
-        self.wiz_share_btn = QPushButton(tr.t("community.share"))
-        self.wiz_share_btn.setObjectName("ghost")
-        self.wiz_share_btn.setToolTip(tr.t("community.share_hint"))
-        self.wiz_share_btn.setVisible(False)
-        self.wiz_share_btn.clicked.connect(self._wiz_share)
-        row.addWidget(self.wiz_share_btn)
         row.addStretch()
         lay.addLayout(row)
         lay.addStretch()
@@ -592,16 +586,20 @@ class WizardMixin:
         self.wiz_hw_empty.setVisible(not rows)
         for item in rows:
             row = QWidget()
-            rl = QHBoxLayout(row)
+            rl = QVBoxLayout(row)
             rl.setContentsMargins(0, 0, 0, 0)
-            rl.setSpacing(10)
+            rl.setSpacing(2)
+            top = QHBoxLayout()
+            top.setContentsMargins(0, 0, 0, 0)
+            top.setSpacing(10)
             name = QLabel(tr.t(item["key"]), row)
             name.setObjectName("kv")
             name.setMinimumWidth(130)
-            rl.addWidget(name)
+            top.addWidget(name)
             value = _val(row, item["value"])
             value.setWordWrap(True)
-            rl.addWidget(value, 1)
+            top.addWidget(value, 1)
+            rl.addLayout(top)
             note = item.get("note") or ""
             if note:
                 hint = tr.t(note) if note.startswith("hw.") else note
@@ -697,8 +695,6 @@ class WizardMixin:
             rows.append(("wizard.sum.dual", tr.t("wizard.options.dual." + dual)))
         if state.get("disable_dgpu"):
             rows.append(("wizard.sum.dgpu", tr.t("wizard.sum.dgpu_off")))
-        if uistate.get("share_reports"):
-            rows.append(("wizard.sum.share", tr.t("wizard.sum.share_on")))
         for key, value in rows:
             row = QWidget()
             rl = QHBoxLayout(row)
@@ -883,6 +879,7 @@ class WizardMixin:
             self.wiz_log.verticalScrollBar().maximum())
         self.wiz_progress.setValue(percent)
     def _wiz_done(self, res):
+        self._last_build_result = res
         self.wiz_build_btn.setEnabled(True)
         self.wiz_progress.setValue(100)
         ok = bool(getattr(res, "ok", False))
@@ -902,43 +899,38 @@ class WizardMixin:
         self.wiz_open_btn.setVisible(bool(root))
         if self._wiz_state().get("kind") == "usb":
             self.wiz_usb_btn.setVisible(bool(root))
-        record = getattr(res, "stats", {}).get("community_record", "") if res else ""
-        self._wiz_record = record
-        self.wiz_share_btn.setVisible(bool(record))
         errors = list(getattr(res, "errors", []) or [])
         for error in errors[:10]:
             self.wiz_log.appendPlainText(f"[err] {error}")
+        warnings = list(getattr(res, "warnings", []) or [])
+        for warning in warnings[:10]:
+            self.wiz_log.appendPlainText(f"[warn] {warning}")
+        missing = list(getattr(res, "stats", {}).get("kexts_missing", []) or [])
+        if missing:
+            # Молча собрать EFI без кекста GPU нельзя: NootRX и E1000e нет в
+            # релизах GitHub, их пользователь добавляет вручную.
+            self.wiz_log.appendPlainText(
+                tr.t("build.log_kexts_missing").format(list=", ".join(missing)))
+            try:
+                from ..knowledge.kexts import KEXT_DB
+
+                for name in missing:
+                    entry = KEXT_DB.get(name)
+                    url = str(getattr(entry, "manual_url", "") or "")
+                    if url:
+                        self.wiz_log.appendPlainText(
+                            tr.t("wizard.build.kext_manual").format(name=name, url=url))
+            except Exception:
+                pass
+            self.wiz_result.setText(
+                tr.t("wizard.build.warn_missing").format(list=", ".join(missing)))
+            self.wiz_result.setProperty("tone", "warn")
+            self.wiz_result.style().unpolish(self.wiz_result)
+            self.wiz_result.style().polish(self.wiz_result)
         if root:
             self.wiz_log.appendPlainText(tr.t("wizard.build.saved").format(path=root))
-            if uistate.get("share_reports"):
-                try:
-                    from ..knowledge.build_report import build_report
-                    text = build_report(self._wiz_state().get("profile"),
-                                        getattr(self, "_last_build_options", None),
-                                        res)
-                    report_path = Path(root) / "HackicLab-build-report.log"
-                    report_path.write_text(text, encoding="utf-8")
-                    self.wiz_log.appendPlainText(
-                        tr.t("wizard.build.report_saved").format(path=report_path))
-                except Exception as exc:
-                    self.wiz_log.appendPlainText(f"[warn] {exc}")
         for line in (getattr(res, "log", []) or [])[-40:]:
             self.wiz_log.appendPlainText(line)
-        if uistate.get("share_reports") and record:
-            self._maybe_auto_share(record)
-    def _maybe_auto_share(self, record: str) -> None:
-        """После сборки открывает готовый отчёт на GitHub, если это включено.
-
-        Ничего не отправляется само: GitHub показывает форму с текстом,
-        отправить её может только пользователь кнопкой «Submit new issue».
-        """
-        try:
-            from ..knowledge import community
-            payload = community.load(Path(record))
-            if community.open_issue(payload):
-                self.statusBar().showMessage(tr.t("community.share_opened"), 6000)
-        except Exception:
-            pass
     def _wiz_failed(self, err):
         self.wiz_build_btn.setEnabled(True)
         self.wiz_progress.setVisible(False)
@@ -950,19 +942,6 @@ class WizardMixin:
         target = getattr(self, "_wiz_last_target", None)
         if target:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(target)))
-    def _wiz_share(self):
-        """Отправка отчёта в общую базу: страница новой задачи GitHub."""
-        record = getattr(self, "_wiz_record", "")
-        if not record:
-            return
-        try:
-            from ..knowledge import community
-            payload = community.load(Path(record))
-            self.wiz_log.appendPlainText(tr.t("community.share_hint"))
-            if community.open_issue(payload):
-                self.wiz_log.appendPlainText(tr.t("community.share_opened"))
-        except Exception as exc:
-            self.wiz_log.appendPlainText(f"[warn] {exc}")
     def _wiz_to_usb(self):
         state = self._wiz_state()
         target = getattr(self, "_wiz_last_target", None)

@@ -183,19 +183,14 @@ class OptionsStepTests(unittest.TestCase):
         self.assertEqual(len(self.win.wiz_chips), 7)
 
     def test_options_step_collects_choices(self):
-        from hackiclab import uistate
-
         profile = desktop_profile()
         self.win._wiz_state().update({"profile": profile, "macos": "macOS Sonoma",
                                       "folder": "C:/EFI", "kind": "folder"})
         self.win._wiz_show(5)
         # мультизагрузка — радиокнопки общего блока опций
         self.win.wiz_options._dual_buttons["both"].setChecked(True)
-        self.win.wiz_share_chk.setChecked(True)
         state = self.win._wiz_state()
         self.assertEqual(state["dual_boot"], "both")
-        self.assertTrue(uistate.get("share_reports"))
-        self.win.wiz_share_chk.setChecked(False)
 
     def test_options_step_suggests_dgpu_disable_for_nvidia(self):
         profile = desktop_profile()
@@ -205,16 +200,11 @@ class OptionsStepTests(unittest.TestCase):
         self.assertTrue(self.win.wiz_dgpu_chk.isChecked())
 
     def test_summary_shows_options(self):
-        from hackiclab import uistate
-
         profile = desktop_profile()
         self.win._wiz_state().update({
             "profile": profile, "macos": "macOS Sonoma", "folder": "C:/EFI",
             "kind": "folder", "dual_boot": "both", "disable_dgpu": True,
         })
-        # «предлагать отчёт» — общая настройка (одна на обе сборки)
-        uistate.save(share_reports=True)
-        self.addCleanup(uistate.save, share_reports=False)
         self.win._wiz_show(6)
         from PySide6.QtWidgets import QLabel
         text = []
@@ -226,7 +216,6 @@ class OptionsStepTests(unittest.TestCase):
         joined = " ".join(text)
         self.assertIn(tr.t("wizard.sum.dual"), joined)
         self.assertIn(tr.t("wizard.sum.dgpu"), joined)
-        self.assertIn(tr.t("wizard.sum.share"), joined)
 
     def test_pick_folder_ignores_missing_dir(self):
         import tempfile
@@ -300,7 +289,7 @@ class MergedPagesTests(unittest.TestCase):
 
     def test_manual_form_lives_in_build_page(self):
         self.assertTrue(self.win.page_build.isAncestorOf(self.win.manual_cpu))
-        self.assertTrue(self.win.page_build.isAncestorOf(self.win.manual_share_btn))
+        self.assertTrue(self.win.page_build.isAncestorOf(self.win.build_log))
 
     def test_summary_shows_vendor_badges(self):
         from hackiclab.scanner.models import CPUInfo, HardwareProfile
@@ -318,11 +307,22 @@ class MergedPagesTests(unittest.TestCase):
 
     def test_build_log_survives_language_rebuild(self):
         self.win.wiz_log.setPlainText("[100%] ready")
-        self.win._wiz_record = "C:/tmp/record.json"
         self.win._rebuild_pages()
         self.assertIn("ready", self.win.wiz_log.toPlainText())
-        self.assertFalse(self.win.wiz_share_btn.isHidden())
 
+    def test_missing_kexts_are_reported_after_build(self):
+        class _Res:
+            ok = True
+            errors: list = []
+            warnings = ["kexts_missing: NootRX"]
+            log: list = []
+            root = ""
+            stats = {"kexts_missing": ["NootRX"]}
+
+        self.win._wiz_done(_Res())
+        self.assertIn("NootRX", self.win.wiz_result.text())
+        self.assertEqual(self.win.wiz_result.property("tone"), "warn")
+        self.assertIn("NootRX", self.win.wiz_log.toPlainText())
     def test_recovery_version_follows_wizard_macos(self):
         self.win._wiz_state()["macos"] = "macOS Sonoma"
         self.win._sync_recovery_version("macOS Sonoma")

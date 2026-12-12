@@ -1,0 +1,63 @@
+name: Ошибка
+description: Сообщить об ошибке в HackicLab
+title: "[bug] "
+labels: ["diagnostics"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за отчёт! Не прикладывайте серийные номера, MAC-адреса и пути
+        к файлам — приложите отчёт из вкладки «Настройки → Диагностика»:
+        кнопка «Открыть форму GitHub» уже подставляет его в это поле.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Что произошло
+      description: Что вы делали и что пошло не так.
+      placeholder: "Например: автосборка для B550 + Ryzen 5 5600 остановилась на шаге кекстов."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Что ожидалось
+      placeholder: "Например: EFI собирается, ocvalidate без ошибок."
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть «Автоматическая сборка»
+        2. Выбрать ...
+        3. Нажать ...
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Отчёт диагностики
+      description: Вставьте JSON из «Настройки → Диагностика → Скопировать».
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Версия HackicLab
+      description: Видна в «О программе», например 1.6.0.0.
+      placeholder: "1.6.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+        - Windows 8.1
+        - Windows 7
+        - Другая
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Подтверждение
+      options:
+        - label: Я убрал из отчёта личные данные (серийники, MAC-адреса, пути).
+          required: true

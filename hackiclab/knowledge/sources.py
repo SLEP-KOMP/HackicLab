@@ -427,6 +427,15 @@ SOURCES: dict[str, Source] = {
         "Официальный список: iMac Pro (2017) ещё поддерживается, в Tahoe его уже нет",
         "Official list: iMac Pro (2017) is still supported, Tahoe drops it",
     ),
+    "gigabyte_a520m_k_v2": Source(
+        "gigabyte_a520m_k_v2",
+        "https://www.gigabyte.com/Motherboard/A520M-K-V2-rev-10/sp",
+        GROUP_HARDWARE,
+        "GIGABYTE A520M K V2 — спецификации",
+        "GIGABYTE A520M K V2 specifications",
+        "AM4/A520, Realtek GbE и Realtek Audio, PCIe 3.0 x4 M.2, 2 DIMM",
+        "AM4/A520, Realtek GbE and Realtek Audio, PCIe 3.0 x4 M.2, 2 DIMM",
+    ),
     "apple_tahoe_models": Source(
         "apple_tahoe_models",
         "https://support.apple.com/en-us/122867",

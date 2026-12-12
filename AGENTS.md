@@ -63,14 +63,11 @@ python -m unittest discover -s tests -t tests
   от `__version__` и `BUILD`; `tests/test_version_info.py` ловит расхождение.
   Числа в `filevers`/`prodvers` и строки `FileVersion`/`ProductVersion`
   обязаны совпадать.
-- macOS: workflow пишет `CFBundleShortVersionString`/`CFBundleVersion` из
-  `__version__` через PlistBuddy — без этого PyInstaller оставлял `0.0.0`.
 
 ## Правки экшенов GitHub Actions
 
-`.github/workflows/build-macos.yml` собирает macOS в CI при пуше в `master`.
-Имена файлов релиза: `HackicLab_<версия>_windows_x64.exe`,
-`HackicLab_<версия>_macos_apple_silicon.zip` (arm64) и
-`HackicLab_<версия>_macos_intel.zip` (x86_64). Версия берётся из
-`hackiclab/__init__.py`; macOS-архивы собирает workflow, Windows EXE
-загружается в релиз вручную.
+Инструмент собирается только под Windows. `.github/workflows/tests.yml`
+запускает smoke-блок на каждый push/PR, `.github/workflows/pages.yml` —
+страницу проекта. macOS-сборку больше не делаем: платформа инструмента
+только Windows x64. Имя файла релиза — `HackicLab_<версия>_windows_x64.exe`,
+версия берётся из `hackiclab/__init__.py`; EXE загружается в релиз вручную.

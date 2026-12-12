@@ -153,6 +153,414 @@ DefinitionBlock ("", "SSDT", 2, "CORP", "SsdtEcUsbx", 0x00001000)
 }}
 '''
 
+_TEMPLATES["SSDT-CPUR"] = r'''
+DefinitionBlock ("", "SSDT", 2, "DRTNIA", "CPUR", 0x00003000)
+{{
+    External (_SB_.PLTF.C000, DeviceObj)
+    External (_SB_.PLTF.C001, DeviceObj)
+    External (_SB_.PLTF.C002, DeviceObj)
+    External (_SB_.PLTF.C003, DeviceObj)
+    External (_SB_.PLTF.C004, DeviceObj)
+    External (_SB_.PLTF.C005, DeviceObj)
+    External (_SB_.PLTF.C006, DeviceObj)
+    External (_SB_.PLTF.C007, DeviceObj)
+    External (_SB_.PLTF.C008, DeviceObj)
+    External (_SB_.PLTF.C009, DeviceObj)
+    External (_SB_.PLTF.C00A, DeviceObj)
+    External (_SB_.PLTF.C00B, DeviceObj)
+    External (_SB_.PLTF.C00C, DeviceObj)
+    External (_SB_.PLTF.C00D, DeviceObj)
+    External (_SB_.PLTF.C00E, DeviceObj)
+    External (_SB_.PLTF.C00F, DeviceObj)
+    External (_SB_.PLTF.C010, DeviceObj)
+    External (_SB_.PLTF.C011, DeviceObj)
+    External (_SB_.PLTF.C012, DeviceObj)
+    External (_SB_.PLTF.C013, DeviceObj)
+    External (_SB_.PLTF.C014, DeviceObj)
+    External (_SB_.PLTF.C015, DeviceObj)
+    External (_SB_.PLTF.C016, DeviceObj)
+    External (_SB_.PLTF.C017, DeviceObj)
+    External (_SB_.PLTF.C018, DeviceObj)
+    External (_SB_.PLTF.C019, DeviceObj)
+    External (_SB_.PLTF.C01A, DeviceObj)
+    External (_SB_.PLTF.C01B, DeviceObj)
+    External (_SB_.PLTF.C01C, DeviceObj)
+    External (_SB_.PLTF.C01D, DeviceObj)
+    External (_SB_.PLTF.C01E, DeviceObj)
+    External (_SB_.PLTF.C01F, DeviceObj)
+
+    Scope (\_SB)
+    {{
+        Processor (PR00, 0x00, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C000)
+        }}
+
+        Processor (PR01, 0x01, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C001)
+        }}
+
+        Processor (PR02, 0x02, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C002)
+        }}
+
+        Processor (PR03, 0x03, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C003)
+        }}
+
+        Processor (PR04, 0x04, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C004)
+        }}
+
+        Processor (PR05, 0x05, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C005)
+        }}
+
+        Processor (PR06, 0x06, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C006)
+        }}
+
+        Processor (PR07, 0x07, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C007)
+        }}
+
+        Processor (PR08, 0x08, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C008)
+        }}
+
+        Processor (PR09, 0x09, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C009)
+        }}
+
+        Processor (PR10, 0x0A, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C00A)
+        }}
+
+        Processor (PR11, 0x0B, 0x00000810, 0x06)
+        {{
+            Return (\_SB.PLTF.C00B)
+        }}
+
+        Processor (PR12, 0x0C, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C00C))
+            {{
+                Return (\_SB.PLTF.C00C)
+            }}
+        }}
+
+        Processor (PR13, 0x0D, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C00D))
+            {{
+                Return (\_SB.PLTF.C00D)
+            }}
+        }}
+
+        Processor (PR14, 0x0E, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C00E))
+            {{
+                Return (\_SB.PLTF.C00E)
+            }}
+        }}
+
+        Processor (PR15, 0x0F, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C00F))
+            {{
+                Return (\_SB.PLTF.C00F)
+            }}
+        }}
+
+        Processor (PR16, 0x10, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C010))
+            {{
+                Return (\_SB.PLTF.C010)
+            }}
+        }}
+
+        Processor (PR17, 0x11, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C011))
+            {{
+                Return (\_SB.PLTF.C011)
+            }}
+        }}
+
+        Processor (PR18, 0x12, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C012))
+            {{
+                Return (\_SB.PLTF.C012)
+            }}
+        }}
+
+        Processor (PR19, 0x13, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C013))
+            {{
+                Return (\_SB.PLTF.C013)
+            }}
+        }}
+
+        Processor (PR20, 0x14, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C014))
+            {{
+                Return (\_SB.PLTF.C014)
+            }}
+        }}
+
+        Processor (PR21, 0x15, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C015))
+            {{
+                Return (\_SB.PLTF.C015)
+            }}
+        }}
+
+        Processor (PR22, 0x16, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C016))
+            {{
+                Return (\_SB.PLTF.C016)
+            }}
+        }}
+
+        Processor (PR23, 0x17, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C017))
+            {{
+                Return (\_SB.PLTF.C017)
+            }}
+        }}
+
+        Processor (PR24, 0x18, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C018))
+            {{
+                Return (\_SB.PLTF.C018)
+            }}
+        }}
+
+        Processor (PR25, 0x19, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C019))
+            {{
+                Return (\_SB.PLTF.C019)
+            }}
+        }}
+
+        Processor (PR26, 0x1A, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C01A))
+            {{
+                Return (\_SB.PLTF.C01A)
+            }}
+        }}
+
+        Processor (PR27, 0x1B, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C01B))
+            {{
+                Return (\_SB.PLTF.C01B)
+            }}
+        }}
+
+        Processor (PR28, 0x1C, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C01C))
+            {{
+                Return (\_SB.PLTF.C01C)
+            }}
+        }}
+
+        Processor (PR29, 0x1D, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C01D))
+            {{
+                Return (\_SB.PLTF.C01D)
+            }}
+        }}
+
+        Processor (PR30, 0x1E, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C01E))
+            {{
+                Return (\_SB.PLTF.C01E)
+            }}
+        }}
+
+        Processor (PR31, 0x1F, 0x00000810, 0x06)
+        {{
+            If (CondRefOf (\_SB.PLTF.C01F))
+            {{
+                Return (\_SB.PLTF.C01F)
+            }}
+        }}
+    }}
+}}
+
+
+'''
+
+_TEMPLATES["SSDT-UNC"] = r'''
+/*
+ * Discovered on X99-series.
+ * These platforms have uncore PCI bridges for 4 CPU sockets
+ * present in ACPI despite having none physically.
+ *
+ * Under normal conditions these are disabled depending on
+ * CPU presence in the socket via Processor Bit Mask (PRBM),
+ * but on X99 this code is unused or broken as such bridges
+ * simply do not exist. We fix that by writing 0 to PRBM.
+ *
+ * Doing so is important as starting with macOS 11 IOPCIFamily
+ * will crash as soon as it sees non-existent PCI bridges.
+ */
+
+DefinitionBlock ("", "SSDT", 2, "ACDT", "UNC", 0x00000000)
+{{
+    External (_SB.UNC0, DeviceObj)
+    External (PRBM, IntObj)
+
+    Scope (_SB.UNC0)
+    {{
+        Method (_INI, 0, NotSerialized)
+        {{
+            // In most cases this patch does benefit all operating systems,
+            // yet on select pre-Windows 10 it may cause issues.
+            // Remove If (_OSI ("Darwin")) in case you have none.
+            If (_OSI ("Darwin")) {{
+                PRBM = 0
+            }}
+        }}
+    }}
+}}
+
+'''
+
+_TEMPLATES["SSDT-RTC0-RANGE"] = r'''
+/*
+ * On certain motherboards(mainly Asus X299 boards), not all ports are
+ * mapped in the RTC device. For the majority of the time, users will not notice
+ * this issue though in extreme circumstances macOS may halt in early booting.
+ * Most prominently seen around the PCI Configuration stage with macOS 11 Big Sur.
+ *
+ * To resolve this, we'll want to create a new RTC device(PNP0B00) with the correct
+ * range.
+ *
+ * Note that due to AWAC systems having an _STA method already defined, attempting
+ * to set another _STA method in your RTC device will conflict. To resolve this,
+ * SSDT-AWAC should be removed and instead opt for this SSDT instead.
+ */
+DefinitionBlock ("", "SSDT", 2, "ACDT", "RtcRange", 0x00000000)
+{{
+    External (_SB_.PC00.LPC0, DeviceObj)
+    External (_SB_.PC00.LPC0.RTC_, DeviceObj)
+
+    Scope (_SB.PC00.LPC0)
+    {{
+       /*
+        * Uncomment below if your ACPI doesn't have an AWAC device(ACPI000E)
+        */
+       /*
+        Scope (RTC)
+        {{
+            Method (_STA, 0, NotSerialized)  // _STA: Status
+            {{
+                If (_OSI ("Darwin"))
+                {{
+                    Return (Zero)
+                }}
+                Else
+                {{
+                    Return (0x0F)
+                }}
+            }}
+        }}
+        */
+
+        Device (RTC0)
+        {{
+           /*
+            * Change the below _CSR range to match your hardware.
+            *
+            * For this example, we'll use the Asus Strix X299-E Gaming's ACPI, and show how to correct it.
+            * Within the original RTC device, we see that sections 0x70 through 0x77 are mapped:
+            *
+            *    Name (_CRS, ResourceTemplate ()  // _CRS: Current Resource Settings
+            *    {{
+            *        IO (Decode16,
+            *            0x0070,             // Range Minimum 1
+            *            0x0070,             // Range Maximum 1
+            *            0x01,               // Alignment 1
+            *            0x02,               // Length 1
+            *           )
+            *        IO (Decode16,
+            *            0x0074,             // Range Minimum 2
+            *            0x0074,             // Range Maximum 2
+            *            0x01,               // Alignment 2
+            *            0x04,               // Length 2
+            *           )
+            *        IRQNoFlags ()
+            *            {{8}}
+            *    }})
+            *
+            * Though Asus seems to have forgotten to map sections 0x72 and 0x73 in the first bank, so
+            * we'll want to expand the range to include them under Length 1.
+            * Note that not all boards will be the same, verify with your ACPI tables for both the range and
+            * missing regions.
+            */
+
+            Name (_HID, EisaId ("PNP0B00"))  // _HID: Hardware ID
+            Name (_CRS, ResourceTemplate ()  // _CRS: Current Resource Settings
+            {{
+                IO (Decode16,
+                    0x0070,             // Range Minimum 1
+                    0x0070,             // Range Maximum 1
+                    0x01,               // Alignment 1
+                    0x04,               // Length 1      (Expanded to include 0x72 and 0x73)
+                    )
+                IO (Decode16,
+                    0x0074,             // Range Minimum 2
+                    0x0074,             // Range Maximum 2
+                    0x01,               // Alignment 2
+                    0x04,               // Length 2
+                    )
+                IRQNoFlags ()
+                    {{8}}
+            }})
+            Method (_STA, 0, NotSerialized)  // _STA: Status
+            {{
+                If (_OSI ("Darwin"))
+                {{
+                    Return (0x0F)
+                }}
+                Else
+                {{
+                    Return (Zero)
+                }}
+            }}
+        }}
+    }}
+}}
+
+
+'''
+
 _TEMPLATES["SSDT-PMC"] = '''
 DefinitionBlock ("", "SSDT", 2, "CORP", "SsdtPmc", 0x00001000)
 {{
@@ -491,6 +899,60 @@ def _download_iasl_legacy_removed():
     raise RuntimeError("removed")
 
 
+def build_plug_alt(count: int = 32) -> str:
+    """SSDT-PLUG-ALT для AMD: объявляет CP00…CPxx с plugin-type.
+
+    macOS видит процессорные устройства ACPI0007 и включает X86PlatformPlugin
+    через _DSM("plugin-type" = 1) на первом ядре. Остальные ядра нужны только
+    как заглушки: у них нет _DSM, но есть _STA, который возвращает 0x0F только
+    под Darwin. Таблица соответствует SSDT-PLUG-ALT из базы OCAT.
+    """
+    lines = ['DefinitionBlock ("", "SSDT", 2, "ACDT", "CpuPlugA", 0x00003000)',
+             "{",
+             "    External (_SB_, DeviceObj)",
+             "",
+             "    Scope (\\_SB)",
+             "    {"]
+    for index in range(count):
+        name = f"CP{index:02X}"
+        uid = "Zero" if index == 0 else ("One" if index == 1 else f"0x{index:02X}")
+        lines.extend([
+            f"        Processor ({name}, 0x{index:02X}, 0x00000510, 0x06)",
+            "        {",
+            '            Name (_HID, "ACPI0007")',
+            f"            Name (_UID, {uid})",
+            "            Method (_STA, 0, NotSerialized)",
+            "            {",
+            '                If (_OSI ("Darwin"))',
+            "                {",
+            "                    Return (0x0F)",
+            "                }",
+            "                Else",
+            "                {",
+            "                    Return (Zero)",
+            "                }",
+            "            }",
+        ])
+        if index == 0:
+            lines.extend([
+                "            Method (_DSM, 4, NotSerialized)",
+                "            {",
+                "                If ((Arg2 == Zero))",
+                "                {",
+                "                    Return (Buffer (One) { 0x03 })",
+                "                }",
+                "                Return (Package (0x02)",
+                "                {",
+                '                    "plugin-type",',
+                "                    One",
+                "                })",
+                "            }",
+            ])
+        lines.extend(["        }", ""])
+    lines.extend(["    }", "}", ""])
+    return "\n".join(lines)
+
+
 def compile_dsl(dsl_text: str, out_dir: Path, name: str) -> Optional[Path]:
     """Компилирует DSL-текст в .aml через iasl.
 
@@ -516,9 +978,13 @@ def compile_dsl(dsl_text: str, out_dir: Path, name: str) -> Optional[Path]:
 
 def generate_ssdt(name: str, profile: HardwareProfile, out_dir: Path,
                   dsdt_text: str = "") -> Optional[Path]:
-    """Генерирует один SSDT-файл .aml; USB-Reset строится по DSDT."""
-    if name == "SSDT-USB-Reset":
-        dsl = build_usb_reset(dsdt_text)
+    """Генерирует один SSDT-файл .aml; USB-Reset и PLUG-ALT строятся кодом."""
+    generated = {
+        "SSDT-USB-Reset": lambda: build_usb_reset(dsdt_text),
+        "SSDT-PLUG-ALT": lambda: build_plug_alt(),
+    }
+    if name in generated:
+        dsl = generated[name]()
         return compile_dsl(dsl, out_dir, name) if dsl else None
     tmpl = render_template(name)
     if not tmpl:

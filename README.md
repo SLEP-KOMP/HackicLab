@@ -10,7 +10,6 @@
 [![Downloads](https://img.shields.io/github/downloads/SLEP-KOMP/HackicLab/total?style=flat-square&label=Downloads)](https://github.com/SLEP-KOMP/HackicLab/releases)
 [![Лицензия: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Платформа: Windows](https://img.shields.io/badge/platform-Windows-0078d6.svg)](https://github.com/SLEP-KOMP/HackicLab)
-[![macOS: preview](https://img.shields.io/badge/macOS-preview-lightgrey.svg)](https://github.com/SLEP-KOMP/HackicLab/releases)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab.svg)](https://www.python.org/)
 [![GUI: PySide6](https://img.shields.io/badge/GUI-PySide6-green.svg)](https://doc.qt.io/qtforpython/)
 
@@ -52,14 +51,14 @@
 
 ## Требования
 
-- **Платформа:** Windows (основная) и macOS (предварительная сборка, см. ниже).
+- **Платформа:** Windows (64-бит).
 - **Python 3.10+** (для запуска из исходников) либо готовый `HackicLab_<версия>_windows_x64.exe`.
 
 ## Загрузка
 
 Готовый портативный дистрибутив для Windows — в разделе [Releases](https://github.com/SLEP-KOMP/HackicLab/releases). Просто скачайте `HackicLab_<версия>_windows_x64.exe` и запустите — установка не требуется.
 
-Имена файлов говорят, что внутри: `HackicLab_<версия>_windows_x64.exe` для Windows, `HackicLab_<версия>_macos_apple_silicon.zip` (Apple Silicon) и `HackicLab_<версия>_macos_intel.zip` (Intel). Это предварительная версия: она собирается в CI и ещё не проверялась на живом Маке.
+Имя файла говорит, что внутри: `HackicLab_<версия>_windows_x64.exe` — портативная сборка для 64-битной Windows.
 
 [Скачать последнюю опубликованную сборку](https://github.com/SLEP-KOMP/HackicLab/releases/latest).
 
@@ -86,15 +85,6 @@ python main.py
 ```
 
 Собранный EXE всегда запускается от администратора: права запрашиваются один раз при старте, поэтому запись на флешку идёт без отдельного UAC-подтверждения.
-
-### macOS
-
-```bash
-python -m pip install -r requirements.txt
-python main.py
-```
-
-Железо читается через `system_profiler`, запись на флешку — через `diskutil` (нужны права администратора). Для компиляции SSDT на macOS поставьте компилятор ACPI: `brew install acpica`; без него используются встроенные `.aml`, а таблицы, которые строятся по DSDT, пропускаются. Готовая сборка `.app` собирается в GitHub Actions (workflow `macOS build`).
 
 ## Тесты
 
@@ -146,8 +136,6 @@ python -m PyInstaller --noconfirm --clean HackicLab.spec
   `hackiclab.versioning.version_info_text()`, а тест
   `tests/test_version_info.py` проверяет, что файл в репозитории с ней
   совпадает — расхождение «строка `1.6.0.0`, числа `1.6.0.0`» больше не пройдёт.
-- macOS-сборка берёт версию из `__version__` и записывает её в
-  `CFBundleShortVersionString`/`CFBundleVersion` при упаковке.
 
 ## Ложное срабатывание антивируса
 

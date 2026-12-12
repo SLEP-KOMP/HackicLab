@@ -26,6 +26,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_ssdt_reset.py",
         "test_ocvalidate.py",
         "test_validate_ui.py",
+        "test_telemetry.py",
     ],
     "knowledge": [
         "test_audio_suggest.py",
@@ -33,11 +34,15 @@ BLOCKS: dict[str, list[str]] = {
         "test_support.py",
         "test_hwdb_configs.py",
         "test_compat.py",
+        "test_chipsets.py",
+        "test_pci_db.py",
+        "test_oc_quirks.py",
         "test_mac_range.py",
         "test_manual_hw.py",
         "test_tahoe.py",
         "test_vram.py",
         "test_smbios.py",
+        "test_mac_models.py",
         "test_smbios_support.py",
         "test_storage_support.py",
         "test_wifi_bt.py",
@@ -93,7 +98,6 @@ BLOCKS: dict[str, list[str]] = {
         "test_wizard.py",
     ],
     "usb": [
-        "test_usb_mac.py",
         "test_usb_picker.py",
         "test_usb_ports.py",
         "test_usb_writer.py",
@@ -101,7 +105,6 @@ BLOCKS: dict[str, list[str]] = {
     ],
     "platform": [
         "test_admin.py",
-        "test_macos_scanner.py",
         "test_proc.py",
         "test_recovery.py",
         "test_registry.py",
@@ -191,3 +194,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

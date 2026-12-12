@@ -123,6 +123,11 @@ _reg({
         ),
     ),
     "AirportBrcmFixup": KextEntry("AirportBrcmFixup", "acidanthera/AirportBrcmFixup", "AirportBrcmFixup-", "Broadcom WiFi патчи"),
+    # Пейлоады OCLP AppleIntelCPUPowerManagement, ASPP-Override,
+    # NoAVXFSCompressionTypeZlib*, KDKlessWorkaround, MonteAHCIPort, Innie,
+    # SimpleMSR и AppleKeyStore-Tahoe намеренно НЕ добавлены: OCLP ставит их
+    # только за пределами наших потолков macOS (gen <= 3 на Ventura+, T1-ноутбуки,
+    # SSD MacBookAir6,x). Разбор — docs/local-only/oclp-payloads.md.
     # С macOS 14 (Sonoma) Apple вырезала драйверы Broadcom: нативный модуль
     # работает только с этим набором — блокировкой штатного IOSkywalkFamily.
     "AMFIPass": KextEntry(
@@ -196,6 +201,101 @@ _reg({
     "YogaSMC": KextEntry("YogaSMC", "zhen-zen/YogaSMC", "YogaSMC", "ThinkPad/IdeaPad кнопки FN"),
     "BrightnessKeys": KextEntry("BrightnessKeys", "acidanthera/BrightnessKeys", "BrightnessKeys-", "Кнопки яркости F1/F2"),
     "NoTouchID": KextEntry("NoTouchID", "al3xtjames/NoTouchID", "NoTouchID-", "Скрыть Touch ID prompt"),
+
+    # --- контроллеры и TSC: нужны, когда чипсет старше/новее поддержки macOS ---
+    "CtlnaAHCIPort": KextEntry(
+        "CtlnaAHCIPort", "HeaDragon/CtlnaAHCIPort", "CtlnaAHCIPort",
+        "SATA/AHCI на чипсетах без драйвера (AMD A320–X570, Intel 100–500)"),
+    "SATA-unsupported": KextEntry(
+        "SATA-unsupported", "eason329/AMD-SATA-unsupported", "SATA-unsupported",
+        "SATA на старых AMD-чипсетах (SB7xx/8xx)",
+        manual_url="https://github.com/eason329/AMD-SATA-unsupported"),
+    "XHCI-unsupported": KextEntry(
+        "XHCI-unsupported", "daliansky/OS-X-USB-Inject-All", "XHCI-unsupported",
+        "USB 3.0 на неподдерживаемых xHCI-контроллерах",
+        url="https://github.com/daliansky/OS-X-USB-Inject-All/releases/download/v0.8.0/XHCI-unsupported.kext.zip"),
+    "CpuTscSync": KextEntry(
+        "CpuTscSync", "acidanthera/CpuTscSync", "CpuTscSync-",
+        "TSC-синхронизация: Xeon/HEDT и многосокетные платы"),
+    "AmdTscSync": KextEntry(
+        "AmdTscSync", "naveenkrdy/AmdTscSync", "AmdTscSync",
+        "TSC на AMD (вместо CpuTscSync)"),
+    "VoodooTSCSync": KextEntry(
+        "VoodooTSCSync", "denskop/VoodooTSCSync", "VoodooTSCSync",
+        "TSC для старых сборок без релизов",
+        manual_url="https://github.com/denskop/VoodooTSCSync"),
+    "AMDRyzenCPUPowerManagement": KextEntry(
+        "AMDRyzenCPUPowerManagement", "trulyspinach/SMCAMDProcessor",
+        "AMDRyzenCPUPowerManagement",
+        "Power management Ryzen (Zen/Zen+/Zen2): частоты и P-states"),
+    "USBInjectAll": KextEntry(
+        "USBInjectAll", "daliansky/OS-X-USB-Inject-All", "USBInjectAll_v",
+        "Легаси-инжект USB-портов до Broadwell; на новых чипсетах не нужен и "
+        "мешает USB-маппингу",
+        url="https://github.com/daliansky/OS-X-USB-Inject-All/releases/download/"
+            "v0.8.1/USBInjectAll_v0.8.1.zip"),
+    "CPUFriendDataProvider": KextEntry(
+        "CPUFriendDataProvider", "acidanthera/CPUFriend", "",
+        "Данные частот для CPUFriend: не скачивается, а генерируется "
+        "CPUFriendFriend под конкретный CPU",
+        internal=True),
+    "telemetrap": KextEntry(
+        "telemetrap", "dortania/OpenCore-Legacy-Patcher", "telemetrap",
+        "Эмуляция SSE4.2 для Core2/Penryn на Mojave и новее (LGA775)",
+        os_min="Mojave",
+        url="https://github.com/dortania/OpenCore-Legacy-Patcher/raw/main/"
+            "payloads/Kexts/SSE/telemetrap-v1.0.0.zip"),
+
+    # --- сеть и звук: альтернативные драйверы ---
+    "IntelLucy": KextEntry(
+        "IntelLucy", "Mieze/IntelLucy", "IntelLucy",
+        "Intel 10GbE (82598/82599/X520/X540/X550)"),
+    "RealtekRTL8100": KextEntry(
+        "RealtekRTL8100", "Mieze/RealtekRTL8100", "RealtekRTL8100",
+        "Realtek RTL810x Fast Ethernet",
+        manual_url="https://github.com/Mieze/RealtekRTL8100"),
+    "SimpleHDA": KextEntry(
+        "SimpleHDA", "laobamac/SimpleHDA", "SimpleHDA",
+        "Звук без AppleALC: layout не нужен, только для новых кодеков",
+        os_min="sequoia"),
+    "SimpleBCM": KextEntry(
+        "SimpleBCM", "laobamac/SimpleBCM", "SimpleBCM",
+        "Broadcom Wi-Fi на Tahoe без OCLP-набора",
+        os_min="tahoe"),
+    "AirPort_RTW89": KextEntry(
+        "AirPort_RTW89", "FranciumOS-org/AirPort_RTW89", "AirPort_RTW89",
+        "Realtek RTW88/RTW89 Wi-Fi — экспериментальный драйвер"),
+    "ForbiddenItlwm": KextEntry(
+        "ForbiddenItlwm", "retropineaple/ForbiddenItlwm", "ForbiddenItlwm",
+        "Intel Wi-Fi без HeliPort (форк itlwm)"),
+    "AirPortBrcmNIC-Tahoe": KextEntry(
+        "AirPortBrcmNIC-Tahoe", "dortania/OpenCore-Legacy-Patcher", "AirPortBrcmNIC",
+        "Broadcom AirPort на macOS 26 — payload OCLP",
+        url="https://raw.githubusercontent.com/dortania/OpenCore-Legacy-Patcher/main/payloads/Kexts/Wifi/AirPortBrcmNIC-Tahoe-v1.0.0.zip",
+        os_min="tahoe"),
+    "AirPortAtheros40-Tahoe": KextEntry(
+        "AirPortAtheros40-Tahoe", "dortania/OpenCore-Legacy-Patcher", "AirPortAtheros40",
+        "Atheros AirPort на macOS 26 — payload OCLP",
+        url="https://raw.githubusercontent.com/dortania/OpenCore-Legacy-Patcher/main/payloads/Kexts/Wifi/AirPortAtheros40-Tahoe-v1.0.1.zip",
+        os_min="tahoe"),
+
+    # --- прочее железо ---
+    "Sinetek-rtsx": KextEntry(
+        "Sinetek-rtsx", "philmb3487/Sinetek-rtsx", "Sinetek-rtsx",
+        "Кардридеры Realtek RTS5xxx",
+        manual_url="https://github.com/philmb3487/Sinetek-rtsx"),
+    "AsusSMC": KextEntry(
+        "AsusSMC", "hieplpvip/AsusSMC", "AsusSMC",
+        "ASUS-ноутбуки: клавиши Fn, подсветка"),
+    "BigSurface": KextEntry(
+        "BigSurface", "Xiashangning/BigSurface", "BigSurface",
+        "Surface: тачпад и клавиатура (вместо VoodooPS2)"),
+    "SMCDellSensors": KextEntry(
+        "SMCDellSensors", "acidanthera/VirtualSMC", "VirtualSMC-",
+        "Датчики Dell (плагин VirtualSMC)", internal=True),
+    "SMCRadeonSensors": KextEntry(
+        "SMCRadeonSensors", "ChefKissInc/SMCRadeonSensors", "SMCRadeonSensors",
+        "Датчики AMD GPU для VirtualSMC"),
 })
 
 # SMBIOS-модель по (generation, platform)
@@ -247,17 +347,30 @@ _AMD_DESKTOP_SMBIOS = [
 # Intel desktop: привязаны к поколению, но если выбранная macOS новее, чем
 # поддерживает ближайшая модель — берём более новую модель того же форм-фактора.
 _INTEL_DESKTOP_BY_GEN = {
-    0: "iMac13,1", 2: "iMac13,1", 3: "iMac14,2", 4: "iMac15,1",
-    5: "iMac17,1", 6: "iMac17,1", 7: "iMac18,3",
+    0: "iMac10,1", 1: "iMac10,1", 2: "iMac12,2", 3: "iMac13,1",
+    4: "iMac15,1", 5: "iMac16,2", 6: "iMac17,1", 7: "iMac18,3",
     8: "iMac19,1", 9: "iMac19,1", 10: "iMac20,1",
     11: "MacPro7,1", 12: "MacPro7,1", 13: "MacPro7,1",
     14: "MacPro7,1", 15: "MacPro7,1",
 }
+
+# Мини-ПК (NUC, DeskMini, Beelink, M720q) представляются Mac mini: та же
+# компоновка без дискретной карты. Ниже 8-го поколения Mac mini новее
+# Monterey не держит, поэтому дальше лестница уходит в iMac/MacPro7,1.
+_MINI_BY_GEN = {
+    2: "Macmini5,3", 3: "Macmini6,2", 4: "Macmini7,1", 5: "Macmini7,1",
+    6: "Macmini7,1", 7: "Macmini7,1", 8: "Macmini8,1", 9: "Macmini8,1",
+    10: "Macmini8,1",
+}
 # Для Intel: какой максимальной версии «чисто» хватает каждой модели.
+# Числа — индексы _MACOS_ORDER: 0 High Sierra, 2 Catalina, 4 Monterey,
+# 5 Ventura, 7 Sequoia, 8 Tahoe.
 _INTEL_DESKTOP_MAX = {
-    "iMac13,1": 4, "iMac14,2": 4, "iMac15,1": 4,
-    "iMac17,1": 6, "iMac18,3": 6, "iMac19,1": 7,
-    "iMac20,1": 7, "MacPro7,1": 8,
+    "iMac10,1": 0, "iMac12,2": 0, "iMac13,1": 2, "iMac14,2": 2,
+    "iMac15,1": 3, "iMac16,2": 4,
+    "iMac17,1": 4, "iMac18,3": 5, "iMac19,1": 7,
+    "iMac20,1": 8, "MacPro7,1": 8,
+    "Macmini5,3": 0, "Macmini6,2": 2, "Macmini7,1": 4, "Macmini8,1": 7,
 }
 
 
@@ -305,6 +418,11 @@ def smbios_model_for(profile: HardwareProfile, macos_target: str = "") -> str:
     if profile.platform == "laptop":
         base = SMBIOS_MAP.get((profile.cpu.generation, "laptop"), "MacBookPro15,2")
         return _fit_smbios(base, macos_target, _LAPTOP_LADDER)
+    if profile.platform == "mini":
+        # Мини-ПК выдают себя за Mac mini; если нужная macOS новее, чем
+        # держит мини этого поколения, лестница уводит в iMac/MacPro7,1.
+        base = _MINI_BY_GEN.get(profile.cpu.generation, "Macmini8,1")
+        return _fit_smbios(base, macos_target, _MINI_LADDER)
     return _fit_smbios(_intel_desktop_model(profile.cpu.generation, need),
                        macos_target, _DESKTOP_LADDER)
 
@@ -312,6 +430,8 @@ def smbios_model_for(profile: HardwareProfile, macos_target: str = "") -> str:
 #: Лестницы моделей: от старых к новым (первая подходящая по диапазону).
 _DESKTOP_LADDER = ("iMac18,3", "iMac19,1", "iMac20,1", "MacPro7,1")
 _LAPTOP_LADDER = ("MacBookPro14,1", "MacBookPro15,2", "MacBookPro16,1")
+_MINI_LADDER = ("Macmini8,1", "iMac18,3", "iMac19,1", "iMac20,1",
+                "MacPro7,1")
 
 
 def _fit_smbios(model: str, target: str, ladder: tuple[str, ...]) -> str:
@@ -442,6 +562,10 @@ def _cpu_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
 
 
 def _storage_kexts(chosen: _KextList, profile: HardwareProfile, target_macos: str) -> None:
+    # SATA-контроллер без драйвера macOS (по PCI-ID из knowledge/pci_db):
+    # без CtlnaAHCIPort диск может не определиться вовсе.
+    if getattr(profile, "sata_unsupported", None):
+        chosen.add("CtlnaAHCIPort")
     # NVMe: Power management и APST нужны с Monterey на любом железе
     storage = getattr(profile, "storage", None)
     if storage is None or not getattr(storage, "nvme_present", False):
@@ -605,6 +729,9 @@ def select_kexts(profile: HardwareProfile, wifi_kext_mode: str = "itlwm",
         _bluetooth_kexts(chosen, profile)
 
     _input_kexts(chosen, profile)
+    # USB-контроллер без драйвера macOS: нужен XHCI-unsupported
+    if getattr(profile, "usb_unsupported", None):
+        chosen.add("XHCI-unsupported")
     # Батарея (ноутбук)
     if profile.platform == "laptop":
         chosen.add("SMCBatteryManager", "ECEnabler")

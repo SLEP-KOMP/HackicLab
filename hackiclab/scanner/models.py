@@ -89,12 +89,16 @@ class NetInfo:
     eth_pci_device: int = -1
     eth_pci_function: int = -1
     eth_pci_path: str = ""
+    # «ven-dev» из PnP-идентификатора: имя адаптера в Windows бывает без
+    # вендора, а ID всегда точен (см. knowledge/pci_db).
+    eth_pci_id: str = ""
     # WiFi
     wifi_name: str = ""
     wifi_chipset: str = ""      # intel / broadcom / atheros / realtek / mediatek
     wifi_pci_device: int = -1
     wifi_pci_function: int = -1
     wifi_pci_path: str = ""
+    wifi_pci_id: str = ""
     # Bluetooth
     bt_chipset: str = ""
     has_bt: bool = False
@@ -111,11 +115,13 @@ class NetInfo:
             "eth_pci_device": self.eth_pci_device,
             "eth_pci_function": self.eth_pci_function,
             "eth_pci_path": self.eth_pci_path,
+            "eth_pci_id": self.eth_pci_id,
             "wifi_name": self.wifi_name,
             "wifi_chipset": self.wifi_chipset,
             "wifi_pci_device": self.wifi_pci_device,
             "wifi_pci_function": self.wifi_pci_function,
             "wifi_pci_path": self.wifi_pci_path,
+            "wifi_pci_id": self.wifi_pci_id,
             "bt_chipset": self.bt_chipset,
             "has_bt": self.has_bt,
             "bt_native_apple": self.bt_native_apple,
@@ -173,6 +179,10 @@ class HardwareProfile:
     audio: AudioInfo = field(default_factory=AudioInfo)
     net: NetInfo = field(default_factory=NetInfo)
     storage: StorageInfo = field(default_factory=StorageInfo)
+    # Контроллеры без драйвера в macOS: строки «ven-dev (имя)». Нужны аудиту,
+    # чтобы предложить CtlnaAHCIPort/SATA-unsupported/XHCI-unsupported.
+    sata_unsupported: list = field(default_factory=list)
+    usb_unsupported: list = field(default_factory=list)
 
     has_touchpad: bool = False
     touchpad_type: str = "ps2"   # ps2 / i2c / none
@@ -201,6 +211,8 @@ class HardwareProfile:
             "audio": self.audio.as_dict(),
             "net": self.net.as_dict(),
             "storage": self.storage.as_dict(),
+            "sata_unsupported": self.sata_unsupported,
+            "usb_unsupported": self.usb_unsupported,
             "has_touchpad": self.has_touchpad,
             "touchpad_type": self.touchpad_type,
             "has_thunderbolt": self.has_thunderbolt,

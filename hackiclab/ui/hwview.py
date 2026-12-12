@@ -206,12 +206,41 @@ def hardware_rows(profile: Optional[HardwareProfile],
     else:
         add("hw.board", board or "—")
     try:
+        from ..knowledge import chipsets
+
+        chip = chipsets.for_profile(profile)
+    except Exception:
+        chip = None
+    if chip is not None:
+        # Пояснение к чипсету есть только на русском: в EN-интерфейсе
+        # показываем само имя, чтобы не смешивать языки.
+        note = ""
+        try:
+            from ..i18n import tr
+
+            if tr.current == "ru":
+                note = chipsets.note_for(profile)
+        except Exception:
+            note = ""
+        add("hw.chipset", chip.name, note)
+    try:
         from ..knowledge.kexts import smbios_model_for
         model = smbios_model_for(profile, macos_target)
     except Exception:
         model = ""
     if model:
-        add("hw.smbios", model)
+        # Подсказка «что это за модель и до какой macOS живёт»: SMBIOS —
+        # самая частая причина непонятного поведения после сборки, поэтому
+        # рядом с идентификатором сразу видно потолок системы.
+        note = ""
+        try:
+            from ..i18n import tr
+            from ..knowledge import mac_models
+
+            note = mac_models.summary(model, english=tr.current != "ru")
+        except Exception:
+            note = ""
+        add("hw.smbios", model, note)
     return rows
 
 

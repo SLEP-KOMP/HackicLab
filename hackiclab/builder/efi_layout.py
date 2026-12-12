@@ -21,7 +21,8 @@ class EFIBuildResult:
 # Порядок в Kernel > Add: Lilu и VirtualSMC обязаны идти раньше плагинов,
 # иначе ocvalidate ругается «Parent … is placed after».
 _KEXT_ORDER = {"Lilu": 0, "VirtualSMC": 1}
-_ACPI_ORDER = {"SSDT-PLUG": 0, "SSDT-PLUG-AMD": 0, "SSDT-EC": 1,
+_ACPI_ORDER = {"SSDT-PLUG": 0, "SSDT-PLUG-AMD": 0, "SSDT-PLUG-ALT": 0,
+               "SSDT-CPUR": 0, "SSDT-EC": 1,
                "SSDT-EC-USBX": 1, "SSDT-USBX": 2}
 
 # OpenCanopy работает только с PickerMode=External, а у нас встроенный пикер.

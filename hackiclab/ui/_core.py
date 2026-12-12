@@ -411,6 +411,14 @@ class CoreMixin:
         page = stack.currentWidget()
         if page is not None:
             fade_in(page)
+        # Страница может обновлять данные при показе (например, диагностика
+        # собирает отчёт из текущего профиля железа).
+        hook = getattr(self, "_on_page_shown", None)
+        if callable(hook):
+            try:
+                hook(stack.currentIndex())
+            except Exception:
+                pass
 
     def _corner_nav_row(self) -> int:
         """Строка меню, которая остаётся «текущей» на страницах угла."""
@@ -535,12 +543,11 @@ class CoreMixin:
             "macos": self.macos_combo.currentData(),
             "smbios_model": (str(self.manual_smbios.currentData() or "")
                              if hasattr(self, "manual_smbios") else ""),
-            # Автоматическая сборка: без этого смена языка теряла журнал,
-            # готовый отчёт и кнопки «Открыть папку»/«Отправить в базу».
+            # Автоматическая сборка: без этого смена языка теряла журнал
+            # и кнопку «Открыть папку».
             "wiz_log": self.wiz_log.toPlainText() if hasattr(self, "wiz_log") else "",
             "wiz_tone": (str(self.wiz_result.property("tone") or "")
                          if hasattr(self, "wiz_result") else ""),
-            "wiz_record": getattr(self, "_wiz_record", ""),
             "wiz_target": getattr(self, "_wiz_last_target", None),
         }
         while self.stack.count():
@@ -616,9 +623,7 @@ class CoreMixin:
             self.wiz_result.setProperty("tone", tone)
             self.wiz_result.style().unpolish(self.wiz_result)
             self.wiz_result.style().polish(self.wiz_result)
-        self._wiz_record = st["wiz_record"]
         self._wiz_last_target = st["wiz_target"]
-        self.wiz_share_btn.setVisible(bool(st["wiz_record"]))
         self.wiz_open_btn.setVisible(bool(st["wiz_target"]))
 
         self.stack.setCurrentIndex(max(0, min(idx, self.stack.count() - 1)))

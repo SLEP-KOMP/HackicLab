@@ -201,11 +201,7 @@ def _is_windows() -> bool:
 
 
 def current_binary_digest() -> str:
-    """sha256 запущенного EXE. На macOS и при запуске из исходников — пустая строка.
-
-    Хеш бинарника из .app сравнивать с хешем вложения HackicLab.exe нельзя:
-    это разные файлы, и проверка всегда показывала бы «доступна пересборка».
-    """
+    """sha256 запущенного EXE. При запуске из исходников — пустая строка."""
     if not _is_windows() or not getattr(sys, "frozen", False):
         return ""
     try:

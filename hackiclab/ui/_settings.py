@@ -240,6 +240,9 @@ class SettingsMixin:
         v.addWidget(gb_upd)
         self._pending_update = None
 
+        # Диагностика: отчёт для поддержки, только локально (см. telemetry).
+        self._build_diagnostics_section(page, v)
+
         v.addStretch()
         scroll.setWidget(inner)
         outer.addWidget(scroll)

@@ -46,6 +46,12 @@ class SerialFormatTests(unittest.TestCase):
         self.assertEqual(len(self.data.mlb), 17)
         self.assertTrue(any(self.data.mlb.startswith(p) for p in PLANT_PREFIXES["MacPro"]))
 
+    def test_rom_uses_apple_oui(self):
+        from hackiclab.knowledge.apple_oui import APPLE_OUI, is_apple_oui
+
+        self.assertTrue(is_apple_oui(self.data.rom[:6]))
+        self.assertGreater(len(APPLE_OUI), 400)
+
     def test_rom_is_unicast_mac(self):
         self.assertEqual(len(self.data.rom), 12)
         first = int(self.data.rom[:2], 16)

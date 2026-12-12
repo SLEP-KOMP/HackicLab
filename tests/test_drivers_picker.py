@@ -83,10 +83,25 @@ class ExtraDriverTests(unittest.TestCase):
     def test_audio_dxe_flag_adds_driver(self):
         self.assertIn("AudioDxe.efi", want_drivers(BuildOptions(audio_dxe=True)))
 
-    def test_legacy_boot_driver_is_not_offered(self):
-        # OpenLegacyBoot не работает без CSM/OpenDuet, поэтому опции нет вовсе.
-        self.assertFalse(hasattr(BuildOptions(), "legacy_boot"))
-        self.assertNotIn("OpenLegacyBoot.efi", want_drivers(BuildOptions()))
+    def test_legacy_boot_adds_bios_drivers(self):
+        # BIOS-загрузка: OpenLegacyBoot из архива OpenCore + HfsPlusLegacy
+        # из OcBinaryData, иначе установщик не виден на старых платах.
+        names = want_drivers(BuildOptions(legacy_boot=True))
+        self.assertIn("OpenLegacyBoot.efi", names)
+        self.assertIn("HfsPlusLegacy.efi", names)
+
+    def test_legacy_boot_is_off_by_default(self):
+        names = want_drivers(BuildOptions())
+        self.assertNotIn("OpenLegacyBoot.efi", names)
+        self.assertNotIn("HfsPlusLegacy.efi", names)
+
+    def test_extra_driver_urls_are_https(self):
+        from hackiclab.builder.extra_drivers import EXTRA_DRIVERS, is_extra
+
+        self.assertTrue(is_extra("HfsPlusLegacy.efi"))
+        self.assertFalse(is_extra("OpenRuntime.efi"))
+        for name, url in EXTRA_DRIVERS.items():
+            self.assertTrue(url.startswith("https://"), name)
 
     def test_network_boot_adds_stack_and_plugin_last(self):
         names = want_drivers(BuildOptions(network_boot=True))

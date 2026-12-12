@@ -179,17 +179,14 @@ class AnalyzeMixin:
             cv = QVBoxLayout(c); cv.setContentsMargins(14, 10, 14, 10); cv.setSpacing(2)
             cv.addWidget(_h2(self.page_auto, tr.t(key)))
             vv = _val(self.page_auto, val); vv.setWordWrap(True)
+            cv.addWidget(vv)
             if note:
                 hint = tr.t(note) if note.startswith("hw.") else note
                 vv.setToolTip(hint)
-                row = QHBoxLayout()
-                row.addWidget(vv, 1)
                 note_lbl = QLabel(hint, self)
                 note_lbl.setObjectName("muted")
-                row.addWidget(note_lbl)
-                cv.addLayout(row)
-            else:
-                cv.addWidget(vv)
+                note_lbl.setWordWrap(True)
+                cv.addWidget(note_lbl)
             self.hw_grid.addWidget(c)
         self.scan_save_btn.setVisible(True)
         self.scan_save_btn.setEnabled(True)

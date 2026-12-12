@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-import struct
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -64,22 +63,6 @@ def logo(size: int = SIZE) -> Image.Image:
     return img.resize((size, size), Image.LANCZOS)
 
 
-def write_icns(out: Path) -> bool:
-    """Собирает .icns из PNG-слоёв вручную (Pillow может не уметь ICNS)."""
-    layers = [(16, b"icp4"), (32, b"icp5"), (64, b"icp6"),
-              (128, b"ic07"), (256, b"ic08"), (512, b"ic09"), (1024, b"ic10")]
-    chunks = []
-    for size, kind in layers:
-        png = OUT / f".tmp-{size}.png"
-        logo(size).save(png, "PNG")
-        data = png.read_bytes()
-        png.unlink()
-        chunks.append(kind + struct.pack(">I", 8 + len(data)) + data)
-    body = b"".join(chunks)
-    out.write_bytes(b"icns" + struct.pack(">I", 8 + len(body)) + body)
-    return True
-
-
 def social_preview(path: Path) -> None:
     width, height = 1280, 640
     bg = Image.new("RGB", (width, height))
@@ -105,10 +88,9 @@ def main() -> None:
     icon.save(OUT / "icon.ico",
               sizes=[(16, 16), (24, 24), (32, 32), (48, 48),
                      (64, 64), (128, 128), (256, 256)])
-    write_icns(OUT / "icon.icns")
     social_preview(OUT / "social-preview.png")
     for name in ("logo-1024.png", "logo-512.png", "logo-256.png",
-                 "icon.ico", "icon.icns", "social-preview.png"):
+                 "icon.ico", "social-preview.png"):
         p = OUT / name
         print(f"{name}: {p.stat().st_size} bytes")
 

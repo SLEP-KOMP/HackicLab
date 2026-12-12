@@ -37,6 +37,7 @@ from ._common import (  # noqa: F401
 
 # --- Миксины ---
 from ._core import CoreMixin
+from ._diagnostics import DiagnosticsMixin
 from ._donate import DonateMixin
 from ._installers import InstallersMixin
 from ._manual import ManualBuildMixin
@@ -51,7 +52,7 @@ from ._workers import BuildWorker  # noqa: F401
 
 class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildPageMixin,
                  PortsMixin, UsbMixin, InstallersMixin, SourcesMixin, AnalyzeMixin, DonateMixin,
-                 AdminMixin, SettingsMixin, QMainWindow):
+                 AdminMixin, SettingsMixin, DiagnosticsMixin, QMainWindow):
     _WIFI_INTEL = (
         ("itlwm", "wizard.wifi.itlwm", "wizard.wifi.itlwm_desc"),
         ("airport", "wizard.wifi.airport", "wizard.wifi.airport_desc"),

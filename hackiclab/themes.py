@@ -645,6 +645,9 @@ QLabel#h1 {{ font-size: {FONT_H1}px; font-weight: 800; letter-spacing: -0.3px; c
 QLabel#tileValue {{ font-size: {FONT_TILE}px; font-weight: 700; color: {p.text}; }}
 QLabel#h2 {{ font-size: {FONT_H2}px; font-weight: 700; color: {p.text}; letter-spacing: 0.2px; }}
 QLabel#val {{ font-size: 13px; color: {p.text}; }}
+QLabel#val[tone="ok"] {{ color: {p.ok}; }}
+QLabel#val[tone="warn"] {{ color: {p.warn}; }}
+QLabel#val[tone="err"] {{ color: {p.danger}; }}
 QLabel#muted, QLabel#kv {{ color: {p.muted}; font-size: {FONT_MUTED}px; }}
 QLabel#ok {{ color: {p.ok}; font-size: 12px; font-weight: 600; }}
 QLabel#warn {{ color: {p.warn}; font-size: 12px; font-weight: 600; }}

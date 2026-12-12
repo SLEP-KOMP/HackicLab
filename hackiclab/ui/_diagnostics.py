@@ -1,0 +1,230 @@
+"""Миксин DiagnosticsMixin: блок «Диагностика» на странице настроек.
+
+Отчёт собирается локально из текущего профиля железа и результата сборки,
+проходит скруббер и показывается превью. Кнопки: сохранить JSON, скопировать,
+открыть форму GitHub. Ничего не отправляется само: форму в браузере
+отправляет пользователь.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices, QGuiApplication
+from PySide6.QtWidgets import (
+    QDialog,
+    QFileDialog,
+    QGroupBox,
+    QHBoxLayout,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+)
+
+from .. import telemetry
+from ..i18n import tr
+from ._common import _muted
+
+
+def _kext_source_rows() -> list[tuple[str, str, str]]:
+    """Строки таблицы «кекст → как получить → ссылка» — без сети."""
+    from ..knowledge.kexts import KEXT_DB
+
+    rows: list[tuple[str, str, str]] = []
+    for name, entry in sorted(KEXT_DB.items()):
+        url = entry.manual_url or entry.url
+        if "chefkiss" in url:
+            kind = "diag.kind_manual"
+        elif url and not url.startswith("https://github.com"):
+            kind = "diag.kind_direct"
+        else:
+            kind = "diag.kind_release"
+        link = url or f"https://github.com/{entry.repo}"
+        rows.append((name, kind, link))
+    return rows
+
+
+def _open_link(table, rows, row_number: int) -> None:
+    """Открывает ссылку из двойного клика по строке таблицы."""
+    if not 0 <= row_number < len(rows):
+        return
+    QDesktopServices.openUrl(QUrl(rows[row_number][2]))
+
+
+class DiagnosticsMixin:
+    def _build_diagnostics_section(self, page, layout) -> None:
+        """Карточка с отчётом для поддержки: превью и четыре действия."""
+        gb = QGroupBox(tr.t("diag.title"))
+        v = QVBoxLayout(gb)
+
+        hint = _muted(gb, tr.t("diag.hint"))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+
+        row = QHBoxLayout()
+        self.diag_build_btn = QPushButton(tr.t("diag.build"))
+        self.diag_build_btn.clicked.connect(lambda: self._diag_refresh())
+        self.diag_save_btn = QPushButton(tr.t("diag.save"))
+        self.diag_save_btn.setObjectName("ghost")
+        self.diag_save_btn.clicked.connect(self._diag_save)
+        self.diag_copy_btn = QPushButton(tr.t("diag.copy"))
+        self.diag_copy_btn.setObjectName("ghost")
+        self.diag_copy_btn.clicked.connect(self._diag_copy)
+        self.diag_issue_btn = QPushButton(tr.t("diag.issue"))
+        self.diag_issue_btn.setObjectName("ghost")
+        self.diag_issue_btn.clicked.connect(self._diag_open_issue)
+        self.diag_sources_btn = QPushButton(tr.t("diag.sources"))
+        self.diag_sources_btn.setObjectName("ghost")
+        self.diag_sources_btn.clicked.connect(self._diag_sources)
+        for button in (self.diag_build_btn, self.diag_save_btn,
+                       self.diag_copy_btn, self.diag_issue_btn,
+                       self.diag_sources_btn):
+            row.addWidget(button)
+        row.addStretch(1)
+        v.addLayout(row)
+
+        self.diag_preview = QPlainTextEdit()
+        self.diag_preview.setReadOnly(True)
+        self.diag_preview.setMaximumHeight(260)
+        self.diag_preview.setPlaceholderText(tr.t("diag.placeholder"))
+        v.addWidget(self.diag_preview)
+
+        self.diag_status = _muted(gb, "")
+        self.diag_status.setWordWrap(True)
+        v.addWidget(self.diag_status)
+
+        layout.addWidget(gb)
+        self._diag_report = None
+        self._diag_refresh(silent=True)
+
+    # ── данные ────────────────────────────────────────────────────────────
+
+    def _diag_collect(self) -> dict:
+        """Собирает отчёт заново: профиль, опции и результат последней сборки."""
+        profile = getattr(self, "profile", None)
+        options = getattr(self, "_last_build_options", None)
+        result = getattr(self, "_last_build_result", None)
+        feature = "build" if result is not None else "scan"
+        return telemetry.collect(profile, options=options, result=result,
+                                 feature=feature)
+
+    def _diag_refresh(self, silent: bool = False) -> None:
+        """Пересобирает превью; молча — при открытии страницы и сборке окна."""
+        report = self._diag_collect()
+        self._diag_report = report
+        self.diag_preview.setPlainText(telemetry.to_preview(report))
+        has_profile = getattr(self, "profile", None) is not None
+        for button in (getattr(self, "diag_save_btn", None),
+                       getattr(self, "diag_copy_btn", None),
+                       getattr(self, "diag_issue_btn", None)):
+            if button is not None:
+                button.setEnabled(has_profile)
+        if silent:
+            return
+        key = "diag.ready" if has_profile else "diag.empty"
+        self.diag_status.setText(tr.t(key))
+
+    def _on_page_shown(self, index: int) -> None:
+        """Обновляет превью при открытии настроек: профиль мог появиться позже."""
+        page = getattr(self, "page_settings", None)
+        if page is None or not hasattr(self, "diag_preview"):
+            return
+        try:
+            if self._page_index(page) != index:
+                return
+        except Exception:
+            return
+        self._diag_refresh(silent=True)
+
+    # ── действия ──────────────────────────────────────────────────────────
+
+    def _diag_save(self) -> None:
+        if not getattr(self, "_diag_report", None):
+            self._diag_refresh(silent=True)
+        report = getattr(self, "_diag_report", None)
+        if not report:
+            return
+        folder = Path.home() / "Downloads"
+        if not folder.is_dir():
+            folder = Path.home()
+        default = folder / telemetry.filename(report)
+        path, _ = QFileDialog.getSaveFileName(
+            self, tr.t("diag.save_title"), str(default),
+            f"{tr.t('file.json')};;{tr.t('file.all_files')}")
+        if not path:
+            return
+        try:
+            out = telemetry.save(report, path)
+        except OSError as exc:
+            QMessageBox.warning(self, tr.t("diag.title"), str(exc))
+            return
+        self.diag_status.setText(tr.t("diag.saved").format(path=out))
+        self._toast(tr.t("diag.saved_short").format(name=out.name), 3200)
+
+    def _diag_copy(self) -> None:
+        if not getattr(self, "_diag_report", None):
+            self._diag_refresh(silent=True)
+        report = getattr(self, "_diag_report", None)
+        if not report:
+            return
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is None:
+            return
+        clipboard.setText(telemetry.to_json(report))
+        self.diag_status.setText(tr.t("diag.copied"))
+        self._toast(tr.t("diag.copied"), 2400)
+
+    def _diag_sources(self) -> None:
+        """Показывает, откуда брать каждый кекст: релиз или ручная страница."""
+        self._diag_sources_dialog().exec()
+
+    def _diag_sources_dialog(self) -> QDialog:
+        """Собирает окно со списком кекстов (без показа)."""
+        dialog = QDialog(self)
+        dialog.setWindowTitle(tr.t("diag.sources_title"))
+        dialog.resize(760, 520)
+        v = QVBoxLayout(dialog)
+        hint = _muted(dialog, tr.t("diag.sources_hint"))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+        rows = _kext_source_rows()
+        table = QTableWidget(len(rows), 3, dialog)
+        table.setHorizontalHeaderLabels([
+            tr.t("diag.sources_name"), tr.t("diag.sources_kind"),
+            tr.t("diag.sources_link")])
+        table.verticalHeader().setVisible(False)
+        table.setEditTriggers(QTableWidget.NoEditTriggers)
+        table.setSelectionBehavior(QTableWidget.SelectRows)
+        table.horizontalHeader().setStretchLastSection(True)
+        table.setColumnWidth(0, 200)
+        table.setColumnWidth(1, 240)
+        for row, (name, kind_key, link) in enumerate(rows):
+            for col, text in enumerate((name, tr.t(kind_key), link)):
+                item = QTableWidgetItem(text)
+                if col == 1:
+                    item.setToolTip(tr.t(kind_key))
+                table.setItem(row, col, item)
+        table.cellDoubleClicked.connect(
+            lambda row, _col: _open_link(table, rows, row))
+        v.addWidget(table)
+        row = QHBoxLayout()
+        close = QPushButton(tr.t("diag.close"))
+        close.clicked.connect(dialog.accept)
+        row.addStretch(1)
+        row.addWidget(close)
+        v.addLayout(row)
+        return dialog
+
+    def _diag_open_issue(self) -> None:
+        if not getattr(self, "_diag_report", None):
+            self._diag_refresh(silent=True)
+        report = getattr(self, "_diag_report", None)
+        if not report or getattr(self, "profile", None) is None:
+            self.diag_status.setText(tr.t("diag.empty"))
+            return
+        QDesktopServices.openUrl(QUrl(telemetry.issue_url(report)))
+        self.diag_status.setText(tr.t("diag.issue_opened"))

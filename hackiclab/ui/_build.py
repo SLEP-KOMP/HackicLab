@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
@@ -178,23 +178,6 @@ class BuildPageMixin:
         self.build_rationale.setMinimumHeight(140)
         self.build_rationale.setPlaceholderText(tr.t("build.rationale_empty"))
         main.addWidget(self.build_rationale, 1)
-
-        # --- помощь проекту: отчёт о сборке ---
-        share = self._card(page)
-        sv = QVBoxLayout(share)
-        sv.setContentsMargins(16, 12, 16, 12)
-        sv.addWidget(_h2(page, tr.t("community.title")))
-        share_hint = _muted(page, tr.t("community.share_hint"))
-        share_hint.setWordWrap(True)
-        sv.addWidget(share_hint)
-        # галочка «предлагать отчёт» теперь одна — в общем блоке опций
-        self.manual_share_chk = self.options_panel.share_chk
-        self.manual_share_btn = QPushButton(tr.t("community.share"))
-        self.manual_share_btn.setObjectName("ghost")
-        self.manual_share_btn.setToolTip(tr.t("community.share_hint"))
-        self.manual_share_btn.clicked.connect(self._manual_share)
-        sv.addWidget(self.manual_share_btn, alignment=Qt.AlignmentFlag.AlignLeft)
-        v.addWidget(share)
         return page
     def _wifi_airport_applicable(self, profile=None) -> bool:
         """AirportItlwm существует только для Intel и macOS ≤ Sonoma 14.4."""
@@ -377,6 +360,7 @@ class BuildPageMixin:
         self.build_progress.setValue(percent)
         self.statusBar().showMessage(message, 4000)
     def _build_done(self, res):
+        self._last_build_result = res
         self.build_progress.setValue(100)
         self.build_progress.setVisible(False)
         self.last_build_dir = Path(res.root) if res and res.root else None
@@ -422,9 +406,6 @@ class BuildPageMixin:
                 for w in ocv_warn[:15]:
                     log += f"\n  [warn] {w}"
         self.build_log.setPlainText(log)
-        self._manual_record = getattr(res, "stats", {}).get("community_record", "")
-        if getattr(self, "manual_share_chk", None) is not None and self._manual_record:
-            self._maybe_auto_share(self._manual_record)
         # --- объяснение решений ---
         self._render_rationale()
         self._sync_recovery_version(

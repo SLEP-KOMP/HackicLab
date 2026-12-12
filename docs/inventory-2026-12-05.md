@@ -4,13 +4,15 @@
 
 ## Каталог железа
 
-- **53 конфигурации** (`hackiclab/knowledge/configs.py`):
-  - `desktop_intel` — 17
-  - `desktop_amd` — 11
-  - `laptop` — 12
-  - `workstation` — 5
-  - `mini` — 8
-- Версии macOS в каталоге: 10.13 High Sierra … 26 Tahoe (8 целей в матрице).
+- **87 конфигураций** (`hackiclab/knowledge/configs.py`, на 12.12.2026):
+  - `desktop_intel` — 23
+  - `desktop_amd` — 19
+  - `laptop` — 23
+  - `mini` — 11
+  - `workstation` — 11
+- Статусы: `patched` — 51, `native` — 18, `limited` — 18.
+- Версии macOS в каталоге: 10.7 Lion … 26 Tahoe. Матрица 11.12.2026 покрыла
+  70 конфигураций (140 сборок), 17 конфигураций проверены unit-тестами.
 
 ## Волны 1.6.0 (05.12.2026)
 
@@ -44,8 +46,7 @@
 - `build/probe_kext`, `build/try_one`, `build/diag1`, `build/diag2`,
   `build/HackMate-EFI-Fixed` — разовые пробы и чужие EFI;
 - `build/macos-artifacts` — скачанные артефакты macOS (есть в релизе);
-- `build/HackicLab`, `build/mac-arm`, `build/mac-intel`,
-  `build/HackMate-EFI-Manual` — артефакты сборки 1.4.0.4.
+- `build/HackicLab` — артефакты сборки 1.4.0.4.
 
 Оставлено: `build/matrix-results` (журналы прогонов), `build/vk-assets`
 (картинки постов), скрипты `build/*.py`.

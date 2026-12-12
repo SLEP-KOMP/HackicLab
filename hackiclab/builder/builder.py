@@ -15,6 +15,7 @@ from ..knowledge import netboot
 from ..knowledge.kexts import select_kexts, smbios_model_for
 from ..knowledge.ssdt_logics import required_ssdts
 from ..scanner.models import HardwareProfile
+from . import extra_drivers
 from .config_gen import BuildOptions, _patch_on, generate_config_plist
 from .efi_layout import EFIBuildResult, EFILayout
 from .fetcher import GitHubFetcher, download_asset
@@ -53,6 +54,10 @@ def want_drivers(options) -> list:
         names.append("OpenCanopy.efi")
     if getattr(options, "audio_dxe", False):
         names.append("AudioDxe.efi")
+    if getattr(options, "legacy_boot", False):
+        # BIOS-загрузка: OpenLegacyBoot есть в архиве OpenCore, а
+        # HfsPlusLegacy докачивается из OcBinaryData (extra_drivers).
+        names.extend(["OpenLegacyBoot.efi", "HfsPlusLegacy.efi"])
     cfg = netboot_config(options)
     if cfg is not None:
         names.extend(netboot.drivers(cfg))
@@ -205,6 +210,11 @@ class EFIBuilder:
                     src = drivers_dir / drv
                     if not src.exists():
                         src = next(extract.rglob(drv), None)
+                    if (src is None or not src.exists()) and extra_drivers.is_extra(drv):
+                        extra = extra_drivers.fetch(drv, log=self._log)
+                        if extra is not None:
+                            src = extra
+                            self._log(f"  {drv} → из OcBinaryData")
                     if src is not None and src.exists():
                         # битый/обрезанный драйвер (0–4 КБ) в EFI не кладём:
                         # OpenCore не загрузит такой драйвер и не скажет почему
@@ -275,6 +285,25 @@ class EFIBuilder:
                            for d in placed_drivers):
                     layout.warnings.append(
                         "HFS+ driver (OpenHfsPlus.efi) не найден в архиве OpenCore")
+                # Платы эпохи LGA775/Core2 часто грузятся через BIOS, а не UEFI:
+                # в релизе OpenCorePkg нет HfsPlusLegacy.efi, поэтому без
+                # включённого флага такие машины не увидят раздел с macOS.
+                generation = int(getattr(self.plan.profile.cpu, "generation", 0) or 0)
+                legacy_flag = bool(getattr(self.plan.options, "legacy_boot", False))
+                if (self.plan.profile.platform != "laptop" and generation <= 1
+                        and not legacy_flag):
+                    self._log("  Легаси-платформа: включите «Легаси-загрузка (BIOS)», "
+                              "иначе нужны OpenLegacyBoot.efi и HfsPlusLegacy.efi")
+                    layout.warnings.append(
+                        "legacy_boot: платформа поколения Core2 грузится через "
+                        "BIOS — включите опцию «Легаси-загрузка (BIOS)», чтобы "
+                        "сборщик положил OpenLegacyBoot.efi и HfsPlusLegacy.efi")
+                if legacy_flag and not any(d.lower().startswith(
+                        ("openhfsplus.efi", "hfsplus", "hfspluslegacy"))
+                        for d in placed_drivers):
+                    layout.warnings.append(
+                        "legacy_boot: HfsPlusLegacy.efi не попал в EFI — "
+                        "проверьте интернет и пересоберите")
                 # сохраняем ocvalidate в кэш, иначе после очистки .downloads
                 # валидация не сможет найти утилиту
                 ocv_exe = next((p for p in extract.rglob("ocvalidate.exe")
