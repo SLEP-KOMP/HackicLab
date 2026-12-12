@@ -268,8 +268,10 @@ class DiagnosticsUiTests(unittest.TestCase):
                 self.assertGreater(table.rowCount(), 20)
                 kinds = [table.item(r, 1).text() for r in range(table.rowCount())]
                 names = [table.item(r, 0).text() for r in range(table.rowCount())]
+                from hackiclab.i18n import tr
                 manual = kinds[names.index("NootRX")]
-                self.assertIn("Загрузки", manual)
+                self.assertEqual(manual, tr.t("diag.kind_manual"))
+                self.assertNotEqual(manual, tr.t("diag.kind_release"))
             finally:
                 dialog.deleteLater()
         finally:
