@@ -36,6 +36,36 @@ from ..i18n import tr
 from ._common import _h2, _muted
 
 
+class _DonateTierGrid(QWidget):
+    """Плитки сумм: 3 колонки на широком окне, 2 — на узком."""
+
+    def __init__(self, buttons: list[QPushButton], parent: QWidget):
+        super().__init__(parent)
+        self._buttons = buttons
+        self._cols = 0
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setHorizontalSpacing(8)
+        self.grid.setVerticalSpacing(8)
+        self.reflow(self.width())
+
+    def resizeEvent(self, event):
+        self.reflow(self.width())
+        super().resizeEvent(event)
+
+    def reflow(self, width: int) -> None:
+        columns = 3 if width >= 700 else 2
+        if columns == self._cols:
+            return
+        self._cols = columns
+        for button in self._buttons:
+            self.grid.removeWidget(button)
+        for index, button in enumerate(self._buttons):
+            self.grid.addWidget(button, index // columns, index % columns)
+        for column in range(3):
+            self.grid.setColumnStretch(column, 1 if column < columns else 0)
+
+
 class DonateMixin:
     def _asset(self, *parts) -> Path:
         """Путь к ассету пакета — работает и в собранном EXE.
@@ -80,13 +110,11 @@ class DonateMixin:
         yoomoney = str(tr.current).startswith("ru")
 
         v.addWidget(self._build_donate_hero(page, yoomoney))
-        v.addWidget(self._build_donate_why(page))
         if yoomoney:
             v.addWidget(self._build_donate_amount(page))
         v.addWidget(self._build_donate_methods(page, yoomoney))
         v.addWidget(self._build_donate_alerts(page, show_button=yoomoney))
         v.addWidget(self._build_donate_use(page))
-        v.addWidget(self._build_donate_steps(page))
         v.addWidget(self._build_donate_author(page))
 
         legal = self._card(page)
@@ -149,13 +177,6 @@ class DonateMixin:
             hv.addWidget(note)
         return hero
 
-    def _build_donate_why(self, page) -> QFrame:
-        why = self._card(page)
-        wv = QVBoxLayout(why)
-        wv.addWidget(_h2(page, tr.t("donate.why_title")))
-        wv.addWidget(_muted(page, tr.t("donate.why_text")))
-        return why
-
     def _build_donate_amount(self, page) -> QFrame:
         """Суммы, своя сумма и кнопки ЮMoney — в одной карточке (только RU)."""
         form = self._card(page)
@@ -163,18 +184,16 @@ class DonateMixin:
         fv.addWidget(_h2(page, tr.t("donate.amount_title")))
         fv.addWidget(_muted(page, tr.t("donate.amount_hint")))
 
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(8)
-        grid.setVerticalSpacing(8)
+        buttons: list[QPushButton] = []
         self.donate_group = QButtonGroup(self)
-        for index, (amount, note_key, icon) in enumerate((
+        for amount, note_key, icon in (
                 (300, "donate.tier1", "☕"),
                 (600, "donate.tier2", "🧪"),
                 (1200, "donate.tier3", "🖥"),
                 (3000, "donate.tier4", "💻"),
                 (5000, "donate.tier5", "🧩"),
                 (10000, "donate.tier6", "❤"),
-        )):
+        ):
             tier = QPushButton(f"{icon}  {self._money(amount)} ₽\n{tr.t(note_key)}")
             tier.setObjectName("donateTier")
             tier.setCheckable(True)
@@ -184,10 +203,9 @@ class DonateMixin:
             tier.clicked.connect(
                 lambda _=False, a=amount: self.donate_amount.setValue(a))
             self.donate_group.addButton(tier)
-            grid.addWidget(tier, index // 3, index % 3)
-        for col in range(3):
-            grid.setColumnStretch(col, 1)
-        fv.addLayout(grid)
+            buttons.append(tier)
+        self.donate_tiers = _DonateTierGrid(buttons, page)
+        fv.addWidget(self.donate_tiers)
 
         amount_row = QHBoxLayout()
         amount_row.setSpacing(10)
@@ -223,11 +241,6 @@ class DonateMixin:
         self.donate_wallet_line = _muted(page, "")
         fv.addWidget(self.donate_wallet_line)
 
-        self.donate_fee = QLabel("")
-        self.donate_fee.setObjectName("donateNote")
-        self.donate_fee.setWordWrap(True)
-        fv.addWidget(self.donate_fee)
-
         self.donate_limit = _muted(page, "")
         fv.addWidget(self.donate_limit)
         return form
@@ -250,7 +263,7 @@ class DonateMixin:
         else:
             tiles = (
                 ("donate.method_cards_title", "donate.method_cards_note",
-                 "", 0),
+                 "card.svg", 18),
                 ("donate.method_sbp_title", "donate.method_sbp_note",
                  "sbp.png", 18),
                 ("donate.method_wallet_title", "donate.method_wallet_note",
@@ -327,22 +340,6 @@ class DonateMixin:
             uv.addWidget(item)
         return use
 
-    def _build_donate_steps(self, page) -> QFrame:
-        steps = self._card(page)
-        sv = QVBoxLayout(steps)
-        sv.addWidget(_h2(page, tr.t("donate.steps_title")))
-        for number, key in enumerate(
-                ("donate.step1", "donate.step2", "donate.step3"), start=1):
-            row = QHBoxLayout()
-            num = QLabel(str(number))
-            num.setObjectName("donateStepNum")
-            num.setFixedSize(26, 26)
-            num.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            row.addWidget(num)
-            row.addWidget(_muted(page, tr.t(key)), 1)
-            sv.addLayout(row)
-        return steps
-
     def _build_donate_author(self, page) -> QFrame:
         card = self._card(page)
         av = QVBoxLayout(card)
@@ -374,9 +371,6 @@ class DonateMixin:
         if getattr(self, "donate_wallet_line", None) is not None:
             self.donate_wallet_line.setText(
                 tr.t("donate.wallet_line").format(wallet=self._DONATE_WALLET))
-        if getattr(self, "donate_fee", None) is not None:
-            self.donate_fee.setText(
-                tr.t("donate.fee_details").format(amount=money))
         if getattr(self, "donate_limit", None) is not None:
             over = amount > 15000
             self.donate_limit.setText(

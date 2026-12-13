@@ -32,10 +32,13 @@ class WindowSizeTests(unittest.TestCase):
             self.assertLessEqual(mw, w)
             self.assertLessEqual(mh, h)
 
-    def test_sidebar_narrows_with_window(self):
-        self.assertGreater(sidebar_width(1920), sidebar_width(1024))
-        self.assertGreater(sidebar_width(1024), sidebar_width(760))
+    def test_sidebar_keeps_labels_readable(self):
+        # 240 px — минимальная ширина, при которой подписи меню не обрезаются;
+        # она же используется на поддерживаемых узких окнах (от 880 px).
         self.assertEqual(sidebar_width(1920), 240)
+        self.assertEqual(sidebar_width(1024), 240)
+        self.assertEqual(sidebar_width(900), 240)
+        self.assertLess(sidebar_width(760), 240)
 
 
 class ResponsiveLayoutTests(unittest.TestCase):

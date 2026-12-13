@@ -541,6 +541,7 @@ QPushButton#cornerBtn:focus {{
 QPushButton#chip:checked, QPushButton#optionCard:checked {{
     background: {p.accent}; color: {p.accent_text}; border-color: {p.accent};
 }}
+QLabel#donateHeroText, QLabel#donateMethodText {{ color: {p.text}; }}
 """
 
     return f"""
@@ -814,14 +815,7 @@ QFrame#donateMethod {{
 QFrame#donateMethod:hover {{ border-color: {_rgba(p.accent, 0.55)}; }}
 QLabel#donateMethodTitle {{ font-size: 14px; font-weight: 700; color: {p.text}; }}
 QLabel#donateMethodText {{ font-size: 12px; color: {p.muted}; }}
-QLabel#donateNote {{
-    font-size: 12px; color: {p.text}; background: {soft};
-    border-left: 3px solid {p.accent}; border-radius: 6px; padding: 8px 10px;
-}}
-QLabel#donateStepNum {{
-    background: {_rgba(p.accent, 0.16)}; color: {p.accent};
-    border-radius: 13px; font-weight: 700; font-size: 13px;
-}}
+QLabel#donateStep {{ font-size: 12px; color: {p.text}; }}
 {hc_extra}"""
 
 
