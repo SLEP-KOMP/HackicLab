@@ -16,8 +16,10 @@ from __future__ import annotations
 from .collector import APP_NAME, collect, fit
 from .report import (
     BODY_LIMIT,
+    BOT_URL,
     LABEL,
     REPO,
+    bot_url,
     filename,
     issue_url,
     save,
@@ -30,6 +32,7 @@ from .scrubber import MAX_FIELD, MAX_LIST, scrub_list, scrub_text, scrub_value
 __all__ = [
     "APP_NAME",
     "BODY_LIMIT",
+    "BOT_URL",
     "LABEL",
     "MAX_BYTES",
     "MAX_FIELD",
@@ -37,6 +40,7 @@ __all__ = [
     "REPO",
     "SCHEMA",
     "allowed_paths",
+    "bot_url",
     "collect",
     "filename",
     "fit",

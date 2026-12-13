@@ -192,6 +192,12 @@ class LimitsTests(unittest.TestCase):
         self.assertEqual(telemetry.LABEL, "diagnostics")
         self.assertIn("labels=diagnostics", url)
 
+    def test_bot_url_is_telegram_link(self):
+        url = telemetry.bot_url()
+        self.assertEqual(url, telemetry.BOT_URL)
+        self.assertTrue(url.startswith("https://t.me/"))
+        self.assertIn("hackiclab_bot", url)
+
     def test_huge_report_falls_back_to_hardware_key(self):
         # Кириллица в URL-кодировании раздувается втрое — так ссылка выходит
         # за предел браузера и включается короткая форма с hardware_key.
@@ -348,6 +354,22 @@ class DiagnosticsUiTests(unittest.TestCase):
             window._diag_refresh()
             window._diag_open_issue()
             self.assertEqual(window.diag_status.text(), tr.t("diag.empty"))
+        finally:
+            window.close()
+            window.deleteLater()
+
+    def test_open_bot_opens_telegram_chat(self):
+        from hackiclab.ui import _diagnostics as mod
+        from hackiclab.ui.main_window import MainWindow
+
+        opened: list[str] = []
+        window = MainWindow()
+        try:
+            self.assertTrue(window.diag_bot_btn.isEnabled())
+            with mock.patch.object(mod.QDesktopServices, "openUrl",
+                                   side_effect=lambda url: opened.append(url.toString())):
+                window._diag_open_bot()
+            self.assertEqual(opened, [telemetry.bot_url()])
         finally:
             window.close()
             window.deleteLater()

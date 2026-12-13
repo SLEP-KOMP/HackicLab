@@ -77,12 +77,15 @@ class DiagnosticsMixin:
         self.diag_issue_btn = QPushButton(tr.t("diag.issue"))
         self.diag_issue_btn.setObjectName("ghost")
         self.diag_issue_btn.clicked.connect(self._diag_open_issue)
+        self.diag_bot_btn = QPushButton(tr.t("diag.bot"))
+        self.diag_bot_btn.setObjectName("ghost")
+        self.diag_bot_btn.clicked.connect(self._diag_open_bot)
         self.diag_sources_btn = QPushButton(tr.t("diag.sources"))
         self.diag_sources_btn.setObjectName("ghost")
         self.diag_sources_btn.clicked.connect(self._diag_sources)
         for button in (self.diag_build_btn, self.diag_save_btn,
                        self.diag_copy_btn, self.diag_issue_btn,
-                       self.diag_sources_btn):
+                       self.diag_bot_btn, self.diag_sources_btn):
             row.addWidget(button)
         row.addStretch(1)
         v.addLayout(row)
@@ -177,6 +180,11 @@ class DiagnosticsMixin:
         clipboard.setText(telemetry.to_json(report))
         self.diag_status.setText(tr.t("diag.copied"))
         self._toast(tr.t("diag.copied"), 2400)
+
+    def _diag_open_bot(self) -> None:
+        """Открывает чат с ботом: файл отправляет сам пользователь."""
+        QDesktopServices.openUrl(QUrl(telemetry.bot_url()))
+        self.diag_status.setText(tr.t("diag.bot_opened"))
 
     def _diag_sources(self) -> None:
         """Показывает, откуда брать каждый кекст: релиз или ручная страница."""

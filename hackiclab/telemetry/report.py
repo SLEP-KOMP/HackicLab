@@ -16,6 +16,15 @@ from .schema import MAX_BYTES
 #: Репозиторий, куда пользователь может отправить отчёт вручную.
 REPO = "SLEP-KOMP/HackicLab"
 
+#: Бот, который принимает отчёты, когда его запустят локально.
+BOT_URL = "https://t.me/hackiclab_bot"
+
+
+def bot_url() -> str:
+    """Ссылка на чат с ботом: открывает Telegram, ничего не отправляет."""
+    return BOT_URL
+
+
 #: Метка задачи: по ней отчёты отличаются от обычных обращений.
 LABEL = "diagnostics"
 

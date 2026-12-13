@@ -20,6 +20,9 @@ dist/
 .hackiclab/
 .multitool/
 
+# Принятые из Telegram отчёты: личные данные пользователей, в git не попадают
+reports/
+
 # Скриншоты и временные файлы в корне
 _shot_*.png
 *.log

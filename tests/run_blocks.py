@@ -113,6 +113,7 @@ BLOCKS: dict[str, list[str]] = {
     "misc": [
         "test_community.py",
         "test_license.py",
+        "test_tg_pull.py",
         "test_updater.py",
     ],
 }

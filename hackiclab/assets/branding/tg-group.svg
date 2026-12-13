@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="HackicLab Chat">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0A101C"/><stop offset="1" stop-color="#101D33"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect x="105" y="105" width="302" height="302" rx="46" fill="none" stroke="#00D4FF" stroke-width="8"/>
+  <rect x="131" y="131" width="250" height="250" rx="34" fill="none" stroke="#78B4FF" stroke-width="3" opacity="0.5"/>
+  <g fill="#E8F1FF">
+    <rect x="163" y="180" width="42" height="200" rx="18"/>
+    <rect x="365" y="180" width="42" height="200" rx="18"/>
+    <rect x="184" y="263" width="200" height="42" rx="18"/>
+  </g>
+</svg>

@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import _bootstrap
+from _bootstrap import destroy_window
 
 from hackiclab.i18n import tr
 from hackiclab.scanner.models import (
@@ -91,8 +92,7 @@ class WindowTests(unittest.TestCase):
     def setUp(self):
         from hackiclab.ui.main_window import MainWindow
         self.win = MainWindow()
-        self.addCleanup(self.win.close)
-        self.addCleanup(self.win.deleteLater)
+        self.addCleanup(destroy_window, self.win)
 
     def test_nav_has_groups_and_all_pages(self):
         titles = self.win._nav_titles()
@@ -175,8 +175,7 @@ class OptionsStepTests(unittest.TestCase):
     def setUp(self):
         from hackiclab.ui.main_window import MainWindow
         self.win = MainWindow()
-        self.addCleanup(self.win.close)
-        self.addCleanup(self.win.deleteLater)
+        self.addCleanup(destroy_window, self.win)
 
     def test_wizard_has_seven_steps(self):
         self.assertEqual(self.win.wiz_stack.count(), 7)
@@ -280,8 +279,7 @@ class MergedPagesTests(unittest.TestCase):
         from hackiclab.ui.main_window import MainWindow
 
         self.win = MainWindow()
-        self.addCleanup(self.win.close)
-        self.addCleanup(self.win.deleteLater)
+        self.addCleanup(destroy_window, self.win)
 
     def test_scan_lives_in_auto_page(self):
         self.assertTrue(self.win.page_auto.isAncestorOf(self.win.wiz_scan_btn))
