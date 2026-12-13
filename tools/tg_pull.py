@@ -380,14 +380,54 @@ def pull_once(token: str, reports: Path, api=call) -> int:
     return accepted
 
 
+def next_delay(failures: int, base: int = 15, limit: int = 300) -> int:
+    """Пауза перед повтором: 15, 30, 60 … секунд, но не больше пяти минут."""
+    step = max(1, int(failures))
+    return min(limit, base * (2 ** (step - 1)))
+
+
+def _is_network_error(exc: ApiError) -> bool:
+    """Сетевые сбои повторяем, ошибки API (неверный запрос) — нет."""
+    text = str(exc).lower()
+    return "нет связи" in text or "timed out" in text or "unreachable" in text
+
+
+def watch(token: str, reports: Path, api=call) -> None:
+    """Ждёт сеть и забирает отчёты, пока процесс не остановят.
+
+    Задача планировщика запускает обычный проход, а этот режим держит окно
+    открытым: после обрыва связи он засыпает и сам продолжает работу, когда
+    сеть вернётся.
+    """
+    failures = 0
+    print("жду сеть и новые отчёты; остановка — Ctrl+C")
+    while True:
+        try:
+            pull_once(token, reports, api=api)
+            failures = 0
+        except ApiError as exc:
+            if not _is_network_error(exc):
+                raise
+            failures += 1
+            delay = next_delay(failures)
+            print(f"сеть недоступна ({exc}); повтор через {delay} c")
+            time.sleep(delay)
+            continue
+        time.sleep(1)
+
+
 def main(argv: list[str] | None = None) -> int:
     _reconfigure()
     parser = argparse.ArgumentParser(
         description="Локальный приём отчётов HackicLab из Telegram.")
     parser.add_argument("--reports", default=str(ROOT / "reports"),
                         help="папка для отчётов (по умолчанию reports/)")
+    parser.add_argument("--once", action="store_true",
+                        help="один проход и выход (по умолчанию)")
     parser.add_argument("--loop", action="store_true",
                         help="ждать новые сообщения, пока не остановят")
+    parser.add_argument("--watch", action="store_true",
+                        help="как --loop, но переживает обрыв сети")
     parser.add_argument("--interval", type=int, default=POLL_TIMEOUT,
                         help="таймаут long polling, секунды")
     args = parser.parse_args(argv)
@@ -395,6 +435,9 @@ def main(argv: list[str] | None = None) -> int:
     token = find_token()
     reports = Path(args.reports)
     try:
+        if args.watch:
+            watch(token, reports)
+            return 0
         if not args.loop:
             accepted = pull_once(token, reports)
             if not accepted:

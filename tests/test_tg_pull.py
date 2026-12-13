@@ -255,6 +255,48 @@ class StateTests(unittest.TestCase):
         self.assertEqual(len(api.messages()), 1)
 
 
+class WatchTests(unittest.TestCase):
+    def test_next_delay_grows_and_caps(self):
+        self.assertEqual(tg.next_delay(1), 15)
+        self.assertEqual(tg.next_delay(2), 30)
+        self.assertEqual(tg.next_delay(3), 60)
+        self.assertLessEqual(tg.next_delay(30), 300)
+
+    def test_network_error_is_retried_but_api_error_is_not(self):
+        self.assertTrue(tg._is_network_error(
+            tg.ApiError("нет связи с Telegram: timed out")))
+        self.assertFalse(tg._is_network_error(
+            tg.ApiError("Bad Request: chat not found")))
+
+    def test_watch_waits_for_network_and_resumes(self):
+        def offline(token, method, params=None, timeout=None):
+            raise tg.ApiError("нет связи с Telegram: network is unreachable")
+
+        def stop(_seconds):
+            raise KeyboardInterrupt
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(tg.time, "sleep", side_effect=stop):
+            with self.assertRaises(KeyboardInterrupt):
+                tg.watch("token", Path(tmp), api=offline)
+
+    def test_watch_does_not_hide_api_errors(self):
+        def broken(token, method, params=None, timeout=None):
+            raise tg.ApiError("Bad Request: chat not found")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(tg.ApiError):
+                tg.watch("token", Path(tmp), api=broken)
+
+    def test_once_flag_is_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(tg, "find_token", return_value="token"), \
+                mock.patch.object(tg, "pull_once", return_value=0) as pull:
+            code = tg.main(["--once", "--reports", tmp])
+        self.assertEqual(code, 0)
+        self.assertEqual(pull.call_count, 1)
+
+
 class TokenTests(unittest.TestCase):
     def test_env_file_is_read(self):
         with tempfile.TemporaryDirectory() as tmp:
