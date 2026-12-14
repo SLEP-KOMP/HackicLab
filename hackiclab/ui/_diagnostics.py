@@ -65,7 +65,6 @@ class DiagnosticsMixin:
         hint.setWordWrap(True)
         v.addWidget(hint)
 
-        row = QHBoxLayout()
         self.diag_build_btn = QPushButton(tr.t("diag.build"))
         self.diag_build_btn.clicked.connect(lambda: self._diag_refresh())
         self.diag_save_btn = QPushButton(tr.t("diag.save"))
@@ -83,12 +82,21 @@ class DiagnosticsMixin:
         self.diag_sources_btn = QPushButton(tr.t("diag.sources"))
         self.diag_sources_btn.setObjectName("ghost")
         self.diag_sources_btn.clicked.connect(self._diag_sources)
+        # Три ряда по три кнопки: широкая строка не влезала в страницу
+        # настроек на узком окне и включала горизонтальную прокрутку.
+        primary = QHBoxLayout()
         for button in (self.diag_build_btn, self.diag_save_btn,
-                       self.diag_copy_btn, self.diag_issue_btn,
-                       self.diag_bot_btn, self.diag_sources_btn):
-            row.addWidget(button)
-        row.addStretch(1)
-        v.addLayout(row)
+                       self.diag_copy_btn):
+            primary.addWidget(button)
+        primary.addStretch(1)
+        v.addLayout(primary)
+
+        secondary = QHBoxLayout()
+        for button in (self.diag_issue_btn, self.diag_bot_btn,
+                       self.diag_sources_btn):
+            secondary.addWidget(button)
+        secondary.addStretch(1)
+        v.addLayout(secondary)
 
         self.diag_preview = QPlainTextEdit()
         self.diag_preview.setReadOnly(True)
@@ -121,11 +129,14 @@ class DiagnosticsMixin:
         self._diag_report = report
         self.diag_preview.setPlainText(telemetry.to_preview(report))
         has_profile = getattr(self, "profile", None) is not None
+        # Отчёт есть всегда: без профиля он пустее, но сохранить и скопировать
+        # его можно — иначе кнопки выглядят «сломанными» до первого скана.
+        has_report = bool(report)
         for button in (getattr(self, "diag_save_btn", None),
                        getattr(self, "diag_copy_btn", None),
                        getattr(self, "diag_issue_btn", None)):
             if button is not None:
-                button.setEnabled(has_profile)
+                button.setEnabled(has_report)
         if silent:
             return
         key = "diag.ready" if has_profile else "diag.empty"

@@ -8,14 +8,13 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
     QCheckBox,
     QComboBox,
-    QFileDialog,
     QFrame,
     QGridLayout,
     QGroupBox,
@@ -29,11 +28,30 @@ from PySide6.QtWidgets import (
 
 from .. import BUILD, __version__, uistate
 from ..i18n import LANGS, tr
-from ..themes import BASE_THEMES, BUILTIN_THEMES
+from ..themes import BASE_THEMES, BUILTIN_THEMES, accent_text_on
 from ..versioning import file_version_text
 from ._common import _h2, _muted, _release_notes_text, _val
 from ._workers import UpdateCheckWorker, UpdateDownloadWorker
 from .theme_tiles import MonitorButton
+
+
+def _check_icon(mark: str) -> QIcon:
+    """Галочка для выбранного образца акцента: рисуется линиями, не глифом."""
+    pix = QPixmap(32, 32)
+    pix.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pix)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pen = QPen(QColor(mark), 2.6)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    path = QPainterPath()
+    path.moveTo(9, 16)
+    path.lineTo(14, 21.5)
+    path.lineTo(23, 10.5)
+    painter.drawPath(path)
+    painter.end()
+    return QIcon(pix)
 
 
 class SettingsMixin:
@@ -72,7 +90,6 @@ class SettingsMixin:
             "system": "settings.theme_system",
             "light": "settings.theme_light",
             "dark": "settings.theme_dark",
-            "custom": "settings.theme_custom",
         }
         base_row = QHBoxLayout(); base_row.setSpacing(10)
         for key in BASE_THEMES:
@@ -82,10 +99,6 @@ class SettingsMixin:
             base_row.addWidget(btn)
         base_row.addStretch()
         tv.addLayout(base_row)
-        # Карточка «Моя тема» показывает сам выбранный фон, а не градиент.
-        custom_tile = self._theme_tiles.get("custom")
-        if custom_tile is not None and self._theme_bg:
-            custom_tile.set_image(self._theme_bg)
 
         tv.addWidget(_h2(page, tr.t("settings.theme_builtin")))
         preset_labels = {
@@ -134,10 +147,12 @@ class SettingsMixin:
             swatch.setFixedSize(96 if label_key else 28, 28)
             swatch.setProperty("accent", color)
             if color:
+                # Толщину и скругление задаём здесь, цвет рамки — в
+                # _sync_accent_buttons: псевдосостояние :checked в QSS
+                # перекрывалось общим стилем кнопок и не рисовалось.
                 swatch.setStyleSheet(
                     f"QPushButton#accentSwatch {{ background: {color};"
-                    f" border: 2px solid transparent; border-radius: 14px; }}"
-                    f"QPushButton#accentSwatch:checked {{ border-color: #ffffff; }}")
+                    f" border: 2px solid transparent; border-radius: 14px; }}")
             swatch.setToolTip(color or tr.t("settings.accent_theme"))
             swatch.clicked.connect(
                 lambda _=False, value=color: self._set_accent(value))
@@ -149,25 +164,6 @@ class SettingsMixin:
         accent_hint = _muted(page, tr.t("settings.accent_hint"))
         accent_hint.setWordWrap(True)
         tv.addWidget(accent_hint)
-
-        # Свой фон для темы «Моя тема»
-        bg_row = QHBoxLayout()
-        bg_row.addWidget(_h2(page, tr.t("settings.theme_bg")))
-        self.bg_label = _muted(
-            page,
-            self._theme_bg or tr.t("settings.theme_bg_none"),
-        )
-        self.bg_label.setWordWrap(True)
-        bg_row.addWidget(self.bg_label, 1)
-        pick_bg = QPushButton(tr.t("settings.theme_bg_pick"))
-        pick_bg.setObjectName("ghost")
-        pick_bg.clicked.connect(self._pick_theme_bg)
-        bg_row.addWidget(pick_bg)
-        reset_bg = QPushButton(tr.t("settings.theme_bg_reset"))
-        reset_bg.setObjectName("ghost")
-        reset_bg.clicked.connect(self._reset_theme_bg)
-        bg_row.addWidget(reset_bg)
-        tv.addLayout(bg_row)
         v.addWidget(gb_theme)
         self._sync_theme_tiles()
         self._sync_accent_buttons()
@@ -368,12 +364,25 @@ class SettingsMixin:
         self.upd_warning.setText(tr.t("settings.updates_postponed"))
         self.upd_warning.setVisible(True)
     def _sync_accent_buttons(self):
-        """Отмечает выбранный акцентный цвет."""
+        """Отмечает выбранный акцентный цвет галочкой на образце."""
         current = getattr(self, "_accent", "")
         for key, btn in getattr(self, "_accent_buttons", {}).items():
             btn.blockSignals(True)
             btn.setChecked(key == current)
             btn.blockSignals(False)
+            if not key:
+                continue
+            # Галочка контрастна самому образцу: тёмная на светлых акцентах,
+            # белая на тёмных. Рамка одного цвета сливалась с фоном темы.
+            checked = key == current
+            mark = accent_text_on(key) if checked else "#000000"
+            btn.setText("")
+            btn.setIcon(_check_icon(mark) if checked else QIcon())
+            btn.setIconSize(QSize(18, 18))
+            btn.setStyleSheet(
+                f"QPushButton#accentSwatch {{ background: {key};"
+                f" border: 2px solid transparent; border-radius: 13px;"
+                f" padding: 0px; }}")
 
     def _set_accent(self, value: str):
         """Сохраняет акцент и сразу перекрашивает интерфейс."""
@@ -389,35 +398,6 @@ class SettingsMixin:
             return
         self.apply_theme(key)
         self._hook_system_theme()
-        if key == "custom" and not self._theme_bg:
-            self.statusBar().showMessage(tr.t("settings.theme_bg_hint"), 5000)
-    def _pick_theme_bg(self):
-        """Выбор фонового изображения для темы «Моя тема»."""
-        path, _ = QFileDialog.getOpenFileName(
-            self, tr.t("settings.theme_bg_pick"), "",
-            f"{tr.t('file.images')};;{tr.t('file.all_files')}")
-        if not path:
-            return
-        self._theme_bg = path
-        self._theme = "custom"
-        uistate.save(background=path, theme="custom")
-        tile = getattr(self, "_theme_tiles", {}).get("custom")
-        if tile is not None:
-            tile.set_image(path)
-        self.apply_theme()
-        if hasattr(self, "bg_label"):
-            self.bg_label.setText(path)
-        self._hook_system_theme()
-    def _reset_theme_bg(self):
-        """Убирает пользовательский фон, оставляя фирменную тему."""
-        self._theme_bg = ""
-        uistate.save(background="")
-        tile = getattr(self, "_theme_tiles", {}).get("custom")
-        if tile is not None:
-            tile.set_image("")
-        self.apply_theme()
-        if hasattr(self, "bg_label"):
-            self.bg_label.setText(tr.t("settings.theme_bg_none"))
     def _build_about(self):
         page = QWidget()
         outer = QVBoxLayout(page); outer.setContentsMargins(0, 0, 0, 0)

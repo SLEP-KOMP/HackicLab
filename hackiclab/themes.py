@@ -163,7 +163,7 @@ BUILTIN_THEMES: tuple[str, ...] = (
     "aqua", "graphite", "sonoma", "bigsur",
     "midnight", "spacegray", "sequoia", "monterey",
 )
-BASE_THEMES: tuple[str, ...] = ("system", "light", "dark", "custom")
+BASE_THEMES: tuple[str, ...] = ("system", "light", "dark")
 
 
 def _hc_enabled() -> bool:
@@ -695,6 +695,25 @@ QListWidget::item {{ padding: 8px 10px; border-radius: 8px; }}
 QListWidget::item:hover {{ background: {hover}; }}
 QListWidget::item:selected {{ background: {soft_hover}; color: {p.text}; }}
 QListWidget#issueList::item {{ border-bottom: 1px solid {border}; padding: 6px 8px; }}
+QTreeWidget, QTreeView, QTableWidget, QTableView {{
+    background: {surface}; alternate-background-color: {code};
+    border: 1px solid {border}; border-radius: 10px;
+    color: {p.text}; selection-background-color: {soft_hover};
+    selection-color: {p.text}; outline: none;
+}}
+QTreeWidget::item, QTableWidget::item {{ padding: 5px 8px; }}
+QTreeWidget::item:hover, QTableWidget::item:hover {{ background: {hover}; }}
+QTreeWidget::item:selected, QTableWidget::item:selected {{
+    background: {soft_hover}; color: {p.text};
+}}
+QHeaderView::section {{
+    background: {panel}; color: {p.muted}; border: none;
+    border-bottom: 1px solid {border}; padding: 6px 8px;
+    font-size: 12px; font-weight: 600;
+}}
+QHeaderView::section:first {{ border-top-left-radius: 9px; }}
+QHeaderView::section:last {{ border-top-right-radius: 9px; }}
+QTableCornerButton::section {{ background: {panel}; border: none; }}
 QComboBox {{
     background: {field}; border: 1px solid {border}; border-radius: 9px;
     padding: 7px 12px; min-height: 20px;

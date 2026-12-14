@@ -258,7 +258,7 @@ class DiagnosticsUiTests(unittest.TestCase):
         try:
             self.assertTrue(hasattr(window, "diag_preview"))
             self.assertIn("cpu:", window.diag_preview.toPlainText())
-            self.assertFalse(window.diag_save_btn.isEnabled())
+            self.assertTrue(window.diag_save_btn.isEnabled())
             window.profile = profile()
             window._diag_refresh()
             text = window.diag_preview.toPlainText()

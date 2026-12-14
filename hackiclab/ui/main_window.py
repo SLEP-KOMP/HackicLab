@@ -19,7 +19,12 @@ from PySide6.QtWidgets import (
 from .. import uistate
 from ..i18n import LANG_CODES, detect_system_language, tr
 from ..scanner import HardwareProfile
-from ..themes import detect_system_scheme, get_qss, prepare_background, system_accent
+from ..themes import (
+    detect_system_scheme,
+    effective_accent,
+    get_qss,
+    system_accent,
+)
 from ._admin import AdminMixin
 from ._analyze import AnalyzeMixin
 from ._build import BuildPageMixin
@@ -120,7 +125,11 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         self.profile: HardwareProfile | None = None
         state = uistate.load()
         self._theme = str(state.get("theme") or "system")
-        self._theme_bg = str(state.get("background") or "")
+        # Тема «Моя тема» убрана из интерфейса: старый выбор переносим на
+        # системную, иначе окно осталось бы с несуществующей плиткой.
+        if self._theme == "custom":
+            self._theme = "system"
+            uistate.save(theme="system", background="")
         self._accent = str(state.get("accent") or "")
         self._system_hooked = False
         self._build()
@@ -141,17 +150,8 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         if theme is not None:
             self._theme = theme
             uistate.save(theme=theme)
-        # Фон темы «Моя тема» адаптируется под размер рабочей области окна:
-        # у пользователей разные мониторы и разрешения, картинка не должна
-        # растягиваться или оставлять поля. Повторная адаптация дешевле, чем
-        # пересборка хитрого QSS, поэтому делаем её здесь, а не в resize.
-        bg = getattr(self, "_theme_bg", "")
-        if bg and self._theme == "custom":
-            width = max(self.width(), 320)
-            height = max(self.height(), 240)
-            bg = prepare_background(bg, width, height)
         qss = get_qss(getattr(self, "_theme", "system"),
-                      bg,
+                      "",
                       getattr(self, "_accent", ""))
         app = QApplication.instance()
         if isinstance(app, QApplication):
@@ -175,8 +175,13 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         tiles = getattr(self, "_theme_tiles", None)
         if not tiles:
             return
+        accent = effective_accent(getattr(self, "_theme", "system"),
+                                  getattr(self, "_accent", ""))
         for key, btn in tiles.items():
             btn.blockSignals(True)
+            set_accent = getattr(btn, "set_accent", None)
+            if set_accent is not None:
+                set_accent(accent)
             btn.setChecked(key == self._theme)
             btn.update()
             btn.blockSignals(False)

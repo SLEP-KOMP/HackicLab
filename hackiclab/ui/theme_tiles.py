@@ -7,10 +7,9 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, QSize, Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import (
     QColor,
-    QImage,
     QLinearGradient,
     QPainter,
     QPainterPath,
@@ -19,13 +18,13 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QAbstractButton
 
-from ..themes import preview
+from ..themes import accent_text_on, preview
 
 
 class MonitorButton(QAbstractButton):
     """Кнопка-монитор: клик выбирает тему, галочка показывает текущую."""
 
-    WIDTH = 136
+    WIDTH = 116
     HEIGHT = 116
 
     def __init__(self, key: str, label: str, parent=None):
@@ -36,12 +35,14 @@ class MonitorButton(QAbstractButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(label)
         self.setAccessibleName(label)
-        self._image_path = ""
+        self._accent = ""
 
-    def set_image(self, path: str) -> None:
-        """Свой фон пользователя для плитки «Моя тема» (превью карточки)."""
-        self._image_path = path or ""
-        self.update()
+    def set_accent(self, color: str) -> None:
+        """Акцент, которым рисуются рамка и галочка выбранной темы."""
+        color = color or ""
+        if color != self._accent:
+            self._accent = color
+            self.update()
 
     def sizeHint(self) -> QSize:
         return QSize(self.WIDTH, self.HEIGHT)
@@ -49,31 +50,21 @@ class MonitorButton(QAbstractButton):
     def minimumSizeHint(self) -> QSize:
         return QSize(self.WIDTH - 12, self.HEIGHT - 10)
 
-    def _cover_image(self, width: int, height: int) -> QImage | None:
-        """Картинка фона, обрезанная cover-режимом под экран-превью."""
-        if not self._image_path:
-            return None
-        img = QImage(self._image_path)
-        if img.isNull():
-            return None
-        scaled = img.scaled(
-            width, height, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-            Qt.TransformationMode.SmoothTransformation)
-        x = max(0, (scaled.width() - width) // 2)
-        y = max(0, (scaled.height() - height) // 2)
-        return scaled.copy(x, y, width, height)
-
     def _colors(self) -> tuple[QColor, QColor, QColor, QColor]:
         """Цвета экрана-превью и акцента; текст берём из текущей палитры окна.
 
         Раньше подпись красилась цветом самой темы, и у тёмных тем она была
-        невидимой на светлом фоне списка.
+        невидимой на светлом фоне списка. Акцент берём у окна, а не из
+        палитры: стили QSS не меняют ``Highlight``, и плитка продолжала
+        рисовать системный цвет при выбранном пользователем акценте.
         """
         top, bottom = preview(self.key)
+        accent = (QColor(self._accent) if self._accent
+                  else QColor(self.palette().color(QPalette.ColorRole.Highlight)))
         return (
             QColor(top),
             QColor(bottom),
-            QColor(self.palette().color(QPalette.ColorRole.Highlight)),
+            accent,
             QColor(self.palette().color(QPalette.ColorRole.WindowText)),
         )
 
@@ -99,23 +90,11 @@ class MonitorButton(QAbstractButton):
         screen_w = bezel_w - 12
         screen_h = bezel_h - 12
         painter.setPen(Qt.PenStyle.NoPen)
-        image = self._cover_image(int(screen_w), int(screen_h)) if self.key == "custom" else None
-        if image is not None:
-            # «Моя тема»: показываем именно выбранный пользователем фон.
-            clip = QPainterPath()
-            clip.addRoundedRect(
-                QRectF(screen_x, 10, screen_w, screen_h), 5, 5)
-            painter.save()
-            painter.setClipPath(clip)
-            painter.drawImage(
-                QRectF(screen_x, 10, screen_w, screen_h), image)
-            painter.restore()
-        else:
-            gradient = QLinearGradient(screen_x, 10, screen_x, 10 + screen_h)
-            gradient.setColorAt(0.0, top_c)
-            gradient.setColorAt(1.0, bottom_c)
-            painter.setBrush(gradient)
-            painter.drawRoundedRect(int(screen_x), 10, int(screen_w), int(screen_h), 5, 5)
+        gradient = QLinearGradient(screen_x, 10, screen_x, 10 + screen_h)
+        gradient.setColorAt(0.0, top_c)
+        gradient.setColorAt(1.0, bottom_c)
+        painter.setBrush(gradient)
+        painter.drawRoundedRect(int(screen_x), 10, int(screen_w), int(screen_h), 5, 5)
 
         # блик на экране
         painter.setBrush(QColor(255, 255, 255, 26))
@@ -139,14 +118,23 @@ class MonitorButton(QAbstractButton):
 
         # отметка выбора
         if self.isChecked():
-            painter.setPen(Qt.PenStyle.NoPen)
+            # Галочка рисуется линиями и контрастна акценту: на светлом
+            # акценте белый символ «✓» пропадал, а мелкий глиф выглядел
+            # перечёркнутым кружком.
+            mark = QColor(accent_text_on(accent.name()))
+            cx = x + bezel_w - 13
+            cy = 21.0
+            painter.setPen(QPen(text_c, 1))
             painter.setBrush(accent)
-            painter.drawEllipse(int(x + bezel_w - 20), 14, 14, 14)
-            painter.setPen(QPen(QColor(255, 255, 255)))
-            font2 = painter.font()
-            font2.setPointSizeF(7.5)
-            font2.setBold(True)
-            painter.setFont(font2)
-            painter.drawText(int(x + bezel_w - 20), 14, 14, 14, Qt.AlignmentFlag.AlignCenter, "✓")
+            painter.drawEllipse(int(cx - 7), int(cy - 7), 14, 14)
+            tick = QPen(mark, 1.8)
+            tick.setCapStyle(Qt.PenCapStyle.RoundCap)
+            tick.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+            painter.setPen(tick)
+            path = QPainterPath()
+            path.moveTo(cx - 3.2, cy + 0.2)
+            path.lineTo(cx - 0.9, cy + 2.6)
+            path.lineTo(cx + 3.4, cy - 2.8)
+            painter.drawPath(path)
 
         painter.end()
