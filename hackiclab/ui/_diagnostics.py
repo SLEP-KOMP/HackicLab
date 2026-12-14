@@ -89,20 +89,23 @@ class DiagnosticsMixin:
                        self.diag_copy_btn):
             primary.addWidget(button)
         primary.addStretch(1)
-        v.addLayout(primary)
 
         secondary = QHBoxLayout()
         for button in (self.diag_issue_btn, self.diag_bot_btn,
                        self.diag_sources_btn):
             secondary.addWidget(button)
         secondary.addStretch(1)
-        v.addLayout(secondary)
 
+        # Сначала сам отчёт, под ним — действия с ним: «Обновить отчёт»,
+        # «Сохранить JSON», «Скопировать». Так кнопки стоят там, где
+        # пользователь смотрит на результат.
         self.diag_preview = QPlainTextEdit()
         self.diag_preview.setReadOnly(True)
         self.diag_preview.setMaximumHeight(260)
         self.diag_preview.setPlaceholderText(tr.t("diag.placeholder"))
         v.addWidget(self.diag_preview)
+        v.addLayout(primary)
+        v.addLayout(secondary)
 
         self.diag_status = _muted(gb, "")
         self.diag_status.setWordWrap(True)
