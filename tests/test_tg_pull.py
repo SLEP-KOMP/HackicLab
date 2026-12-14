@@ -296,6 +296,45 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(pull.call_count, 1)
 
+    def test_once_retries_network_error(self):
+        calls = []
+
+        def flaky(token, reports, api=None):
+            calls.append(1)
+            if len(calls) < 3:
+                raise tg.ApiError("нет связи с Telegram: network is unreachable")
+            return 1
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(tg, "find_token", return_value="token"), \
+                mock.patch.object(tg, "pull_once", side_effect=flaky), \
+                mock.patch.object(tg.time, "sleep") as sleep:
+            code = tg.main(["--once", "--reports", tmp])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(sleep.call_count, 2)
+
+    def test_once_still_reports_api_errors(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(tg, "find_token", return_value="token"), \
+                mock.patch.object(tg, "pull_once",
+                                  side_effect=tg.ApiError("Unauthorized")), \
+                mock.patch.object(tg.time, "sleep") as sleep:
+            code = tg.main(["--once", "--reports", tmp])
+            journal = (Path(tmp) / "tg_pull.log").read_text(encoding="utf-8")
+        self.assertEqual(code, 1)
+        sleep.assert_not_called()
+        self.assertIn("Unauthorized", journal)
+
+    def test_once_writes_journal(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(tg, "find_token", return_value="token"), \
+                mock.patch.object(tg, "pull_once", return_value=0):
+            tg.main(["--once", "--reports", tmp])
+            journal = (Path(tmp) / "tg_pull.log").read_text(encoding="utf-8")
+        self.assertIn("старт", journal)
+        self.assertIn("принято отчётов — 0", journal)
+
 
 class TokenTests(unittest.TestCase):
     def test_env_file_is_read(self):

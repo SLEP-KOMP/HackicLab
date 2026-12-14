@@ -42,6 +42,10 @@ DEFAULT_TIMEOUT = 30
 POLL_TIMEOUT = 25
 NAME_LIMIT = 64
 SAFE_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
+# Задача планировщика запускает скрипт через pythonw: консоли нет, и любой
+# сбой пропадал бесследно — код 1 в планировщике без причины. Пишем журнал.
+LOG_LIMIT = 256 * 1024
+ONCE_ATTEMPTS = 4
 
 HELP_TEXT = (
     "HackicLab — бот для отчётов о железе.\n\n"
@@ -77,6 +81,25 @@ def _reconfigure() -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+def log_path(reports: Path | None = None) -> Path:
+    """Журнал лежит рядом с состоянием приёма, в папке отчётов."""
+    return Path(reports) if reports else ROOT / "reports"
+
+
+def log(message: str, reports: Path | None = None) -> None:
+    """Дописывает строку в журнал; старый файл уходит в ``.1``."""
+    target = log_path(reports) / "tg_pull.log"
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists() and target.stat().st_size > LOG_LIMIT:
+            target.replace(target.with_name(target.name + ".1"))
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        with target.open("a", encoding="utf-8") as handle:
+            handle.write(f"{stamp} {message}\n")
+    except OSError:
+        pass  # журнал не должен ломать приём отчётов
 
 
 def load_env(path: Path | None = None) -> dict[str, str]:
@@ -416,6 +439,29 @@ def watch(token: str, reports: Path, api=call) -> None:
         time.sleep(1)
 
 
+def pull_with_retry(token: str, reports: Path, attempts: int = ONCE_ATTEMPTS,
+                    api=call) -> int:
+    """Один проход, повторяющий сетевые сбои.
+
+    Задача планировщика стартует при входе в систему, когда сеть ещё
+    поднимается: одиночный проход падал с кодом 1 без единого отчёта в
+    очереди. Ждём сеть короткими паузами, а ошибки API (неверный токен,
+    отказанный запрос) не скрываем.
+    """
+    failures = 0
+    while True:
+        try:
+            return pull_once(token, reports, api=api)
+        except ApiError as exc:
+            if not _is_network_error(exc) or failures + 1 >= max(1, attempts):
+                raise
+            failures += 1
+            delay = next_delay(failures)
+            log(f"сеть недоступна ({exc}); повтор через {delay} c", reports)
+            print(f"сеть недоступна ({exc}); повтор через {delay} c")
+            time.sleep(delay)
+
+
 def main(argv: list[str] | None = None) -> int:
     _reconfigure()
     parser = argparse.ArgumentParser(
@@ -439,9 +485,11 @@ def main(argv: list[str] | None = None) -> int:
             watch(token, reports)
             return 0
         if not args.loop:
-            accepted = pull_once(token, reports)
+            log("старт: проход по расписанию", reports)
+            accepted = pull_with_retry(token, reports)
             if not accepted:
                 print("готово: новых отчётов нет")
+            log(f"проход: принято отчётов — {accepted}", reports)
             return 0
         print("жду сообщения; остановка — Ctrl+C")
         while True:
@@ -449,6 +497,7 @@ def main(argv: list[str] | None = None) -> int:
             time.sleep(1)
     except ApiError as exc:
         print(f"Telegram: {exc}")
+        log(f"ошибка: {exc}", reports)
         return 1
     except KeyboardInterrupt:
         print("остановлено")
