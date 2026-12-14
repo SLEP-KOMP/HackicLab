@@ -96,16 +96,15 @@ class DiagnosticsMixin:
             secondary.addWidget(button)
         secondary.addStretch(1)
 
-        # Сначала сам отчёт, под ним — действия с ним: «Обновить отчёт»,
-        # «Сохранить JSON», «Скопировать». Так кнопки стоят там, где
-        # пользователь смотрит на результат.
+        # Ссылки остаются над отчётом, а действия с самим отчётом —
+        # «Обновить отчёт», «Сохранить JSON», «Скопировать» — под ним.
+        v.addLayout(secondary)
         self.diag_preview = QPlainTextEdit()
         self.diag_preview.setReadOnly(True)
         self.diag_preview.setMaximumHeight(260)
         self.diag_preview.setPlaceholderText(tr.t("diag.placeholder"))
         v.addWidget(self.diag_preview)
         v.addLayout(primary)
-        v.addLayout(secondary)
 
         self.diag_status = _muted(gb, "")
         self.diag_status.setWordWrap(True)
