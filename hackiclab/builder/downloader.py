@@ -8,8 +8,11 @@
 from __future__ import annotations
 
 import io
+import os
 import re
 import shutil
+import tempfile
+import time
 import zipfile
 from pathlib import Path
 from typing import Optional
@@ -22,8 +25,11 @@ from .kext_manual import installed as manual_installed
 
 _VERSIONED_BUNDLE = re.compile(r"^(?P<base>.+?)-\d+(?:\.\d+)*$")
 
-#: Ассеты, которые нельзя класть в EFI: отладка, символы, образы установщиков.
-_UNSTABLE_MARKERS = ("debug", "dsym", "research", "symbols", ".dmg", ".pkg")
+#: Ассеты, которые нельзя класть в EFI: отладка, символы, образы установщиков
+#: и контрольные суммы (у Radeonized рядом лежит .zip.sha256 — по сортировке
+#: имён он оказывался «новее» самого архива).
+_UNSTABLE_MARKERS = ("debug", "dsym", "research", "symbols", ".dmg", ".pkg",
+                     ".sha256", ".sha512", ".sha1", ".md5", ".sig", ".asc")
 
 
 def _version_key(name: str) -> tuple:
@@ -81,19 +87,40 @@ class Downloader:
         работает. Кладём dmg рядом с EFI, чтобы его можно было поставить
         уже на первой загрузке.
         """
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        cached = cache_dir() / "heliport" / "HeliPort.dmg"
         try:
-            release = GitHubFetcher.latest_release("OpenIntelWireless/HeliPort")
+            if (cached.is_file() and cached.stat().st_size >= 1_000_000
+                    and time.time() - cached.stat().st_mtime < 7 * 86400):
+                out = dest_dir / "HeliPort.dmg"
+                if not out.exists():
+                    shutil.copy2(str(cached), str(out))
+                self._log("HeliPort из кэша")
+                return out
+        except OSError:
+            pass
+        repo = "OpenIntelWireless/HeliPort"
+        try:
+            tag = GitHubFetcher.latest_tag(repo)
         except Exception as exc:
             self._log(f"HeliPort: релиз не получен ({exc})")
             return None
-        if not release:
+        if not tag:
+            self._log("HeliPort: релиз не получен")
             return None
-        asset = GitHubFetcher.find_asset(release, "HeliPort.dmg")
-        if not asset or not asset.get("browser_download_url"):
+        # Имя ассета берём со страницы релиза: GitHub API без токена часто
+        # упирается в лимит, и сборка ждала таймаут на каждом Intel Wi-Fi.
+        html = self._fetch_release_html(repo, tag)
+        names = self._extract_assets(html, "HeliPort")
+        dmgs = [n for n in names if n.lower().endswith(".dmg")]
+        if not dmgs:
             self._log("HeliPort: в релизе нет HeliPort.dmg")
             return None
+        url = (f"https://github.com/{repo}/releases/download/"
+               f"{tag}/{dmgs[0]}")
         try:
-            data = download_bytes(str(asset["browser_download_url"]), timeout=180)
+            data = download_bytes(url, headers={"User-Agent": self.client},
+                                  timeout=180)
         except Exception as exc:
             self._log(f"HeliPort: не скачалось ({exc})")
             return None
@@ -101,17 +128,48 @@ class Downloader:
         if len(data) < 1_000_000:
             self._log(f"HeliPort: подозрительно маленький файл ({len(data)} байт)")
             return None
-        dest_dir.mkdir(parents=True, exist_ok=True)
         out = dest_dir / "HeliPort.dmg"
         out.write_bytes(data)
+        try:
+            cached.parent.mkdir(parents=True, exist_ok=True)
+            cached.write_bytes(data)
+        except OSError:
+            pass
         return out
 
     # --- OpenCore ---
+    @staticmethod
+    def _cached_open_core() -> Optional[Path]:
+        """Готовый архив OpenCore из кэша (не старше недели)."""
+        folder = cache_dir() / "opencore"
+        if not folder.is_dir():
+            return None
+        now = time.time()
+        for path in sorted(folder.glob("OpenCore-*-RELEASE.zip"),
+                           key=lambda p: p.stat().st_mtime, reverse=True):
+            try:
+                if now - path.stat().st_mtime > 7 * 86400:
+                    continue
+                if path.stat().st_size < 1_000_000:
+                    continue
+                if zipfile.is_zipfile(str(path)):
+                    return path
+            except OSError:
+                continue
+        return None
+
     def download_open_core(self, dest_dir: Path) -> Optional[Path]:
         """Скачивает бинарный релиз OpenCorePkg (OpenCore-<tag>-RELEASE.zip).
 
         В релизе лежит готовый OpenCore.efi + EFI-структура. Возвращает путь к zip.
         """
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        cached = self._cached_open_core()
+        if cached is not None:
+            # Возвращаем сам файл кэша: сборщик только читает архив,
+            # лишняя копия 10 МБ на каждую сборку не нужна.
+            self._log(f"OpenCore из кэша: {cached.name}")
+            return cached
         tag = GitHubFetcher.latest_tag("acidanthera/OpenCorePkg")
         if not tag:
             self._log("Не удалось определить версию OpenCore")
@@ -128,11 +186,19 @@ class Downloader:
         if not asset:
             asset = f"OpenCore-{tag}-RELEASE.zip"
         url = f"https://github.com/acidanthera/OpenCorePkg/releases/download/{tag}/{asset}"
-        dest_dir.mkdir(parents=True, exist_ok=True)
         out = dest_dir / asset
         self._log(f"Скачиваю OpenCore {tag} ({asset}) …")
         data = download_bytes(url, headers={"User-Agent": self.client}, timeout=180)
+        if len(data) < 512 or not zipfile.is_zipfile(io.BytesIO(data)):
+            self._log(f"OpenCore: {asset} повреждён или это не архив ({len(data)} байт)")
+            return None
         out.write_bytes(data)
+        try:
+            cfolder = cache_dir() / "opencore"
+            cfolder.mkdir(parents=True, exist_ok=True)
+            (cfolder / asset).write_bytes(data)
+        except OSError:
+            pass
         self._log(f"OpenCore сохранён: {out.name} ({len(data)//1024} КБ)")
         return out
 
@@ -226,6 +292,40 @@ class Downloader:
             self._log(f"{entry.name}: взят импортированный {path.name}")
         return dst
 
+    def _cached_kext_zip(self, entry: KextEntry, work: Path,
+                         target_macos: str) -> Optional[Path]:
+        """Подходящий архив кекста из кэша (без обращения к сети)."""
+        try:
+            zips = [p for p in work.glob("*.zip")
+                    if p.is_file() and p.stat().st_size > 0
+                    and zipfile.is_zipfile(str(p))]
+        except OSError:
+            zips = []
+        if not zips:
+            return None
+        zips.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        if entry.url:
+            name = entry.url.rstrip("/").split("/")[-1] or f"{entry.name}.zip"
+            for path in zips:
+                if path.name == name:
+                    return path
+            return None
+        variant = asset_variant(entry, target_macos)
+        if variant:
+            matching = [p for p in zips if variant.lower() in p.name.lower()]
+            if matching:
+                return matching[0]
+            # Для версионных сборок (AirportItlwm) чужая сборка хуже,
+            # чем повторная загрузка под нужную macOS.
+            return None
+        pattern = (entry.asset_pattern or "").strip("-").lower()
+        if pattern:
+            matching = [p for p in zips if pattern in p.name.lower()]
+            if matching:
+                return matching[0]
+        matching = [p for p in zips if entry.name.lower() in p.name.lower()]
+        return matching[0] if matching else zips[0]
+
     def download_kext(self, entry: KextEntry, dest_dir: Path,
                       target_macos: str = "") -> Optional[Path]:
         """Скачивает архив kext и распаковывает его в dest_dir (папка Kexts).
@@ -236,59 +336,87 @@ class Downloader:
         local = self._use_manual(entry, dest_dir)
         if local is not None:
             return local
-        if entry.url:
-            # Прямая ссылка (payloads OCLP): тег и имя ассета не нужны.
-            asset_name = entry.url.rstrip("/").split("/")[-1] or f"{entry.name}.zip"
-            url = entry.url
-        else:
-            tag = GitHubFetcher.latest_tag(entry.repo)
-            # Если тег резолвится в страницу /releases (нереведённый проект),
-            # пропускаем с предупреждением — не блокируем сборку.
-            if not tag or tag.lower() == "releases":
-                hint = (f"; скачайте на {entry.manual_url} и положите архив "
-                        f"в «Загрузки» — сборка подхватит его сама"
-                        if entry.manual_url else "")
-                self._log(f"{entry.name}: в github.com/{entry.repo} нет релиза "
-                          f"с файлами — кекст нужно положить в EFI вручную{hint}")
-                return None
-            base = f"https://github.com/{entry.repo}/releases/download/{tag}/"
-            asset_name = self.kext_release_file(entry, tag, target_macos=target_macos)
-            url = base + asset_name
         dest_dir.mkdir(parents=True, exist_ok=True)
         # архив и распаковка — в кэше; в EFI/OC/Kexts попадают только .kext
         work = cache_dir() / "kexts" / entry.name
         work.mkdir(parents=True, exist_ok=True)
-        try:
-            data = download_bytes(url, headers={"User-Agent": self.client}, timeout=120)
-        except Exception as e:
-            self._log(f"{entry.name}: не скачалось ({e})")
-            return None
-        # Проверяем архив до записи: страница ошибки вместо zip и обрезанный
-        # файл не должны попадать в кэш как «скачанный кекст».
-        if len(data) < 512 or not zipfile.is_zipfile(io.BytesIO(data)):
-            self._log(f"{entry.name}: {asset_name} повреждён или это не архив "
-                      f"({len(data)} байт) — пропуск")
-            return None
-        zpath = work / asset_name
-        zpath.write_bytes(data)
-        self._log(f"{entry.name}: скачано {asset_name}")
+        cached_zip = self._cached_kext_zip(entry, work, target_macos)
+        if cached_zip is not None:
+            zpath = cached_zip
+            asset_name = zpath.name
+            self._log(f"{entry.name}: из кэша {asset_name}")
+        else:
+            if entry.url:
+                # Прямая ссылка (payloads OCLP): тег и имя ассета не нужны.
+                asset_name = entry.url.rstrip("/").split("/")[-1] or f"{entry.name}.zip"
+                url = entry.url
+            else:
+                tag = GitHubFetcher.latest_tag(entry.repo)
+                # Если тег резолвится в страницу /releases (нереведённый проект),
+                # пропускаем с предупреждением — не блокируем сборку.
+                if not tag or tag.lower() == "releases":
+                    hint = (f"; скачайте на {entry.manual_url} и положите архив "
+                            f"в «Загрузки» — сборка подхватит его сама"
+                            if entry.manual_url else "")
+                    self._log(f"{entry.name}: в github.com/{entry.repo} нет релиза "
+                              f"с файлами — кекст нужно положить в EFI вручную{hint}")
+                    return None
+                base = f"https://github.com/{entry.repo}/releases/download/{tag}/"
+                asset_name = self.kext_release_file(entry, tag, target_macos=target_macos)
+                url = base + asset_name
+            try:
+                data = download_bytes(url, headers={"User-Agent": self.client}, timeout=120)
+            except Exception as e:
+                self._log(f"{entry.name}: не скачалось ({e})")
+                return None
+            # Проверяем архив до записи: страница ошибки вместо zip и обрезанный
+            # файл не должны попадать в кэш как «скачанный кекст».
+            if len(data) < 512 or not zipfile.is_zipfile(io.BytesIO(data)):
+                self._log(f"{entry.name}: {asset_name} повреждён или это не архив "
+                          f"({len(data)} байт) — пропуск")
+                return None
+            zpath = work / asset_name
+            zpath.write_bytes(data)
+            self._log(f"{entry.name}: скачано {asset_name}")
 
-        # распаковка
-        extract_dir = work / "unzip"
-        if extract_dir.exists():
-            shutil.rmtree(str(extract_dir), ignore_errors=True)
-        extract_dir.mkdir(parents=True, exist_ok=True)
+        # распаковка: кэш распакованного архива с атомарной публикацией,
+        # чтобы несколько сборок не мешали друг другу в общей папке
+        extract_dir = work / f"extracted-{zpath.stem}"
+        marker = extract_dir / ".complete"
+        if not marker.is_file():
+            tmp_dir = Path(tempfile.mkdtemp(prefix=".tmp-", dir=str(work)))
+            try:
+                with zipfile.ZipFile(str(zpath)) as z:
+                    for member in z.namelist():
+                        low = member.lower()
+                        if "__macosx" in low or ".dsym" in low:
+                            continue
+                        target = (tmp_dir / member).resolve()
+                        if target != tmp_dir and tmp_dir not in target.parents:
+                            continue
+                        z.extract(member, str(tmp_dir))
+                (tmp_dir / ".complete").write_text("1", encoding="utf-8")
+                if extract_dir.exists() and not marker.is_file():
+                    shutil.rmtree(str(extract_dir), ignore_errors=True)
+                if extract_dir.exists():
+                    shutil.rmtree(str(tmp_dir), ignore_errors=True)
+                else:
+                    try:
+                        os.rename(str(tmp_dir), str(extract_dir))
+                    except OSError:
+                        if marker.is_file():
+                            shutil.rmtree(str(tmp_dir), ignore_errors=True)
+                        else:
+                            shutil.rmtree(str(extract_dir), ignore_errors=True)
+                            os.rename(str(tmp_dir), str(extract_dir))
+            except Exception as e:
+                shutil.rmtree(str(tmp_dir), ignore_errors=True)
+                self._log(f"{entry.name}: распаковка не удалась ({e})")
+                return None
         try:
-            with zipfile.ZipFile(str(zpath)) as z:
-                for member in z.namelist():
-                    low = member.lower()
-                    if "__macosx" in low or ".dsym" in low:
-                        continue
-                    target = (extract_dir / member).resolve()
-                    if target != extract_dir and extract_dir not in target.parents:
-                        continue
-                    z.extract(member, str(extract_dir))
-            kext_dirs = [p for p in extract_dir.rglob("*.kext") if p.is_dir()]
+            kext_dirs = sorted(
+                (p for p in extract_dir.rglob("*.kext") if p.is_dir()),
+                key=lambda p: len(p.parts))
             for kd in kext_dirs:
                 dst = dest_dir / canonical_kext_name(kd.name)
                 if not dst.exists():

@@ -8,6 +8,7 @@ ocvalidate, анализ файлов и т.д.) выполняется в от�
 
 from __future__ import annotations
 
+import atexit
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
@@ -16,6 +17,65 @@ from ..analyzer import Analyzer
 from ..builder import BuildPlan, EFIBuilder
 from ..i18n import tr
 from ..scanner import Scanner
+
+_DETACHED_WORKERS: set = set()
+_PRUNE_TIMER = None
+
+
+def _prune_detached() -> None:
+    for worker in list(_DETACHED_WORKERS):
+        try:
+            if not worker.isRunning():
+                _DETACHED_WORKERS.discard(worker)
+        except RuntimeError:
+            _DETACHED_WORKERS.discard(worker)
+
+
+def detach_worker(worker) -> None:
+    """Не даёт удалить работающий QThread вместе с закрытым окном.
+
+    Сигналы блокируются, чтобы поток не дёргал уже удалённые виджеты, а сам
+    поток доживает до конца под присмотром модуля. Иначе DeferredDelete окна
+    уничтожает QThread во время выполнения, и приложение зависает или падает
+    при закрытии.
+    """
+    global _PRUNE_TIMER
+    worker.blockSignals(True)
+    _DETACHED_WORKERS.add(worker)
+    try:
+        worker.setParent(None)
+    except Exception:
+        pass
+    _prune_detached()
+    if worker in _DETACHED_WORKERS:
+        try:
+            from PySide6.QtCore import QTimer
+
+            if _PRUNE_TIMER is None:
+                _PRUNE_TIMER = QTimer()
+                _PRUNE_TIMER.timeout.connect(_prune_detached)
+            if not _PRUNE_TIMER.isActive():
+                _PRUNE_TIMER.start(1000)
+        except Exception:
+            pass
+
+
+def _shutdown_detached() -> None:
+    """Дожидается завершения отсоединённых потоков при выходе процесса."""
+    _prune_detached()
+    for worker in list(_DETACHED_WORKERS):
+        try:
+            if worker.isRunning():
+                worker.wait(8000)
+            if worker.isRunning():
+                worker.terminate()
+                worker.wait(1000)
+        except RuntimeError:
+            pass
+        _DETACHED_WORKERS.discard(worker)
+
+
+atexit.register(_shutdown_detached)
 
 
 class ScanWorker(QThread):

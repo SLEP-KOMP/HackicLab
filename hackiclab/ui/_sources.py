@@ -42,7 +42,7 @@ from ..knowledge.sources import (
     sources_by_group,
     title_of,
 )
-from ._common import _h2, _muted, _val
+from ._common import FlowRow, _h2, _muted, _val
 
 
 class SourcesMixin:
@@ -53,7 +53,7 @@ class SourcesMixin:
         a = QLabel(w)
         a.setTextFormat(Qt.TextFormat.RichText)
         a.setText(
-            f'<a href="{src.url}" style="color:#89b4fa; text-decoration:none;">'
+            f'<a href="{src.url}" style="text-decoration:none;">'
             f'{html.escape(title_of(src, tr.current))}</a>'
         )
         a.setOpenExternalLinks(True)
@@ -171,7 +171,7 @@ class SourcesMixin:
         a = QLabel(parent)
         a.setTextFormat(Qt.TextFormat.RichText)
         a.setText(
-            f'<a href="{html.escape(url)}" style="color:#89b4fa; text-decoration:none;">'
+            f'<a href="{html.escape(url)}" style="text-decoration:none;">'
             f'{html.escape(text)} ↗</a>'
         )
         a.setOpenExternalLinks(True)
@@ -207,15 +207,14 @@ class SourcesMixin:
         note = _val(card, cfg.text(tr.current)); note.setWordWrap(True)
         cv.addWidget(note)
 
-        links = QHBoxLayout(); links.setSpacing(14)
+        links = FlowRow(card, spacing=14)
         for key in cfg.sources:
             src = SOURCES.get(key)
             if src is not None:
                 links.addWidget(self._mini_link(card, title_of(src, tr.current), src.url))
         if cfg.url:
             links.addWidget(self._mini_link(card, tr.t("sources.details"), cfg.url))
-        links.addStretch()
-        cv.addLayout(links)
+        cv.addWidget(links)
         return card
     def _clear_layout(self, lay):
         while lay.count():

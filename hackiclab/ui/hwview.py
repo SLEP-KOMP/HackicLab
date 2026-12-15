@@ -117,6 +117,15 @@ def _chipset_of(name: str) -> str:
 def _wifi_line(profile: HardwareProfile) -> tuple[str, str]:
     net = profile.net
     model = wifi_model(net.wifi_name, net.wifi_chipset)
+    if model in ("Broadcom", "Intel", "Atheros", "Realtek", "MediaTek"):
+        # Общее имя вида «Broadcom 802.11ac Network Adapter»: точный чип
+        # берём из PCI-ID (14e4:43a0 → BCM4360).
+        pci = getattr(net, "wifi_pci_id", "") or ""
+        if pci:
+            from ..knowledge.pci_names import device_name
+            chip = device_name(pci).split(" ")[0]
+            if chip:
+                model = chip
     name = net.wifi_name or model
     if not name:
         return "—", ""
@@ -128,18 +137,38 @@ def _wifi_line(profile: HardwareProfile) -> tuple[str, str]:
         note = f"{model} · {note}" if note else model
     try:
         from ..knowledge.wifi_bt import support as wifi_support
-        info = wifi_support(net.wifi_name, net.wifi_chipset)
+        info = wifi_support(net.wifi_name, net.wifi_chipset,
+                            getattr(net, "wifi_pci_id", "") or "")
         if not info.get("supported", True):
             note = (note + " · " if note else "") + tr.t("hw.wifi.unsupported")
             alt = _supported_disabled(net)
             if alt:
                 hint = tr.t("hw.wifi.enable_supported").format(name=alt)
                 note = f"{note} · {hint}"
+            else:
+                # Windows помнит вынутую карту: подсказываем, но не выдаём её
+                # за установленную.
+                missing = [str(n).strip() for n in
+                           (getattr(net, "missing_wifi", None) or []) if str(n).strip()]
+                if missing:
+                    note = f"{note} · " + tr.t("hw.wifi.missing").format(
+                        name=missing[0])
         else:
             macos = str(info.get("macos") or "")
             if macos and info.get("key") not in (
                     "intel-iwx", "intel-iwm", "intel-iwn"):
                 note = (note + " · " if note else "") + macos
+        # Адаптер выбран для сборки, но сейчас выключен в Windows: сборка уже
+        # рассчитана под него, пользователю остаётся включить карту.
+        if getattr(net, "wifi_inactive", False):
+            note = (note + " · " if note else "") + tr.t("hw.wifi.inactive")
+        # Intel CNVio2 (AX201/AX211/AX411) работает только с Intel PCH:
+        # на AMD-платформе карта не заведётся, даже через переходник.
+        from ..knowledge.wifi_bt import needs_intel_cnvi
+        cpu = getattr(profile, "cpu", None)
+        vendor = (getattr(cpu, "vendor", "") or "").lower() if cpu is not None else ""
+        if vendor and vendor != "intel" and needs_intel_cnvi(net.wifi_name):
+            note = (note + " · " if note else "") + tr.t("hw.wifi.cnvio2")
     except Exception:
         pass
     return name, note

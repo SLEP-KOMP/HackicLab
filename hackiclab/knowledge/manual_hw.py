@@ -326,34 +326,185 @@ ETHERNET_OPTIONS = (
     ("killer", "Killer / Atheros E2200 / E2400 / E2500 (AR816x/817x)"),
 )
 
-WIFI_OPTIONS = (
-    ("", "Нет"),
-    ("intel", "Intel: AX210 / AX211 / AX200 / AX201, 9560 / 9260 / 8265 / 7260"),
-    ("broadcom", "Broadcom: BCM94360 / 943602 (нативно), BCM94352 / 94350 (кесты)"),
-    ("atheros", "Atheros: AR9280 / 9285 / 9287, AR9462 / 9485 / 9565"),
-    ("mediatek", "MediaTek MT7921 / MT7922 / MT7925 — драйвера нет"),
-    ("realtek", "Realtek RTL8821 / 8822 / 8852 — драйвера нет"),
-    ("qualcomm", "Qualcomm Atheros QCA6174 / QCA9377 — драйвера нет"),
+@dataclass(frozen=True)
+class WifiOption:
+    """Одна модель Wi-Fi-адаптера в ручном выборе.
+
+    ``adapter`` — имя, по которому ``wifi_bt`` распознаёт чипсет и набор
+    кекстов (та же строка, что уходит в ``NetInfo.wifi_name``). ``bt`` задаёт
+    тип Bluetooth: ``native`` (встроенный Apple-модуль — кексты не нужны),
+    ``intel``/``broadcom`` (нужны соответствующие BT-кексты) или ``""``.
+    ``max_macos`` — самая новая macOS, на которой модель ещё заводится
+    (пусто — ограничения нет, работает на всём поддерживаемом железе).
+    ``en`` — английская подпись, если отличается от русской.
+    """
+
+    key: str
+    family: str        # "" / intel / broadcom / atheros
+    title: str
+    adapter: str = ""
+    bt: str = ""       # "" / intel / broadcom / native
+    max_macos: str = ""
+    en: str = ""
+
+
+WIFI_MODELS: tuple[WifiOption, ...] = (
+    WifiOption("", "", "Нет", en="None"),
+    # --- Intel (OpenIntelWireless: itlwm/AirportItlwm, BT через IntelBluetoothFirmware) ---
+    WifiOption("intel-ax210", "intel", "Intel AX210", "Intel AX210", bt="intel"),
+    WifiOption("intel-ax200", "intel", "Intel AX200", "Intel AX200", bt="intel"),
+    WifiOption("intel-ax201", "intel", "Intel AX201 (CNVio2 — нужен Intel PCH)",
+               "Intel AX201", bt="intel", en="Intel AX201 (CNVio2 — Intel PCH required)"),
+    WifiOption("intel-ax211", "intel", "Intel AX211 (CNVio2 — нужен Intel PCH)",
+               "Intel AX211", bt="intel", en="Intel AX211 (CNVio2 — Intel PCH required)"),
+    WifiOption("intel-ax411", "intel", "Intel AX411 (CNVio2 — нужен Intel PCH)",
+               "Intel AX411", bt="intel", en="Intel AX411 (CNVio2 — Intel PCH required)"),
+    WifiOption("intel-ax101", "intel", "Intel AX101", "Intel AX101", bt="intel"),
+    WifiOption("intel-9560", "intel", "Intel Wireless-AC 9560", "Intel 9560", bt="intel"),
+    WifiOption("intel-9260", "intel", "Intel Wireless-AC 9260", "Intel 9260", bt="intel"),
+    WifiOption("intel-9462", "intel", "Intel Wireless-AC 9462", "Intel 9462", bt="intel"),
+    WifiOption("intel-9461", "intel", "Intel Wireless-AC 9461", "Intel 9461", bt="intel"),
+    WifiOption("intel-8275", "intel", "Intel Wireless-AC 8275", "Intel 8275", bt="intel"),
+    WifiOption("intel-8265", "intel", "Intel Wireless-AC 8265", "Intel 8265", bt="intel"),
+    WifiOption("intel-8260", "intel", "Intel Wireless-AC 8260", "Intel 8260", bt="intel"),
+    WifiOption("intel-7265", "intel", "Intel Dual Band Wireless-AC 7265", "Intel 7265", bt="intel"),
+    WifiOption("intel-7260", "intel", "Intel Dual Band Wireless-AC 7260", "Intel 7260", bt="intel"),
+    WifiOption("intel-3168", "intel", "Intel Dual Band Wireless-AC 3168", "Intel 3168", bt="intel"),
+    WifiOption("intel-3165", "intel", "Intel Dual Band Wireless-AC 3165", "Intel 3165", bt="intel"),
+    WifiOption("intel-3160", "intel", "Intel Dual Band Wireless-AC 3160", "Intel 3160", bt="intel"),
+    WifiOption("intel-centrino", "intel", "Intel Centrino / WiFi Link 1000–6300",
+               "Intel Centrino 2230", bt=""),
+    # --- Broadcom (Dortania Wireless Buyers Guide) ---
+    WifiOption("bcm4360", "broadcom", "Broadcom BCM4360 (PCI 14e4:43a0)",
+               "Broadcom BCM4360", bt="native"),
+    WifiOption("bcm94360cd", "broadcom", "BCM94360CD (Apple, BT 20702B0)",
+               "BCM94360CD", bt="native"),
+    WifiOption("bcm943602cdp", "broadcom", "BCM943602CDP (Apple, BT 20703A1/20703A2)",
+               "BCM943602CDP", bt="native"),
+    WifiOption("bcm94360cs2", "broadcom", "BCM94360CS2 (Apple, BT 05ac:821f)",
+               "BCM94360CS2", bt="native"),
+    WifiOption("bcm943602cs", "broadcom", "BCM943602CS (Apple, BT 20703A1)",
+               "BCM943602CS", bt="native"),
+    WifiOption("bcm94360cs", "broadcom", "BCM94360CS (Apple, BT 20702B0)",
+               "BCM94360CS", bt="native"),
+    WifiOption("bcm94360csax", "broadcom", "BCM94360CSAX (Apple, BT 05ac:828c)",
+               "BCM94360CSAX", bt="native"),
+    WifiOption("bcm94360ng", "broadcom", "BCM94360NG (Apple-совместимый)",
+               "BCM94360NG", bt="native", en="BCM94360NG (Apple-compatible)"),
+    WifiOption("fenvi-t919", "broadcom", "Fenvi FV-T919 / FV-HB1200",
+               "Fenvi FV-T919", bt="native"),
+    WifiOption("bcm94352", "broadcom", "BCM94352Z / Dell DW1560",
+               "BCM94352Z", bt="broadcom"),
+    WifiOption("bcm94350", "broadcom", "BCM94350ZAE / Dell DW1820A",
+               "BCM94350ZAE", bt="broadcom"),
+    WifiOption("bcm94331cd", "broadcom", "BCM94331CD (до Catalina)",
+               "BCM94331CD", bt="native", max_macos="Catalina",
+               en="BCM94331CD (up to Catalina)"),
+    WifiOption("bcm943224", "broadcom", "BCM943224HMB / BCM943225HMB (до Catalina)",
+               "BCM943224HMB", bt="broadcom", max_macos="Catalina",
+               en="BCM943224HMB / BCM943225HMB (up to Catalina)"),
+    # --- Atheros (Dortania: нативно до High Sierra / ATH9KFixup до Mojave) ---
+    WifiOption("ar9280", "atheros", "AR9280 (AR5BHB92)", "Atheros AR9280",
+               max_macos="High Sierra"),
+    WifiOption("ar9285", "atheros", "AR9285 (AR5BHB95)", "Atheros AR9285",
+               max_macos="High Sierra"),
+    WifiOption("ar9287", "atheros", "AR9287 (AR5BHB97)", "Atheros AR9287",
+               max_macos="High Sierra"),
+    WifiOption("ar9380", "atheros", "AR9380 (AR5BXB112)", "Atheros AR9380",
+               max_macos="High Sierra"),
+    WifiOption("ar9462", "atheros", "AR9462 / AR9463 (до Mojave)", "Atheros AR9462",
+               max_macos="Mojave", en="AR9462 / AR9463 (up to Mojave)"),
+    WifiOption("ar9485", "atheros", "AR9485 (до Mojave)", "Atheros AR9485",
+               max_macos="Mojave", en="AR9485 (up to Mojave)"),
+    WifiOption("ar9565", "atheros", "AR9565 / AR5B22 (до Mojave)", "Atheros AR9565",
+               max_macos="Mojave", en="AR9565 / AR5B22 (up to Mojave)"),
 )
 
-WIFI_NOTES = {
-    "intel": "itlwm + HeliPort; AirportItlwm до Sonoma 14.4 (на Sequoia — только itlwm/форк). AirDrop не работает; BT: IntelBluetoothFirmware",
-    "broadcom": "BCM94360CD/NG/CS2: Ventura нативно, Sonoma+ — OCLP (IOSkywalkFamily + IO80211FamilyLegacy). BCM94352/94350 — AirportBrcmFixup (+OCLP на 14+)",
-    "atheros": "AR92xx нативно до High Sierra; AR9462/9485/9565 — ATH9KFixup до Mojave; на 13–15 — только OCLP AirPortAtheros40",
-    "mediatek": "драйвера нет: замена на Intel/Broadcom или USB-адаптер",
-    "realtek": "драйвера нет: PCIe-карты не заводятся, только USB-пакет chris1111",
-    "qualcomm": "штатного драйвера нет: только экспериментальный Ath10kMac",
-}
+WIFI_MODEL_BY_KEY = {option.key: option for option in WIFI_MODELS}
 
-#: Wi-Fi без драйвера и без кекстов: в выборе не показываем (знание остаётся
-#: в WIFI_OPTIONS/WIFI_NOTES, чтобы инструмент понимал, что не поддерживается).
-WIFI_HIDDEN = frozenset({"mediatek", "realtek", "qualcomm"})
+#: Порядок групп в списке ручного выбора.
+WIFI_GROUPS = ("Intel", "Broadcom", "Atheros")
 
 
-def wifi_options_for_ui() -> tuple[tuple[str, str], ...]:
-    """Список Wi-Fi для ручного выбора — без неподдерживаемых чипов."""
-    return tuple((value, title) for value, title in WIFI_OPTIONS
-                 if value not in WIFI_HIDDEN)
+def wifi_group_of(option: WifiOption) -> str:
+    return {"intel": "Intel", "broadcom": "Broadcom",
+            "atheros": "Atheros"}.get(option.family, "")
+
+
+def wifi_ui_groups() -> tuple[tuple[str, tuple[WifiOption, ...]], ...]:
+    """Группы моделей для выпадающего списка (заголовок, опции), по порядку."""
+    return tuple((group, tuple(o for o in WIFI_MODELS if wifi_group_of(o) == group))
+                 for group in WIFI_GROUPS if any(wifi_group_of(o) == group
+                                                 for o in WIFI_MODELS))
+
+
+def wifi_ui_title(option: WifiOption, lang: str = "ru") -> str:
+    """Подпись модели для текущего языка интерфейса."""
+    return (option.en or option.title) if lang == "en" else option.title
+
+
+def _wifi_tokens(option: WifiOption) -> tuple[str, ...]:
+    """Подстроки имени устройства Windows, по которым узнаётся модель."""
+    key = option.key
+    if option.family == "intel" and key.startswith("intel-"):
+        suffix = key.split("-", 1)[1]
+        if suffix == "centrino":
+            return ("centrino", "wifi link", "advanced-n")
+        return (suffix,)
+    if key == "fenvi-t919":
+        return ("fv-t919", "fv-hb1200")
+    if option.family == "broadcom" and key.startswith("bcm"):
+        return (key[3:],)
+    if option.family == "atheros" and key.startswith("ar"):
+        suffix = key[2:]
+        if suffix == "9565":
+            return ("9565", "ar5b22")
+        return (suffix,)
+    return ()
+
+
+def _token_match(token: str, low: str) -> bool:
+    """Подстрока с цифровой границей: «4360» не находит «43602»."""
+    start = 0
+    while True:
+        pos = low.find(token, start)
+        if pos < 0:
+            return False
+        end = pos + len(token)
+        nxt = low[end:end + 1]
+        if not (token[-1:].isdigit() and nxt.isdigit()):
+            return True
+        start = pos + 1
+
+
+def wifi_option_for_profile(net) -> WifiOption | None:
+    """Какой пункт списка стоит в профиле: по имени/PCI, иначе по семейству."""
+    from .wifi_bt import adapter_for
+    name = (getattr(net, "wifi_name", "") or "").strip()
+    chipset = (getattr(net, "wifi_chipset", "") or "").strip().lower()
+    pci = (getattr(net, "wifi_pci_id", "") or "").strip()
+    low = name.lower()
+    if low:
+        best: WifiOption | None = None
+        best_len = 0
+        for option in WIFI_MODELS:
+            if not option.family:
+                continue
+            for token in _wifi_tokens(option):
+                if len(token) > best_len and _token_match(token, low):
+                    best, best_len = option, len(token)
+        if best is not None:
+            return best
+    adapter = adapter_for(name, chipset, pci)
+    key = adapter.key if adapter is not None else ""
+    # PCI-чип, у которого имя Windows общее, даёт точный ключ базы.
+    mapped = {"bcm4360": "bcm4360", "bcm94352": "bcm94352",
+              "bcm94350": "bcm94350"}.get(key, "")
+    if mapped:
+        return WIFI_MODEL_BY_KEY.get(mapped)
+    if key == "bcm94360":
+        return WIFI_MODEL_BY_KEY.get("bcm94360cd")
+    return WIFI_MODEL_BY_KEY.get((chipset or "").lower())
 
 TOUCHPAD_OPTIONS = (("ps2", "PS/2"), ("i2c", "I2C (VoodooI2C)"), ("none", "Нет"))
 
@@ -366,27 +517,31 @@ _EN_TITLES = {
     "NVIDIA (macOS не поддерживает)": "NVIDIA (not supported by macOS)",
     "MediaTek (MT7925 и др.) — только USB-замена":
         "MediaTek (MT7925 etc.) — USB adapter only",
-    "MediaTek MT7921 / MT7922 / MT7925 — драйвера нет":
-        "MediaTek MT7921 / MT7922 / MT7925 — no driver",
-    "Realtek — в macOS драйвера нет": "Realtek — no macOS driver",
-    "Realtek RTL8821 / 8822 / 8852 — драйвера нет":
-        "Realtek RTL8821 / 8822 / 8852 — no driver",
-    "Qualcomm Atheros QCA6174 / QCA9377 — драйвера нет":
-        "Qualcomm Atheros QCA6174 / QCA9377 — no driver",
-    "Broadcom: BCM94360 / 943602 (нативно), BCM94352 / 94350 (кесты)":
-        "Broadcom: BCM94360 / 943602 (native), BCM94352 / 94350 (kexts)",
-    "Atheros: AR9280 / 9285 / 9287, AR9462 / 9485 / 9565":
-        "Atheros: AR9280 / 9285 / 9287, AR9462 / 9485 / 9565",
-    "Intel: AX210 / AX211 / AX200 / AX201, 9560 / 9260 / 8265 / 7260":
-        "Intel: AX210 / AX211 / AX200 / AX201, 9560 / 9260 / 8265 / 7260",
+    "MediaTek — драйвера нет": "MediaTek — no driver",
+    "Realtek — драйвера нет": "Realtek — no driver",
+    "Qualcomm Atheros — драйвера нет": "Qualcomm Atheros — no driver",
+    "Broadcom (BCM94360/943602/94352/94350)":
+        "Broadcom (BCM94360/943602/94352/94350)",
+    "Atheros (AR9280/9285/9462/9565)": "Atheros (AR9280/9285/9462/9565)",
+    "Intel (AX200/210/211, 9560/9260)": "Intel (AX200/210/211, 9560/9260)",
     "Нет": "None",
     "Нет / неизвестно": "None / unknown",
-    "itlwm + HeliPort; AirportItlwm до Sonoma 14.4 (на Sequoia — только itlwm/форк). AirDrop не работает; BT: IntelBluetoothFirmware":
-        "itlwm + HeliPort; AirportItlwm up to Sonoma 14.4 (Sequoia: itlwm/fork only). No AirDrop; BT: IntelBluetoothFirmware",
-    "BCM94360CD/NG/CS2: Ventura нативно, Sonoma+ — OCLP (IOSkywalkFamily + IO80211FamilyLegacy). BCM94352/94350 — AirportBrcmFixup (+OCLP на 14+)":
-        "BCM94360CD/NG/CS2: native in Ventura, Sonoma+ needs OCLP (IOSkywalkFamily + IO80211FamilyLegacy). BCM94352/94350: AirportBrcmFixup (+OCLP on 14+)",
-    "AR92xx нативно до High Sierra; AR9462/9485/9565 — ATH9KFixup до Mojave; на 13–15 — только OCLP AirPortAtheros40":
-        "AR92xx native up to High Sierra; AR9462/9485/9565: ATH9KFixup up to Mojave; on 13–15 only OCLP AirPortAtheros40",
+    "AX200/AX210/AX211, AX101/AX411, 9560/9260/9461/9462, 7260/7265, 3160–3168, 8260/8265: "
+    "itlwm + HeliPort; AirportItlwm до Sonoma 14.4 (на Sequoia — только itlwm/форк). "
+    "AirDrop не работает; BT: IntelBluetoothFirmware":
+        "AX200/AX210/AX211, AX101/AX411, 9560/9260/9461/9462, 7260/7265, 3160–3168, 8260/8265: "
+        "itlwm + HeliPort; AirportItlwm up to Sonoma 14.4 (Sequoia: itlwm/fork only). "
+        "No AirDrop; BT: IntelBluetoothFirmware",
+    "BCM94360CD/CS/CS2/CSAX, BCM943602CDP/CS, BCM94360NG: Ventura нативно, "
+    "Sonoma+ — OCLP (IOSkywalkFamily + IO80211FamilyLegacy). "
+    "BCM94352/94350 — AirportBrcmFixup (+OCLP на 14+)":
+        "BCM94360CD/CS/CS2/CSAX, BCM943602CDP/CS, BCM94360NG: native in Ventura, "
+        "Sonoma+ needs OCLP (IOSkywalkFamily + IO80211FamilyLegacy). "
+        "BCM94352/94350: AirportBrcmFixup (+OCLP on 14+)",
+    "AR92xx нативно до High Sierra; AR9462/9485/9565 — ATH9KFixup до Mojave; "
+    "на 13–15 — только OCLP AirPortAtheros40":
+        "AR92xx native up to High Sierra; AR9462/9485/9565: ATH9KFixup up to Mojave; "
+        "on 13–15 only OCLP AirPortAtheros40",
     "драйвера нет: замена на Intel/Broadcom или USB-адаптер":
         "no driver: replace with Intel/Broadcom or use a USB adapter",
     "драйвера нет: PCIe-карты не заводятся, только USB-пакет chris1111":
@@ -396,10 +551,14 @@ _EN_TITLES = {
 }
 
 _EN_SNIPPETS = (
+    ("Модель ", "Model "),
     ("(ноутбук)", "(laptop)"),    ("(Kaby Lake, ноутбук)", "(Kaby Lake, laptop)"),
     ("(iGPU без драйвера)", "(iGPU without driver)"),
     ("Драйвера нет: macOS не поддерживает ", "No driver: macOS does not support "),
     ("Нет драйвера: ", "No driver: "),
+    (" работает до ", " works up to "),
+    (" — на ", " — on "),
+    (" Wi-Fi не заведётся", " the Wi-Fi won't start"),
     ("нужна dGPU AMD", "an AMD dGPU is required"),
     ("нужен dGPU или OCLP", "a dGPU or OCLP is required"),
 )
@@ -416,6 +575,9 @@ _EN_ISSUES = {
         "Atheros support is limited to older cards",
     "AirportItlwm не существует для этой macOS — будет itlwm":
         "AirportItlwm does not exist for this macOS — itlwm will be used",
+    "AX201/AX211/AX411 это CNVio2: требуют Intel PCH, на AMD Wi-Fi не заведётся":
+        "AX201/AX211/AX411 are CNVio2: they need the Intel PCH, on AMD the "
+        "Wi-Fi won't start",
     "Тачпад отключён в выборе": "Touchpad is disabled in the selection",
     "Нужны VoodooI2C + сателлит по модели тачпада":
         "VoodooI2C plus a model-specific satellite kext is required",
@@ -520,13 +682,31 @@ def build_profile(selection: ManualSelection) -> HardwareProfile:
         candidates = layouts_for(audio_codec)
         profile.audio.layout_candidates = list(candidates)
         profile.audio.layout_id = recommended(audio_codec)
-    wifi = (selection.wifi or "").lower()
-    has_bt = wifi in ("intel", "broadcom")
+    wifi_key = (selection.wifi or "").lower()
+    wmodel = WIFI_MODEL_BY_KEY.get(wifi_key)
+    if wmodel is not None and wmodel.family:
+        # Конкретная модель: имя для wifi_bt, свой Bluetooth и свой потолок.
+        wifi_chipset = wmodel.family
+        wifi_name = wmodel.adapter
+        bt_chipset = ("broadcom" if wmodel.bt in ("native", "broadcom")
+                      else ("intel" if wmodel.bt == "intel" else ""))
+        has_bt = bool(wmodel.bt)
+        bt_native = wmodel.bt == "native"
+    else:
+        # Легаси/неизвестный ключ («mediatek», «realtek», «qualcomm» и т.п.):
+        # чипсет как есть, Bluetooth только у Intel/Broadcom, без нативности.
+        wifi_chipset = wifi_key
+        wifi_name = ""
+        has_bt = wifi_key in ("intel", "broadcom")
+        bt_chipset = wifi_key if has_bt else ""
+        bt_native = False
     profile.net = NetInfo(eth_chipset=selection.ethernet,
                           eth_name=selection.ethernet.upper(),
-                          wifi_chipset=wifi,
-                          bt_chipset=wifi if has_bt else "",
-                          has_bt=has_bt)
+                          wifi_chipset=wifi_chipset,
+                          wifi_name=wifi_name,
+                          bt_chipset=bt_chipset,
+                          has_bt=has_bt,
+                          bt_native_apple=bt_native)
     profile.storage = StorageInfo(nvme_present=bool(selection.nvme),
                                   sata_present=True)
     profile.has_thunderbolt = bool(selection.thunderbolt)
@@ -584,6 +764,20 @@ def review(profile: HardwareProfile, macos_target: str = "",
             "Для этого Wi-Fi нет драйвера: USB-адаптер или замена модуля")
     if profile.net.wifi_chipset == "atheros":
         add("warn", "wifi_atheros", "Поддержка Atheros ограничена старыми картами")
+    # Потолок конкретной модели: старее — Wi-Fi не заведётся.
+    option = wifi_option_for_profile(profile.net)
+    if option is not None and option.max_macos and macos_target:
+        from .kexts import _macos_idx
+        limit = _macos_idx(option.max_macos)
+        if limit >= 0 and _macos_idx(macos_target) > limit:
+            add("err", "wifi_model_range",
+                f"Модель {option.adapter or option.title} работает до "
+                f"{option.max_macos} — на {macos_target} Wi-Fi не заведётся")
+    if profile.net.wifi_chipset == "intel" and profile.cpu.vendor == "amd":
+        from .wifi_bt import needs_intel_cnvi
+        if needs_intel_cnvi(getattr(profile.net, "wifi_name", "")):
+            add("err", "wifi_cnvi_amd",
+                "AX201/AX211/AX411 это CNVio2: требуют Intel PCH, на AMD Wi-Fi не заведётся")
     if profile.net.wifi_chipset == "intel" and wifi_mode == "airport" and macos_target:
         from .kexts import _macos_idx
         if _macos_idx(macos_target) > _macos_idx("sonoma"):

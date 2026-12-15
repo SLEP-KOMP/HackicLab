@@ -145,6 +145,7 @@ def run_ocvalidate(config_path: Path, ocvalidate: Optional[Path] = None) -> OCVR
         mnote = _NOTE_VERSION_RE.search(out)
         tool_version = mnote.group(1) if mnote else ""
 
+    unknown: list = []
     for ln in lines:
         s = ln.strip()
         if not s:
@@ -153,6 +154,10 @@ def run_ocvalidate(config_path: Path, ocvalidate: Optional[Path] = None) -> OCVR
             version_note = s
             continue
         low = s.lower()
+        if low.startswith("completed validating"):
+            continue
+        if re.match(r"^check\w+\s+returns\s+\d+\s+errors?[.!]?$", low):
+            continue
         if low.startswith(("missing key", "osbs:")):
             missing.append(s)
         elif low.startswith("ocvalidate") and "compatible" in low:
@@ -165,6 +170,11 @@ def run_ocvalidate(config_path: Path, ocvalidate: Optional[Path] = None) -> OCVR
         elif "error:" in low:
             schema.append(s)
             errors.append(s)
+        else:
+            unknown.append(s)
+    if r.returncode != 0 and unknown:
+        schema.extend(unknown)
+        errors.extend(unknown)
 
     # ocvalidate: код возврата 0 == схема корректна; ошибки «Missing key» считаем
     # несовершенством схемы, а не блокирующими дефектами конфига.

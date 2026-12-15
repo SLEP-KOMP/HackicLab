@@ -77,6 +77,9 @@ class OptionsPanel(QWidget):
         self._menu_group = QGroupBox(tr.t("options.menu_title"))
         mv = QVBoxLayout(self._menu_group)
         self.gui_chk = QCheckBox(tr.t("build.gui_picker"))
+        # Графическое меню OpenCanopy — современный вариант по умолчанию;
+        # текстовое остаётся выбором пользователя, если галочку снять.
+        self.gui_chk.setChecked(True)
         self.gui_chk.toggled.connect(self._gui_toggled)
         mv.addWidget(self.gui_chk)
         gui_hint = _muted(self, tr.t("build.gui_picker_desc"))
@@ -163,12 +166,6 @@ class OptionsPanel(QWidget):
         dgpu_hint = _muted(self, tr.t("wizard.options.dgpu_desc"))
         dgpu_hint.setWordWrap(True)
         ev.addWidget(dgpu_hint)
-        self.legacy_chk = QCheckBox(tr.t("options.legacy_boot"))
-        self.legacy_chk.toggled.connect(self._emit)
-        ev.addWidget(self.legacy_chk)
-        legacy_hint = _muted(self, tr.t("options.legacy_boot_desc"))
-        legacy_hint.setWordWrap(True)
-        ev.addWidget(legacy_hint)
         v.addWidget(extras)
 
         # --- кексты, которых нет в релизах GitHub ---
@@ -280,10 +277,6 @@ class OptionsPanel(QWidget):
     def disable_dgpu(self) -> bool:
         return bool(self.dgpu_chk.isChecked())
 
-    def legacy_boot(self) -> bool:
-        """BIOS-загрузка: OpenLegacyBoot + HfsPlusLegacy для старых плат."""
-        return bool(self.legacy_chk.isChecked())
-
     def patch_ids(self):
         """None — «Авто» (apply everything the profile needs)."""
         if self.patch_auto.isChecked():
@@ -303,7 +296,6 @@ class OptionsPanel(QWidget):
             "dual_boot": self.dual_boot(),
             "thunderbolt": self.thunderbolt(),
             "disable_dgpu": self.disable_dgpu(),
-            "legacy_boot": self.legacy_boot(),
             "smbios_model": self.smbios_model(),
             "patches": self.patch_ids(),
         }

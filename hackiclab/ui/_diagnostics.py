@@ -145,16 +145,21 @@ class DiagnosticsMixin:
         self.diag_status.setText(tr.t(key))
 
     def _on_page_shown(self, index: int) -> None:
-        """Обновляет превью при открытии настроек: профиль мог появиться позже."""
+        """Обновляет превью настроек и список USB при открытии вкладки."""
         page = getattr(self, "page_settings", None)
-        if page is None or not hasattr(self, "diag_preview"):
-            return
-        try:
-            if self._page_index(page) != index:
-                return
-        except Exception:
-            return
-        self._diag_refresh(silent=True)
+        if page is not None and hasattr(self, "diag_preview"):
+            try:
+                if self._page_index(page) == index:
+                    self._diag_refresh(silent=True)
+            except Exception:
+                pass
+        usb_page = getattr(self, "page_usb", None)
+        if usb_page is not None and hasattr(self, "_usb_refresh"):
+            try:
+                if self._page_index(usb_page) == index:
+                    self._usb_refresh()
+            except Exception:
+                pass
 
     # ── действия ──────────────────────────────────────────────────────────
 

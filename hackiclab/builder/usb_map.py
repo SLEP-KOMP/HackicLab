@@ -356,6 +356,15 @@ def download_usbtoolbox_zip(dest_dir: Path, log=None) -> Optional[Path]:
         if log:
             log(msg)
 
+    out_dir = Path(dest_dir)
+    if out_dir.is_dir():
+        for existing in sorted(out_dir.glob("*.zip")):
+            try:
+                if (existing.is_file() and existing.stat().st_size > 0
+                        and "windows" in existing.name.lower()):
+                    return existing
+            except OSError:
+                continue
     _log("Ищу USBToolBox на GitHub…")
     try:
         raw = download_bytes(
@@ -382,7 +391,6 @@ def download_usbtoolbox_zip(dest_dir: Path, log=None) -> Optional[Path]:
         _log("В релизах USBToolBox нет Windows-архива", "warn")
         return None
 
-    out_dir = Path(dest_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / (asset.get("name") or "USBToolBox-Windows.zip")
     size = asset.get("size") or 0
@@ -410,6 +418,10 @@ def extract_usbdump(zip_path: Path, dest_dir: Path) -> Optional[Path]:
             dest = Path(dest_dir)
             dest.mkdir(parents=True, exist_ok=True)
             out = dest / "usbdump.exe"
+            info = z.getinfo(candidates[0])
+            if (out.is_file() and info.file_size > 0
+                    and out.stat().st_size == info.file_size):
+                return out
             with z.open(candidates[0]) as src, open(out, "wb") as dst:
                 shutil.copyfileobj(src, dst)
             return out

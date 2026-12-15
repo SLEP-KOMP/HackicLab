@@ -589,28 +589,6 @@ CONFIGS = (*CONFIGS,
         macos_min="Big Sur", macos_max="Sonoma",
     ),
     HwConfig(
-        "intel_core2_duo",
-        CAT_DESKTOP_INTEL,
-        "Intel Core 2 Duo E8400 + Radeon HD 5770",
-        "Intel Core 2 Duo E8400 + Radeon HD 5770",
-        cpu="Intel Core 2 Duo E8400 / Core 2 Quad Q9400",
-        gpu="Radeon HD 5770",
-        macos="High Sierra 10.13",
-        status=STATUS_LIMITED,
-        kexts=("FakeSMC", "WhateverGreen", "AppleALC", "RealtekRTL8111"),
-        ssdts=("SSDT-EC",),
-        quirks=("Kernel: AppleCpuPmCfgLock",),
-        note="Core 2 Duo/Quad (Penryn, SSE4.1): максимум High Sierra. "
-             "Используется FakeSMC вместо VirtualSMC, встроенная графика не "
-             "работает — нужна дискретная карта с поддержкой High Sierra.",
-        note_en="Core 2 Duo/Quad (Penryn, SSE4.1): High Sierra is the ceiling. "
-                "Uses FakeSMC instead of VirtualSMC; the iGPU is unsupported, so a "
-                "discrete GPU with High Sierra support is required.",
-        sources=("oc_guide", "gpu_guide"),
-        vendor="intel", generation=0, platform="desktop", dgpu="68B8",
-        macos_min="High Sierra", macos_max="High Sierra",
-    ),
-    HwConfig(
         "intel_z690_12900k",
         CAT_DESKTOP_INTEL,
         "Gigabyte Z690 Aorus Elite DDR4 · i9-12900K + RX 580",
@@ -2096,37 +2074,6 @@ CONFIGS = (*CONFIGS,
         vendor="intel", generation=11, platform="laptop",
         igpu="9A49",
         macos_min="Big Sur", macos_max="Sequoia",
-    ),
-    HwConfig(
-        "intel_lga775_legacy",
-        CAT_DESKTOP_INTEL,
-        "LGA775 · Core 2 Quad + Radeon HD 5450 (легаси-загрузка)",
-        "LGA775 · Core 2 Quad + Radeon HD 5450 (legacy boot)",
-        cpu="Intel Core 2 Quad Q9650 / Q6600 (Core2, LGA775)",
-        gpu="Radeon HD 5450 (дискретная: GMA 4500 у macOS драйвера не имеет)",
-        macos="Mountain Lion 10.8 – High Sierra 10.13",
-        status=STATUS_LIMITED,
-        kexts=("FakeSMC", "Lilu", "WhateverGreen", "AppleALC",
-               "RealtekRTL8111", "IntelMausiEthernet", "telemetrap"),
-        ssdts=("SSDT-EC", "SSDT-HPET"),
-        quirks=("Booter: RebuildAppleMemoryMap",
-                "Отметить «Легаси-загрузка (BIOS)»: OpenLegacyBoot + HfsPlusLegacy"),
-        note="Пак из архива грузится на старых платах через BIOS, а не UEFI: "
-             "включите в опциях сборки «Легаси-загрузка (BIOS)», и сборщик сам "
-             "положит OpenLegacyBoot.efi и HfsPlusLegacy.efi. Вместо MaLd0n.aml "
-             "из пака используются штатные SSDT-EC и SSDT-HPET по DSDT. Core2 без "
-             "SSE4.2 на Mojave и новее не стартует без telemetrap, а встроенная "
-             "GMA 4500 не работает — нужна дискретная карта до High Sierra.",
-        note_en="The pack boots old boards through BIOS, not UEFI: tick "
-                "\"Legacy boot (BIOS)\" in the build options and the builder "
-                "places OpenLegacyBoot.efi and HfsPlusLegacy.efi itself. The "
-                "pack's MaLd0n.aml is replaced by the generated SSDT-EC and "
-                "SSDT-HPET. Core2 without SSE4.2 needs telemetrap for Mojave "
-                "and newer, and GMA 4500 is unsupported: use a discrete GPU.",
-        sources=("oc_guide", "gpu_guide", "ssdttime"),
-        url="https://dortania.github.io/OpenCore-Install-Guide/config.plist/sandy-bridge.html",
-        vendor="intel", generation=0, platform="desktop",
-        macos_min="Mountain Lion", macos_max="High Sierra",
     ),
     HwConfig(
         "ws_x79_sandy_e",

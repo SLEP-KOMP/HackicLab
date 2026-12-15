@@ -130,6 +130,22 @@ class ReviewTests(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(ceiling, "Tahoe")
 
+    def test_wifi_model_range_and_cnvio_warnings(self):
+        # AR9285 работает до High Sierra: на Sequoia это ошибка.
+        old = manual_hw.build_profile(manual_hw.ManualSelection(wifi="ar9285"))
+        keys = [i["key"] for i in manual_hw.review(old, "Sequoia")["issues"]]
+        self.assertIn("wifi_model_range", keys)
+        # AX211 (CNVio2) на AMD не заведётся.
+        amd = manual_hw.build_profile(manual_hw.ManualSelection(
+            cpu="amd-zen2d", gpu="amd", wifi="intel-ax211"))
+        keys = [i["key"] for i in manual_hw.review(amd, "Sequoia")["issues"]]
+        self.assertIn("wifi_cnvi_amd", keys)
+        # Тот же AX211 на Intel — без такой ошибки.
+        intel = manual_hw.build_profile(manual_hw.ManualSelection(
+            cpu="intel-9d", wifi="intel-ax211"))
+        keys = [i["key"] for i in manual_hw.review(intel, "Sequoia")["issues"]]
+        self.assertNotIn("wifi_cnvi_amd", keys)
+
     def test_smbios_options_follow_platform(self):
         laptop = manual_hw.build_profile(manual_hw.ManualSelection(
             cpu="intel-8kr", laptop=True))
@@ -269,7 +285,7 @@ class FillFromScanTests(unittest.TestCase):
             profile.dgpu = GPUInfo(name="Radeon RX 580", vendor="amd", device_id="6FDF")
             profile.audio = AudioInfo(codec="ALC1220")
             profile.net = NetInfo(eth_chipset="i211", wifi_chipset="broadcom",
-                                  bt_native_apple=True)
+                                  wifi_name="BCM94360CD", bt_native_apple=True)
             profile.storage = StorageInfo(nvme_present=True)
             window.profile = profile
 
@@ -282,7 +298,7 @@ class FillFromScanTests(unittest.TestCase):
             self.assertEqual(window.manual_gpu.currentData(), "6fdf")
             self.assertEqual(window.manual_audio.text(), "ALC1220")
             self.assertEqual(window.manual_eth.currentData(), "i211")
-            self.assertEqual(window.manual_wifi.currentData(), "broadcom")
+            self.assertEqual(window.manual_wifi.currentData(), "bcm94360cd")
             self.assertTrue(window.manual_nvme.isChecked())
             self.assertTrue(window.manual_cpu.isEditable())
             # регресс: список патчей должен заполниться сразу, без «Обновить список»
@@ -295,6 +311,80 @@ class FillFromScanTests(unittest.TestCase):
             # регресс: на странице один селектор macOS, а не два
             self.assertFalse(hasattr(window, "manual_macos"))
 
+        finally:
+            window.close()
+            window.deleteLater()
+
+    def test_fill_uses_supported_wifi_even_if_disabled(self):
+        """Отключённый в Windows Broadcom всё равно попадает в ручную форму."""
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile, NetInfo
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            profile = HardwareProfile(platform="desktop")
+            profile.cpu = CPUInfo(name="AMD Ryzen 5 3600", vendor="amd",
+                                  generation=10, core_count=6)
+            profile.net = NetInfo(
+                wifi_name="Broadcom 802.11ac Network Adapter",
+                wifi_chipset="broadcom",
+                wifi_pci_id="14e4-43a0",
+                ignored_wifi=["MediaTek Wi-Fi 7 MT7925 Wireless LAN Card"],
+                wifi_inactive=True,
+            )
+            window.profile = profile
+
+            window._manual_from_scan()
+
+            self.assertEqual(window.manual_wifi.currentData(), "bcm4360")
+            self.assertEqual(window.manual_wifi.toolTip(), "")
+            self.assertIn("отключён", window.manual_scan_hint.text())
+            # Внутри списка — конкретные модели, а не четыре семейства.
+            texts = [window.manual_wifi.itemText(i)
+                     for i in range(window.manual_wifi.count())]
+            self.assertTrue(any("AX210" in text for text in texts))
+            self.assertTrue(any("BCM94360" in text for text in texts))
+            # Описания под полем больше нет — только подсказка при наведении.
+            self.assertFalse(hasattr(window, "manual_wifi_note"))
+        finally:
+            window.close()
+            window.deleteLater()
+
+    def test_fill_selects_concrete_intel_model(self):
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile, NetInfo
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            profile = HardwareProfile(platform="desktop")
+            profile.cpu = CPUInfo(name="Intel Core i5-10400", vendor="intel",
+                                  generation=10, core_count=6)
+            profile.net = NetInfo(wifi_name="Intel(R) Wi-Fi 6 AX200 160MHz",
+                                  wifi_chipset="intel")
+            window.profile = profile
+
+            window._manual_from_scan()
+
+            self.assertEqual(window.manual_wifi.currentData(), "intel-ax200")
+            self.assertEqual(window.manual_profile.net.wifi_name, "Intel AX200")
+            self.assertEqual(window.manual_wifi.toolTip(), "")
+        finally:
+            window.close()
+            window.deleteLater()
+
+    def test_wifi_combo_headers_are_not_selectable(self):
+        from PySide6.QtCore import Qt
+
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            combo = window.manual_wifi
+            headers = [combo.model().item(i) for i in range(combo.count())
+                       if combo.model().item(i).text() in ("Intel", "Broadcom", "Atheros")]
+            self.assertEqual(len(headers), 3)
+            for item in headers:
+                self.assertFalse(item.flags() & Qt.ItemFlag.ItemIsEnabled)
         finally:
             window.close()
             window.deleteLater()

@@ -130,6 +130,33 @@ class ValidateTilesTests(unittest.TestCase):
         self.assertEqual(_efi_root_for(r"C:\build\oc-lab\EFI"), Path(r"C:\build\oc-lab"))
         self.assertEqual(_efi_root_for(r"C:\build\oc-lab\efi"), Path(r"C:\build\oc-lab"))
 
+    def test_broadcom_bt_warning_only_for_third_party(self):
+        """Нативный Apple BT (05AC) не требует BrcmPatchRAM — предупреждения нет."""
+        from PySide6.QtWidgets import QLabel
+
+        from hackiclab.scanner.models import HardwareProfile, NetInfo
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            profile = HardwareProfile(platform="desktop")
+            profile.net = NetInfo(wifi_name="Broadcom 802.11ac Network Adapter",
+                                  wifi_chipset="broadcom", wifi_pci_id="14e4-43a0",
+                                  bt_chipset="broadcom", has_bt=True,
+                                  bt_native_apple=True)
+            window.profile = profile
+            window._refresh_validate_hw()
+            texts = [lbl.text() for lbl in window.val_hw_card.findChildren(QLabel)]
+            self.assertFalse(any("BrcmPatchRAM3" in t for t in texts), texts)
+
+            profile.net.bt_native_apple = False
+            window._refresh_validate_hw()
+            texts = [lbl.text() for lbl in window.val_hw_card.findChildren(QLabel)]
+            self.assertTrue(any("BrcmPatchRAM3" in t for t in texts), texts)
+        finally:
+            window.close()
+            window.deleteLater()
+
     def test_manual_build_makes_validation_see_config(self):
         from pathlib import Path
         from types import SimpleNamespace

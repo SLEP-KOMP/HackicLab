@@ -20,7 +20,7 @@ MANIFEST_NAME = ".hackiclab-manifest.json"
 SCHEMA = 1
 
 
-def sha256_file(path: Path, block_size: int = 1 << 16) -> str:
+def sha256_file(path: Path, block_size: int = 1 << 20) -> str:
     digest = hashlib.sha256()
     with Path(path).open("rb") as handle:
         for chunk in iter(lambda: handle.read(block_size), b""):

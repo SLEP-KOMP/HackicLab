@@ -529,17 +529,24 @@ QPushButton:disabled {{
     background: {p.surface}; color: {p.muted}; border-color: {p.muted};
 }}
 QPushButton#ghost, QPushButton#chip, QPushButton#optionCard,
-QPushButton#cornerBtn {{
+QPushButton#cornerBtn, QPushButton#socialButton {{
     background: {p.surface}; color: {p.text}; border: 1px solid {p.text};
 }}
 QPushButton#ghost:hover, QPushButton#chip:hover, QPushButton#optionCard:hover,
 QPushButton#cornerBtn:hover, QPushButton#cornerBtn:checked,
+QPushButton#socialButton:hover, QPushButton#socialButton:focus,
 QPushButton#ghost:focus, QPushButton#chip:focus, QPushButton#optionCard:focus,
 QPushButton#cornerBtn:focus {{
     background: {p.accent}; color: {p.accent_text}; border-color: {p.accent};
 }}
 QPushButton#chip:checked, QPushButton#optionCard:checked {{
     background: {p.accent}; color: {p.accent_text}; border-color: {p.accent};
+}}
+QPushButton#optionCard:hover, QPushButton#optionCard:focus {{
+    background: {hover}; color: {p.text}; border-color: {p.accent};
+}}
+QPushButton#optionCard:checked {{
+    background: {soft}; color: {p.text}; border: 2px solid {p.accent};
 }}
 QLabel#donateHeroText, QLabel#donateMethodText {{ color: {p.text}; }}
 """
@@ -592,13 +599,13 @@ QScrollArea > QWidget > QWidget {{ background: transparent; }}
 }}
 #stepChip:hover {{ border-color: {p.accent}; color: {p.text}; }}
 QPushButton#optionCard {{
-    text-align: left; padding: 10px 14px; background: {surface}; color: {p.text};
-    border: 1px solid {border}; border-radius: 10px; font-weight: 500;
+    text-align: left; padding: 12px 16px; background: {surface}; color: {p.text};
+    border: 1px solid {border}; border-radius: 12px; font-weight: 500;
 }}
 QPushButton#optionCard:hover {{ border-color: {p.accent}; background: {hover}; }}
 QPushButton#optionCard:focus {{ border-color: {p.accent}; background: {hover}; }}
 QPushButton#optionCard:checked {{
-    border: 1px solid {p.accent}; background: {soft}; font-weight: 600;
+    border: 2px solid {p.accent}; background: {soft}; font-weight: 600;
 }}
 QPushButton {{
     background: {_accent(p)}; color: {p.accent_text}; border: none;
@@ -615,6 +622,13 @@ QPushButton#ghost {{
 QPushButton#ghost:hover {{ background: {hover}; border-color: {p.accent}; }}
 QPushButton#ghost:focus {{ background: {hover}; border-color: {p.accent}; }}
 QPushButton#ghost:disabled {{ background: transparent; color: {p.muted}; }}
+QPushButton#socialButton {{
+    background: {surface}; border: 1px solid {border}; color: {p.text};
+    padding: 9px 16px; font-weight: 600; text-align: left;
+}}
+QPushButton#socialButton:hover {{ background: {hover}; border-color: {p.accent}; }}
+QPushButton#socialButton:focus {{ background: {hover}; border-color: {p.accent}; }}
+QPushButton#socialButton:pressed {{ background: {soft}; border-color: {p.accent}; }}
 QPushButton#cornerBtn {{
     background: {surface}; color: {p.text}; border: 1px solid {border};
     border-radius: 8px; padding: 7px 4px; font-size: 12px; font-weight: 500;
@@ -643,6 +657,7 @@ QPushButton#chip:checked {{
     border-radius: {RADIUS_L}px;
 }}
 QLabel#h1 {{ font-size: {FONT_H1}px; font-weight: 800; letter-spacing: -0.3px; color: {p.text}; }}
+QLabel#aboutName {{ font-size: 28px; font-weight: 800; letter-spacing: -0.2px; color: {p.text}; }}
 QLabel#tileValue {{ font-size: {FONT_TILE}px; font-weight: 700; color: {p.text}; }}
 QLabel#h2 {{ font-size: {FONT_H2}px; font-weight: 700; color: {p.text}; letter-spacing: 0.2px; }}
 QLabel#val {{ font-size: 13px; color: {p.text}; }}

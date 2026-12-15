@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
+    QLabel,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -29,7 +31,6 @@ from PySide6.QtWidgets import (
 from .. import BUILD, __version__, uistate
 from ..i18n import LANGS, tr
 from ..themes import BASE_THEMES, BUILTIN_THEMES, accent_text_on
-from ..versioning import file_version_text
 from ._common import _h2, _muted, _release_notes_text, _val
 from ._workers import UpdateCheckWorker, UpdateDownloadWorker
 from .theme_tiles import MonitorButton
@@ -54,7 +55,40 @@ def _check_icon(mark: str) -> QIcon:
     return QIcon(pix)
 
 
+def _asset_path(*parts: str) -> Path:
+    """Путь к ассету пакета — работает из исходников и из onefile-EXE."""
+    bundled = getattr(sys, "_MEIPASS", None)
+    if bundled:
+        base = Path(bundled) / "hackiclab" / "assets"
+    else:
+        base = Path(__file__).resolve().parents[2] / "hackiclab" / "assets"
+    return base / Path(*parts)
+
+
 class SettingsMixin:
+    _COMMUNITY_VK_URL = "https://vk.ru/hackiclab"
+    _COMMUNITY_TG_URL = "https://t.me/+1i2afjeSEoxMTEy"
+    _COMMUNITY_BOT_URL = "https://t.me/hackiclab_bot"
+
+    def _open_external(self, url: str) -> None:
+        QDesktopServices.openUrl(QUrl(url))
+
+    def _social_button(self, parent, icon: str, label_key: str,
+                       tip_key: str, url: str) -> QPushButton:
+        """Кнопка-ссылка на сообщество с узнаваемой иконкой VK/Telegram."""
+        btn = QPushButton(tr.t(label_key), parent)
+        btn.setObjectName("socialButton")
+        icon_path = _asset_path("brands", icon)
+        if icon_path.is_file():
+            btn.setIcon(QIcon(str(icon_path)))
+        btn.setIconSize(QSize(22, 22))
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.setToolTip(tr.t(tip_key))
+        btn.setMinimumHeight(42)
+        btn.clicked.connect(
+            lambda _checked=False, target=url: self._open_external(target))
+        return btn
+
     def _build_settings(self):
         root = QWidget()
         outer = QVBoxLayout(root); outer.setContentsMargins(0, 0, 0, 0)
@@ -236,6 +270,26 @@ class SettingsMixin:
         v.addWidget(gb_upd)
         self._pending_update = None
 
+        # Сообщество и связь: VK и Telegram рядом с обновлениями и диагностикой.
+        gb_comm = QGroupBox(tr.t("settings.community"))
+        cv = QVBoxLayout(gb_comm)
+        comm_desc = _muted(page, tr.t("settings.community_desc"))
+        comm_desc.setWordWrap(True)
+        cv.addWidget(comm_desc)
+        comm_row = QHBoxLayout()
+        comm_row.setSpacing(8)
+        self.settings_vk_btn = self._social_button(
+            gb_comm, "vk.png", "settings.community_vk",
+            "settings.community_vk_tip", self._COMMUNITY_VK_URL)
+        self.settings_tg_btn = self._social_button(
+            gb_comm, "telegram.png", "settings.community_tg",
+            "settings.community_tg_tip", self._COMMUNITY_TG_URL)
+        comm_row.addWidget(self.settings_vk_btn)
+        comm_row.addWidget(self.settings_tg_btn)
+        comm_row.addStretch()
+        cv.addLayout(comm_row)
+        v.addWidget(gb_comm)
+
         # Диагностика: отчёт для поддержки, только локально (см. telemetry).
         self._build_diagnostics_section(page, v)
 
@@ -407,26 +461,51 @@ class SettingsMixin:
         v = QVBoxLayout(body); v.setContentsMargins(28, 24, 28, 24)
         self._page_header(body, v, "about.title", "about.subtitle")
 
-        # Витрина: версия, описание и ссылки (имя уже в заголовке страницы)
+        # Витрина: логотип, версия, описание и основные ссылки.
         hero = self._card(body)
-        hv = QVBoxLayout(hero); hv.setSpacing(8)
-        meta = _muted(body, f"{tr.t('about.version')} {__version__}  ·  "
-                            f"{tr.t('about.file_version').format(version=file_version_text(__version__, BUILD))}"
-                            f"  ·  {tr.t('about.license')}")
-        hv.addWidget(meta)
-        tagline = _muted(body, tr.t("about.tagline")); tagline.setWordWrap(True)
-        hv.addWidget(tagline)
+        hv = QVBoxLayout(hero); hv.setSpacing(12)
+        top = QHBoxLayout(); top.setSpacing(16)
+        logo = QLabel(hero)
+        logo.setObjectName("aboutLogo")
+        logo.setFixedSize(88, 88)
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo_pix = QPixmap(str(_asset_path("branding", "logo-512.png")))
+        if not logo_pix.isNull():
+            logo_pix = logo_pix.scaled(
+                176, 176, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation)
+            logo_pix.setDevicePixelRatio(2.0)
+            logo.setPixmap(logo_pix)
+        top.addWidget(logo, 0, Qt.AlignmentFlag.AlignTop)
+        info = QVBoxLayout(); info.setSpacing(4)
+        app_name = QLabel("HackicLab", hero)
+        app_name.setObjectName("aboutName")
+        info.addWidget(app_name)
+        meta = _muted(hero, tr.t("about.version_build").format(
+            version=__version__, build=BUILD,
+            license=tr.t("about.license")))
+        info.addWidget(meta)
+        tagline = _muted(hero, tr.t("about.tagline")); tagline.setWordWrap(True)
+        info.addWidget(tagline)
+        info.addWidget(_muted(hero, tr.t("about.platform")))
+        top.addLayout(info, 1)
+        hv.addLayout(top)
+
         links = QHBoxLayout(); links.setSpacing(8)
-        for key, url in (
-            ("about.link_github", "https://github.com/SLEP-KOMP/HackicLab"),
-            ("about.link_releases", "https://github.com/SLEP-KOMP/HackicLab/releases"),
-            ("about.link_issues", "https://github.com/SLEP-KOMP/HackicLab/issues"),
+        for key, url, primary in (
+            ("about.link_release_latest",
+             "https://github.com/SLEP-KOMP/HackicLab/releases/latest", True),
+            ("about.link_github",
+             "https://github.com/SLEP-KOMP/HackicLab", False),
+            ("about.link_issues",
+             "https://github.com/SLEP-KOMP/HackicLab/issues", False),
         ):
-            btn = QPushButton(tr.t(key))
-            btn.setObjectName("ghost")
+            btn = QPushButton(tr.t(key), hero)
+            if not primary:
+                btn.setObjectName("ghost")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(
-                lambda _checked=False, target=url: QDesktopServices.openUrl(QUrl(target)))
+                lambda _checked=False, target=url: self._open_external(target))
             links.addWidget(btn)
         links.addStretch()
         hv.addLayout(links)
@@ -451,6 +530,40 @@ class SettingsMixin:
             fv.addWidget(item)
         v.addWidget(c_feat)
 
+        # Сообщество и связь
+        c_comm = self._card(body)
+        cv = QVBoxLayout(c_comm); cv.setSpacing(8)
+        cv.addWidget(_h2(body, tr.t("about.community")))
+        comm_note = _muted(body, tr.t("about.community_text"))
+        comm_note.setWordWrap(True)
+        cv.addWidget(comm_note)
+        comm_row = QHBoxLayout(); comm_row.setSpacing(8)
+        self.about_vk_btn = self._social_button(
+            c_comm, "vk.png", "about.community_vk",
+            "about.community_vk_tip", self._COMMUNITY_VK_URL)
+        self.about_tg_btn = self._social_button(
+            c_comm, "telegram.png", "about.community_tg",
+            "about.community_tg_tip", self._COMMUNITY_TG_URL)
+        comm_row.addWidget(self.about_vk_btn)
+        comm_row.addWidget(self.about_tg_btn)
+        comm_row.addStretch()
+        cv.addLayout(comm_row)
+        bot_row = QHBoxLayout(); bot_row.setSpacing(8)
+        self.about_bot_btn = QPushButton(tr.t("about.community_bot"), c_comm)
+        self.about_bot_btn.setObjectName("ghost")
+        bot_icon = _asset_path("brands", "telegram.png")
+        if bot_icon.is_file():
+            self.about_bot_btn.setIcon(QIcon(str(bot_icon)))
+        self.about_bot_btn.setIconSize(QSize(18, 18))
+        self.about_bot_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.about_bot_btn.setToolTip(tr.t("about.community_bot_tip"))
+        self.about_bot_btn.clicked.connect(
+            lambda _checked=False: self._open_external(self._COMMUNITY_BOT_URL))
+        bot_row.addWidget(self.about_bot_btn)
+        bot_row.addStretch()
+        cv.addLayout(bot_row)
+        v.addWidget(c_comm)
+
         # Технологии
         c_tech = self._card(body)
         tv = QVBoxLayout(c_tech)
@@ -460,9 +573,7 @@ class SettingsMixin:
         tv.addSpacing(6)
         import PySide6
 
-        tv.addWidget(_muted(body, f"{tr.t('about.version')} {__version__}  ·  "
-                                  f"{tr.t('about.file_version').format(version=file_version_text(__version__, BUILD))}  ·  "
-                                  f"PySide6 {PySide6.__version__}  ·  "
+        tv.addWidget(_muted(body, f"Python · PySide6 {PySide6.__version__} · "
                                   f"{tr.t('about.license')}"))
         v.addWidget(c_tech)
 

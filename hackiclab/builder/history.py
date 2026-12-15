@@ -66,13 +66,17 @@ def get(entry_id: str, root: Optional[Path] = None) -> Optional[HistoryEntry]:
         return None
 
 
-def list_entries(root: Optional[Path] = None) -> list[HistoryEntry]:
-    """Все записи истории, новые сверху."""
+def list_entries(root: Optional[Path] = None,
+                 limit: Optional[int] = None) -> list[HistoryEntry]:
+    """Записи истории, новые сверху; limit — только последние N."""
     base = Path(root) if root else history_dir()
     if not base.is_dir():
         return []
+    paths = list(base.glob("*.json"))
+    if limit is not None:
+        paths = sorted(paths, key=lambda p: p.name, reverse=True)[:limit]
     entries: list[HistoryEntry] = []
-    for path in base.glob("*.json"):
+    for path in paths:
         try:
             entries.append(HistoryEntry(**json.loads(path.read_text(encoding="utf-8"))))
         except Exception:

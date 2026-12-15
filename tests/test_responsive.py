@@ -26,6 +26,14 @@ class WindowSizeTests(unittest.TestCase):
         self.assertGreaterEqual(w, WINDOW_FLOOR[0])
         self.assertGreaterEqual(h, WINDOW_FLOOR[1])
 
+    def test_large_screen_uses_more_space_but_stays_capped(self):
+        w, h = fit_window_size(2560, 1440)
+        self.assertGreater(w, 1180)
+        self.assertLessEqual(w, 1600)
+        self.assertLessEqual(h, 1000)
+        w4k, h4k = fit_window_size(3840, 2160)
+        self.assertEqual((w4k, h4k), (1600, 1000))
+
     def test_minimum_size_is_below_screen(self):
         for w, h in ((1920, 1080), (1366, 768), (1024, 768)):
             mw, mh = min_window_size(w, h)

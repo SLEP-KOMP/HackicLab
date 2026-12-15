@@ -552,12 +552,16 @@ class ValidateMixin:
             t = _h2(self.val_hw_card, "✔ " + tr.t("validate.wifi_ok"))
             t.setObjectName("ok")
             self.val_hw_box.addWidget(t)
-            if w == "broadcom" and p.net.has_bt:
+            # Нативный Apple Bluetooth (VID 05AC) не нуждается в BrcmPatchRAM:
+            # сборка его не кладёт, и предупреждение было ложным.
+            if (w == "broadcom" and p.net.has_bt
+                    and not p.net.bt_native_apple):
                 self.val_hw_box.addWidget(_val(self.val_hw_card, tr.t("validate.bt_broadcom")))
         from ..knowledge.gpu_support import gpu_note
         from ..knowledge.wifi_bt import note_for as wifi_note
         lang = "en" if tr.current == "en" else "ru"
-        notes = [wifi_note(getattr(p.net, "wifi_name", "") or "").get(lang, "")]
+        notes = [wifi_note(getattr(p.net, "wifi_name", "") or "",
+                           getattr(p.net, "wifi_pci_id", "") or "").get(lang, "")]
         gpu = getattr(p, "dgpu", None) or getattr(p, "igpu", None)
         if gpu is not None:
             notes.append(gpu_note(getattr(gpu, "vendor", ""),

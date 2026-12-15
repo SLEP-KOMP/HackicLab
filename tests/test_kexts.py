@@ -111,6 +111,40 @@ class ReleaseFileTests(unittest.TestCase):
                                             target_macos=target),
                         "itlwm_v2.3.0_stable.kext.zip")
 
+    def test_fakesmc_laptop_has_no_virtualsmc_battery_plugin(self):
+        profile = HardwareProfile(platform="laptop")
+        profile.cpu = CPUInfo(name="Intel Core i5-2520M", vendor="intel",
+                              generation=2, codename="Sandy Bridge")
+        profile.has_touchpad = True
+        profile.touchpad_type = "ps2"
+        names = [e.name for e in select_kexts(profile, target_macos="High Sierra")]
+        self.assertIn("FakeSMC", names)
+        self.assertNotIn("VirtualSMC", names)
+        self.assertNotIn("SMCBatteryManager", names)
+        self.assertIn("ECEnabler", names)
+
+    def test_apu_bundle_names_point_to_real_efi_kexts(self):
+        self.assertEqual(KEXT_DB["Radeonized"].bundle_name, "RembrandtGPU")
+        self.assertEqual(KEXT_DB["NullArc"].bundle_name, "PhxBringup")
+
+    def test_voodooi2c_archive_is_downloaded(self):
+        # Все спутники internal, но сам VoodooI2C должен тянуть архив.
+        self.assertFalse(KEXT_DB["VoodooI2C"].internal)
+        self.assertTrue(KEXT_DB["VoodooI2CHID"].internal)
+        profile = HardwareProfile(platform="laptop")
+        profile.cpu = CPUInfo(name="Intel Core i7-8550U", vendor="intel",
+                              generation=8, codename="Kaby Lake-R")
+        profile.has_touchpad = True
+        profile.touchpad_type = "i2c"
+        names = [e.name for e in select_kexts(profile, target_macos="Sonoma")]
+        self.assertIn("VoodooI2C", names)
+        self.assertIn("VoodooI2CHID", names)
+
+    def test_checksum_asset_is_not_picked_over_zip(self):
+        picked = dl_mod.pick_release_asset([
+            "Radeonized-0.1.1.zip", "Radeonized-0.1.1.zip.sha256"])
+        self.assertEqual(picked, "Radeonized-0.1.1.zip")
+
     def test_bluetoolfixup_is_downloadable_for_intel_bt(self):
         # На Monterey+ BlueToolFixup нужен и Intel BT: если он internal,
         # архив BrcmPatchRAM не качается и файла в EFI нет.
@@ -242,12 +276,31 @@ class HeliPortTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
+        patcher = mock.patch.object(dl_mod, "cache_dir", return_value=self.tmp / "cache")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_heliport_uses_cached_dmg_without_network(self):
+        cache = self.tmp / "cache" / "heliport" / "HeliPort.dmg"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_bytes(b"x" * 1_100_000)
+        with mock.patch.object(dl_mod.GitHubFetcher, "latest_tag",
+                               side_effect=AssertionError("сеть не нужна")), \
+                mock.patch.object(dl_mod, "download_bytes",
+                                  side_effect=AssertionError("сеть не нужна")):
+            out = Downloader().download_heliport(self.tmp / "out")
+        self.assertIsNotNone(out)
+        self.assertTrue(out.is_file())
+
+    _HELIPORT_HTML = (
+        '<a href="/OpenIntelWireless/HeliPort/releases/download/v1.5.0/'
+        'HeliPort.dmg">HeliPort.dmg</a>')
 
     def test_heliport_is_downloaded_and_saved(self):
-        release = {"assets": [{"name": "HeliPort.dmg", "size": 8601948,
-                               "browser_download_url": "https://example.com/HeliPort.dmg"}]}
         data = b"x" * 1_100_000
-        with mock.patch.object(dl_mod.GitHubFetcher, "latest_release", return_value=release), \
+        with mock.patch.object(dl_mod.GitHubFetcher, "latest_tag", return_value="v1.5.0"), \
+                mock.patch.object(Downloader, "_fetch_release_html",
+                                  return_value=self._HELIPORT_HTML), \
                 mock.patch.object(dl_mod, "download_bytes", return_value=data):
             out = Downloader().download_heliport(self.tmp)
         assert out is not None
@@ -255,15 +308,16 @@ class HeliPortTests(unittest.TestCase):
         self.assertEqual(out.stat().st_size, len(data))
 
     def test_heliport_rejects_truncated_file(self):
-        release = {"assets": [{"name": "HeliPort.dmg", "size": 8601948,
-                               "browser_download_url": "https://example.com/HeliPort.dmg"}]}
-        with mock.patch.object(dl_mod.GitHubFetcher, "latest_release", return_value=release), \
+        with mock.patch.object(dl_mod.GitHubFetcher, "latest_tag", return_value="v1.5.0"), \
+                mock.patch.object(Downloader, "_fetch_release_html",
+                                  return_value=self._HELIPORT_HTML), \
                 mock.patch.object(dl_mod, "download_bytes", return_value=b"<html>"):
             self.assertIsNone(Downloader().download_heliport(self.tmp))
 
     def test_heliport_missing_asset(self):
-        with mock.patch.object(dl_mod.GitHubFetcher, "latest_release",
-                               return_value={"assets": []}):
+        with mock.patch.object(dl_mod.GitHubFetcher, "latest_tag", return_value="v1.5.0"), \
+                mock.patch.object(Downloader, "_fetch_release_html",
+                                  return_value="<html>no dmg</html>"):
             self.assertIsNone(Downloader().download_heliport(self.tmp))
 
 
@@ -358,8 +412,9 @@ class AmdAndLegacyWifiTests(unittest.TestCase):
         self.assertTrue(entry.url.startswith("https://"))
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        with mock.patch.object(dl_mod.GitHubFetcher, "latest_tag",
-                               side_effect=AssertionError("тег не нужен")), \
+        with mock.patch.object(dl_mod, "cache_dir", return_value=Path(tmp.name) / "cache"), \
+                mock.patch.object(dl_mod.GitHubFetcher, "latest_tag",
+                                  side_effect=AssertionError("тег не нужен")), \
                 mock.patch.object(dl_mod, "download_bytes", return_value=b"<html>"):
             self.assertIsNone(Downloader().download_kext(entry, Path(tmp.name)))
 
@@ -530,6 +585,56 @@ class HwdbKextTests(unittest.TestCase):
                               generation=13, codename="Raptor Lake")
         names = [e.name for e in select_kexts(profile, target_macos="Sequoia")]
         self.assertIn("CpuTopologyRebuild", names)
+
+
+class DownloadCacheTests(unittest.TestCase):
+    """Повторная сборка не тянет те же архивы из сети каждый раз."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.cache = self.root / "cache"
+        patcher = mock.patch.object(dl_mod, "cache_dir", return_value=self.cache)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _kext_zip(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("Lilu.kext/Contents/Info.plist",
+                       "<plist><dict><key>CFBundleIdentifier</key>"
+                       "<string>as.vit9696.Lilu</string></dict></plist>")
+
+    def test_kext_uses_cached_archive_without_network(self):
+        work = self.cache / "kexts" / "Lilu"
+        zpath = work / "Lilu-1.7.2-RELEASE.zip"
+        self._kext_zip(zpath)
+        dest = self.root / "EFI" / "OC" / "Kexts"
+        with mock.patch.object(dl_mod.GitHubFetcher, "latest_tag",
+                               side_effect=AssertionError("сеть не нужна")), \
+                mock.patch.object(dl_mod, "download_bytes",
+                                  side_effect=AssertionError("сеть не нужна")):
+            out = Downloader().download_kext(KEXT_DB["Lilu"], dest,
+                                             target_macos="Sequoia")
+        self.assertIsNotNone(out)
+        self.assertTrue((dest / "Lilu.kext" / "Contents" / "Info.plist").is_file())
+
+    def test_open_core_uses_cached_archive_without_network(self):
+        cache = self.cache / "opencore"
+        cache.mkdir(parents=True, exist_ok=True)
+        archive = cache / "OpenCore-1.0.8-RELEASE.zip"
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_STORED) as z:
+            z.writestr("X64/EFI/OC/OpenCore.efi", b"x" * 1_100_000)
+        dest = self.root / "downloads"
+        with mock.patch.object(dl_mod.GitHubFetcher, "latest_tag",
+                               side_effect=AssertionError("сеть не нужна")), \
+                mock.patch.object(dl_mod, "download_bytes",
+                                  side_effect=AssertionError("сеть не нужна")):
+            out = Downloader().download_open_core(dest)
+        self.assertIsNotNone(out)
+        self.assertTrue(out.is_file())
+        self.assertGreater(out.stat().st_size, 1_000_000)
 
 
 if __name__ == "__main__":

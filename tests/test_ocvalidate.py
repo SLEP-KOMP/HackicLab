@@ -12,11 +12,11 @@ from hackiclab.builder import ocvalidate
 
 
 class VersionTests(unittest.TestCase):
-    def _run(self, output: str):
+    def _run(self, output: str, returncode: int = 0):
         fake = mock.Mock()
         fake.stdout = output
         fake.stderr = ""
-        fake.returncode = 0
+        fake.returncode = returncode
         with mock.patch.object(ocvalidate, "ensure_ocvalidate", return_value=Path("ocvalidate.exe")), \
                 mock.patch.object(ocvalidate, "hidden_run", return_value=fake):
             return ocvalidate.run_ocvalidate(Path(__file__))
@@ -38,6 +38,18 @@ class VersionTests(unittest.TestCase):
             res = ocvalidate.run_ocvalidate(Path(__file__))
         self.assertTrue(res.ok)
         self.assertTrue(res.tool_missing)
+
+    def test_plain_error_line_is_parsed(self):
+        res = self._run(
+            "Kernel->Add[6] discovers SMCProcessor.kext, but its "
+            "ExecutablePath () or PlistPath (Contents/Info.plist) is borked!\n"
+            "CheckKernel returns 1 error!\n"
+            "Completed validating X in 1 ms. Found 1 issues requiring attention.\n",
+            returncode=1,
+        )
+        self.assertFalse(res.ok)
+        self.assertTrue(any("SMCProcessor" in e for e in res.schema_errors))
+        self.assertFalse(any("CheckKernel returns" in e for e in res.schema_errors))
 
 
 if __name__ == "__main__":

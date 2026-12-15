@@ -56,11 +56,16 @@ class OptionsPanelTests(unittest.TestCase):
 
     def test_theme_enables_graphical_menu(self):
         panel = self.win.options_panel
-        self.assertFalse(panel.gui_picker())
+        # Графическое меню — вариант по умолчанию, темы сразу активны.
+        self.assertTrue(panel.gui_picker())
+        self.assertTrue(panel.themes.isEnabled())
         panel.themes.select_all()
         self.assertTrue(panel.gui_picker())
         self.assertTrue(panel.themes_selection())
         self.assertTrue(panel.menu_font() or True)  # шрифт берётся у тем
+        panel.gui_chk.setChecked(False)
+        self.assertFalse(panel.gui_picker())
+        self.assertFalse(panel.themes.isEnabled())
 
     def test_themes_do_not_leak_into_build_without_menu(self):
         panel = self.win.options_panel
@@ -75,6 +80,9 @@ class OptionsPanelTests(unittest.TestCase):
         profile = self._profile()
         win._wiz_state().update(profile=profile, macos="Sonoma")
         win._wiz_fill_options()
+        # По умолчанию в мастере включено графическое меню.
+        self.assertTrue(win.wiz_options.gui_picker())
+        self.assertTrue(win._wiz_state()["gui_picker"])
         win.wiz_options.gui_chk.setChecked(True)
         win.wiz_options.dgpu_chk.setChecked(True)
         win.wiz_options.dual_boot()

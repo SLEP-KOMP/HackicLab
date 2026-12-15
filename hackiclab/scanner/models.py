@@ -105,8 +105,16 @@ class NetInfo:
     # True если найден нативный Apple Bluetooth-модуль (VID 05AC) — как у карт
     # BCM94360CD/BCM943602CS: ему не нужны BrcmPatchRAM/BrcmFirmwareData.
     bt_native_apple: bool = False
-    # Неактивные Wi-Fi адаптеры: их видит Windows, но выбирать их нельзя.
+    # Неактивные Wi-Fi адаптеры: их видит Windows, но включать их не нужно,
+    # если активный уже поддерживается.
     ignored_wifi: list = field(default_factory=list)
+    #: Выбранный для сборки адаптер сейчас отключён в Windows (например
+    #: Broadcom, который пользователь выключил, оставив MediaTek). Сборка уже
+    #: рассчитана под него — при установке адаптер нужно включить.
+    wifi_inactive: bool = False
+    #: Записи об уже вынутых картах: Windows их помнит, но железа в системе
+    #: нет. Для сборки не годятся, только для пояснения пользователю.
+    missing_wifi: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return {
@@ -126,6 +134,8 @@ class NetInfo:
             "has_bt": self.has_bt,
             "bt_native_apple": self.bt_native_apple,
             "ignored_wifi": self.ignored_wifi,
+            "wifi_inactive": self.wifi_inactive,
+            "missing_wifi": self.missing_wifi,
         }
 
 

@@ -88,7 +88,7 @@ class KextBundleTests(unittest.TestCase):
                 {"CFBundleExecutable": "SMCSuperIO"}))
             self.assertFalse(kext_bundle_ok(root))
 
-    def test_plistless_bundle_is_ok(self):
+    def test_plistless_bundle_is_broken(self):
         import tempfile
         from pathlib import Path
 
@@ -97,7 +97,7 @@ class KextBundleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "Empty.kext"
             root.mkdir()
-            self.assertTrue(kext_bundle_ok(root))
+            self.assertFalse(kext_bundle_ok(root))
 
 
 if __name__ == "__main__":

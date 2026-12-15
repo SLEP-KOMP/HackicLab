@@ -1,5 +1,5 @@
 const APP_ID = "54934688";
-const COMMUNITY_URL = "https://vk.ru/club243866830";
+const COMMUNITY_URL = "https://vk.ru/hackiclab";
 const GITHUB_URL = "https://github.com/SLEP-KOMP/HackicLab";
 
 const MACOS = [

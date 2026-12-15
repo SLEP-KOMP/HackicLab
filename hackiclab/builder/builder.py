@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import os
 import plistlib
 import shutil
 import zipfile
@@ -16,7 +17,6 @@ from ..knowledge import netboot
 from ..knowledge.kexts import select_kexts, smbios_model_for
 from ..knowledge.ssdt_logics import required_ssdts
 from ..scanner.models import HardwareProfile
-from . import extra_drivers
 from .config_gen import BuildOptions, _patch_on, generate_config_plist
 from .efi_layout import EFIBuildResult, EFILayout
 from .fetcher import GitHubFetcher, download_asset
@@ -55,10 +55,6 @@ def want_drivers(options) -> list:
         names.append("OpenCanopy.efi")
     if getattr(options, "audio_dxe", False):
         names.append("AudioDxe.efi")
-    if getattr(options, "legacy_boot", False):
-        # BIOS-загрузка: OpenLegacyBoot есть в архиве OpenCore, а
-        # HfsPlusLegacy докачивается из OcBinaryData (extra_drivers).
-        names.extend(["OpenLegacyBoot.efi", "HfsPlusLegacy.efi"])
     cfg = netboot_config(options)
     if cfg is not None:
         names.extend(netboot.drivers(cfg))
@@ -74,11 +70,11 @@ def kext_bundle_ok(folder: Path) -> bool:
     """
     info = folder / "Contents" / "Info.plist"
     if not info.is_file():
-        return True
+        return False
     try:
         data = plistlib.loads(info.read_bytes())
     except Exception:
-        return True
+        return False
     exe = str(data.get("CFBundleExecutable") or "")
     if not exe:
         return True
@@ -232,11 +228,6 @@ class EFIBuilder:
                     src = drivers_dir / drv
                     if not src.exists():
                         src = next(extract.rglob(drv), None)
-                    if (src is None or not src.exists()) and extra_drivers.is_extra(drv):
-                        extra = extra_drivers.fetch(drv, log=self._log)
-                        if extra is not None:
-                            src = extra
-                            self._log(f"  {drv} → из OcBinaryData")
                     if src is not None and src.exists():
                         # битый/обрезанный драйвер (0–4 КБ) в EFI не кладём:
                         # OpenCore не загрузит такой драйвер и не скажет почему
@@ -307,25 +298,17 @@ class EFIBuilder:
                            for d in placed_drivers):
                     layout.warnings.append(
                         "HFS+ driver (OpenHfsPlus.efi) не найден в архиве OpenCore")
-                # Платы эпохи LGA775/Core2 часто грузятся через BIOS, а не UEFI:
-                # в релизе OpenCorePkg нет HfsPlusLegacy.efi, поэтому без
-                # включённого флага такие машины не увидят раздел с macOS.
+                # Платформы поколения Core 2/Nehalem грузятся через BIOS, а не
+                # UEFI. Легаси-загрузку мы убрали (см. docs/backlog-bios-legacy.md):
+                # честно предупреждаем, а не отдаём молча нерабочую EFI.
                 generation = int(getattr(self.plan.profile.cpu, "generation", 0) or 0)
-                legacy_flag = bool(getattr(self.plan.options, "legacy_boot", False))
-                if (self.plan.profile.platform != "laptop" and generation <= 1
-                        and not legacy_flag):
-                    self._log("  Легаси-платформа: включите «Легаси-загрузка (BIOS)», "
-                              "иначе нужны OpenLegacyBoot.efi и HfsPlusLegacy.efi")
+                if self.plan.profile.platform != "laptop" and generation <= 1:
+                    self._log("  Платформа старше Sandy Bridge: BIOS-загрузка "
+                              "не поддерживается")
                     layout.warnings.append(
-                        "legacy_boot: платформа поколения Core2 грузится через "
-                        "BIOS — включите опцию «Легаси-загрузка (BIOS)», чтобы "
-                        "сборщик положил OpenLegacyBoot.efi и HfsPlusLegacy.efi")
-                if legacy_flag and not any(d.lower().startswith(
-                        ("openhfsplus.efi", "hfsplus", "hfspluslegacy"))
-                        for d in placed_drivers):
-                    layout.warnings.append(
-                        "legacy_boot: HfsPlusLegacy.efi не попал в EFI — "
-                        "проверьте интернет и пересоберите")
+                        "Платформа старше Sandy Bridge (Core 2 / Nehalem): "
+                        "нужна BIOS-загрузка, которую инструмент не собирает — "
+                        "нужен компьютер с UEFI и Sandy Bridge или новее")
                 # сохраняем ocvalidate в кэш, иначе после очистки .downloads
                 # валидация не сможет найти утилиту
                 ocv_exe = next((p for p in extract.rglob("ocvalidate.exe")
@@ -334,7 +317,17 @@ class EFIBuilder:
                     from .cache_manager import cache_dir
                     tools = cache_dir() / "tools"
                     tools.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(str(ocv_exe), str(tools / "ocvalidate.exe"))
+                    cached_ocv = tools / "ocvalidate.exe"
+                    # Уже лежащий рабочий файл не перезаписываем: параллельные
+                    # сборки не должны отбирать его друг у друга.
+                    if (not cached_ocv.is_file()
+                            or cached_ocv.stat().st_size != ocv_exe.stat().st_size):
+                        tmp_ocv = tools / ".ocvalidate.tmp.exe"
+                        shutil.copy2(str(ocv_exe), str(tmp_ocv))
+                        try:
+                            os.replace(str(tmp_ocv), str(cached_ocv))
+                        except OSError:
+                            tmp_ocv.unlink(missing_ok=True)
                     self._log("  ocvalidate → кэш инструментов")
             except Exception as e:
                 self._log(f"OpenCore: распаковка не удалась: {e}")
@@ -384,6 +377,10 @@ class EFIBuilder:
             allowed.add("PhxBringup.kext")
         if any(e.name == "Radeonized" for e in selected):
             allowed.update({"RembrandtGPU.kext", "RembrandtProbe.kext"})
+        # Бандлы NullArc/Radeonized называются иначе, чем запись в базе;
+        # bundle_name указывает реальный .kext, который уходит в EFI.
+        if any(e.name == "VoodooI2C" for e in selected):
+            allowed.update({"VoodooGPIO.kext", "VoodooI2CServices.kext"})
         allowed.add("SMCSuperIO.kext")
         if self.plan.profile.cpu.vendor == "intel":
             allowed.add("SMCProcessor.kext")

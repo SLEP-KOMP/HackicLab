@@ -40,6 +40,19 @@ from .nav_highlight import NavList
 
 
 class CoreMixin:
+    def _detach_running_workers(self) -> None:
+        from PySide6.QtCore import QThread
+
+        from ._workers import detach_worker
+
+        for value in list(self.__dict__.values()):
+            if isinstance(value, QThread) and value.isRunning():
+                detach_worker(value)
+
+    def closeEvent(self, event):
+        self._detach_running_workers()
+        super().closeEvent(event)
+
     def _fit_to_screen(self):
         """Подгоняет стартовое окно под экран: важно для ноутбуков и масштаба Windows."""
         screen = QApplication.primaryScreen()
@@ -264,6 +277,36 @@ class CoreMixin:
         row.addStretch(1)
         area.setWidget(shell)
         return area
+    def _sync_custom_colors(self):
+        """Перекрашивает виджеты, которые рисуют цвета сами, а не через QSS."""
+        from PySide6.QtGui import QColor, QPalette
+
+        from ..themes import effective_accent, palette, with_accent
+        from .apple_progress import AppleProgressBar
+
+        theme = getattr(self, "_theme", "system")
+        p = palette(theme)
+        eff = effective_accent(theme, getattr(self, "_accent", ""))
+        if p.name != "hc" and eff:
+            p = with_accent(theme, eff)
+        for bar in self.findChildren(AppleProgressBar):
+            bar.apply_theme(theme, getattr(self, "_accent", ""))
+        link = QColor(p.accent)
+        for label in self.findChildren(QLabel):
+            if not label.openExternalLinks():
+                continue
+            pal = label.palette()
+            pal.setColor(QPalette.ColorRole.Link, link)
+            label.setPalette(pal)
+        history = getattr(self, "history_list", None)
+        if history is not None:
+            refresh = getattr(self, "_history_refresh", None)
+            if callable(refresh):
+                try:
+                    refresh()
+                except Exception:
+                    pass
+
     def _rebuild_nav(self, current: int | None = None):
         """Меню с группами и подписью у каждого пункта.
 
@@ -588,12 +631,15 @@ class CoreMixin:
 
         if st["wiz_log"]:
             self.wiz_log.setPlainText(st["wiz_log"])
+            if hasattr(self, "_wiz_toggle_log"):
+                self._wiz_toggle_log(True)
         # Итог сборки восстанавливаем по тону, а не по тексту: текст должен
         # быть на новом языке, а не тем, что был до переключения.
         tone = str(st.get("wiz_tone") or "")
         if tone in ("ok", "err"):
             self.wiz_result.setText(
                 tr.t("wizard.build.ok") if tone == "ok" else tr.t("wizard.build.fail"))
+            self.wiz_result.setVisible(True)
             self.wiz_result.setProperty("tone", tone)
             self.wiz_result.style().unpolish(self.wiz_result)
             self.wiz_result.style().polish(self.wiz_result)
@@ -604,4 +650,5 @@ class CoreMixin:
         self._select_nav(self.stack.currentIndex())
         self._sync_lang_combos()
         self._sync_theme_tiles()
+        self._sync_custom_colors()
         self.statusBar().showMessage(tr.t("app.lang_changed"), 2500)

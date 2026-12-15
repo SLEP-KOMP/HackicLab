@@ -265,8 +265,9 @@ class UsbMixin:
         self.usb_log.setPlaceholderText(tr.t("common.log_placeholder"))
         v.addWidget(self.usb_log, 1)
 
-        # сразу просканируем флешки, историю и резервные копии
-        self._usb_refresh()
+        # историю и резервные копии показываем сразу; список флешек
+        # сканируется при открытии вкладки, чтобы не запускать PowerShell
+        # при каждом создании окна.
         self._backup_refresh()
         self._history_refresh()
         return page
@@ -338,7 +339,7 @@ class UsbMixin:
         from ..builder import history
         self.history_list.clear()
         try:
-            entries = history.list_entries()
+            entries = history.list_entries(limit=100)
         except Exception:
             entries = []
         if not entries:
@@ -353,7 +354,8 @@ class UsbMixin:
             it = QListWidgetItem(text)
             it.setData(Qt.ItemDataRole.UserRole, e)
             if not e.exists:
-                it.setForeground(QColor("#f38ba8"))
+                from ..themes import palette
+                it.setForeground(QColor(palette(getattr(self, "_theme", "system")).danger))
             self.history_list.addItem(it)
     def _history_selected(self):
         it = self.history_list.currentItem()

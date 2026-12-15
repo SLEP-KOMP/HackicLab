@@ -143,7 +143,9 @@ class ManualBuildMixin:
             eth = ""
         self._select_data(self.manual_eth, eth)
 
-        wifi = (getattr(getattr(profile, "net", None), "wifi_chipset", "") or "").lower()
+        net = getattr(profile, "net", None)
+        option = manual_hw.wifi_option_for_profile(net)
+        wifi = option.key if option is not None else ""
         if self.manual_wifi.findData(wifi) < 0:
             wifi = ""
         self._select_data(self.manual_wifi, wifi)
@@ -164,6 +166,19 @@ class ManualBuildMixin:
         self.manual_tb_model.setCurrentIndex(idx if idx >= 0 else 0)
         self._manual_refresh()
         self._manual_update_scan_hint(loaded=True)
+        if getattr(net, "wifi_inactive", False) and self.manual_scan_hint is not None:
+            self.manual_scan_hint.setText(
+                self.manual_scan_hint.text() + " " + tr.t("hw.wifi.inactive"))
+        else:
+            missing = getattr(net, "missing_wifi", None) or []
+            from ..knowledge.wifi_bt import is_unsupported
+            if (missing and self.manual_scan_hint is not None
+                    and (not wifi or is_unsupported(
+                        wifi, getattr(net, "wifi_name", "")))):
+                self.manual_scan_hint.setText(
+                    self.manual_scan_hint.text() + " "
+                    + tr.t("hw.wifi.missing").format(name=missing[0]))
+
     def _build_manual(self):
         # Страница встроена в «Ручную сборку» как шаг 1, поэтому без своего
         # заголовка и внешних отступов: их уже даёт страница-хозяин.
@@ -234,17 +249,12 @@ class ManualBuildMixin:
         self._manual_field(page, form, "manual.eth", self.manual_eth)
 
         self.manual_wifi = QComboBox()
-        for value, title in manual_hw.wifi_options_for_ui():
-            self.manual_wifi.addItem(manual_hw.ui_title(title, tr.current), value)
-            note = manual_hw.WIFI_NOTES.get(value)
-            if note:
-                self.manual_wifi.setItemData(
-                    self.manual_wifi.count() - 1,
-                    manual_hw.ui_title(note, tr.current),
-                    Qt.ItemDataRole.ToolTipRole)
+        self._fill_wifi_combo(self.manual_wifi)
         self._make_searchable(self.manual_wifi)
+        self._widen_combo_popup(self.manual_wifi)
         self.manual_wifi.currentIndexChanged.connect(self._manual_refresh)
-        # Режим Intel Wi-Fi: справа от списка — галочка нативного AirportItlwm.
+        # Режим Intel Wi-Fi: справа от списка — галочка нативного интерфейса
+        # (AirportItlwm подробно описан в подсказке при наведении).
         wifi_row = QWidget(page)
         wifi_lay = QHBoxLayout(wifi_row)
         wifi_lay.setContentsMargins(0, 0, 0, 0)
@@ -324,6 +334,21 @@ class ManualBuildMixin:
         row.addWidget(label)
         row.addWidget(widget, 1)
         layout.addLayout(row)
+    def _fill_wifi_combo(self, combo) -> None:
+        """Список моделей Wi-Fi с заголовками групп (заголовки не выбираются)."""
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItem(
+            manual_hw.wifi_ui_title(manual_hw.WIFI_MODEL_BY_KEY[""], tr.current), "")
+        for group, options in manual_hw.wifi_ui_groups():
+            combo.addItem(group)
+            header = combo.model().item(combo.count() - 1)
+            if header is not None:
+                header.setEnabled(False)
+            for option in options:
+                combo.addItem(manual_hw.wifi_ui_title(option, tr.current), option.key)
+        combo.blockSignals(False)
+
     def _manual_selection(self):
         return manual_hw.ManualSelection(
             cpu=str(self.manual_cpu.currentData() or "intel-8d"),

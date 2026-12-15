@@ -17,10 +17,10 @@
 ## Проверенная база
 
 - 46 профилей CPU и 14 семейств GPU.
-- 28 конфигураций железа из `knowledge/configs.py`.
-- 391 собранная EFI: авто и ручная сборка, все поддерживаемые версии macOS от High Sierra до Tahoe, графическое меню OpenCanopy и привязанный recovery.
+- 85 конфигураций железа из `knowledge/configs.py`.
+- 718 проверенных сборок EFI: авто и ручная сборка, все поддерживаемые версии macOS от High Sierra до Tahoe, графическое меню OpenCanopy и привязанный recovery.
 - Каждая EFI проверена `ocvalidate`, аудитом целостности и анализом профиля — без ошибок.
-- Ссылки ведут на общий список релизов `https://github.com/SLEP-KOMP/HackicLab/releases`, а не на конкретную версию.
+- Ссылки ведут на релизы `https://github.com/SLEP-KOMP/HackicLab/releases`; актуальная версия — 1.6.0.0.
 
 ## Файлы
 

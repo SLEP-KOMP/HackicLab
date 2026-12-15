@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QTranslator
+from PySide6.QtCore import QSize, QTranslator
 from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QSizePolicy, QWidget
 
 from ..i18n import tr
@@ -36,8 +36,12 @@ def fit_window_size(avail_w: int, avail_h: int) -> tuple[int, int]:
     """
     avail_w = max(320, int(avail_w))
     avail_h = max(240, int(avail_h))
-    w = min(WINDOW_DESIRED[0], max(WINDOW_FLOOR[0], avail_w - WINDOW_MARGIN))
-    h = min(WINDOW_DESIRED[1], max(WINDOW_FLOOR[1], avail_h - WINDOW_MARGIN))
+    # На больших мониторах окно не остаётся маленьким «по умолчанию»:
+    # растём до 1600×1000, а колонка контента всё равно остаётся читаемой.
+    wide = min(1600, max(WINDOW_DESIRED[0], int(avail_w * 0.72)))
+    tall = min(1000, max(WINDOW_DESIRED[1], int(avail_h * 0.72)))
+    w = min(wide, max(WINDOW_FLOOR[0], avail_w - WINDOW_MARGIN))
+    h = min(tall, max(WINDOW_FLOOR[1], avail_h - WINDOW_MARGIN))
     return min(w, avail_w), min(h, avail_h)
 
 
@@ -66,8 +70,13 @@ class FlowRow(QWidget):
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setSpacing(spacing)
-        self.setSizePolicy(QSizePolicy.Policy.Preferred,
+        self.setSizePolicy(QSizePolicy.Policy.Ignored,
                            QSizePolicy.Policy.Minimum)
+
+    def minimumSizeHint(self) -> QSize:
+        """Не требует ширину самой длинной строки: перенос решает ширину."""
+        hint = super().minimumSizeHint()
+        return QSize(0, hint.height())
 
     def add(self, widget: QWidget) -> None:
         self._items.append(widget)
@@ -122,6 +131,7 @@ class FlowRow(QWidget):
         for r, row in enumerate(rows):
             for c, item in enumerate(row):
                 self._grid.addWidget(item, r, c)
+        self.updateGeometry()
 
     def adapt_layout(self) -> None:
         self._relayout(force=True)

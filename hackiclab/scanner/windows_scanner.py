@@ -129,6 +129,29 @@ def pick_wifi(enabled: list[str]) -> str:
     return names[0]
 
 
+def pick_wifi_with_inactive(enabled: list[str],
+                            inactive: list[str]) -> tuple[str, bool]:
+    """Адаптер для сборки и флаг «сейчас отключён в Windows».
+
+    Сначала ищем поддерживаемый среди включённых. Если включённый адаптер без
+    драйвера macOS (MediaTek/Realtek/Qualcomm), а среди отключённых есть
+    поддерживаемый (Intel/Broadcom/Atheros) — берём его: пользователь включит
+    карту, и сборка должна быть уже под неё. Поддерживаемый включённый важнее
+    отключённых. Возвращает ``(имя, отключён_ли)``.
+    """
+    from ..knowledge.wifi_bt import is_unsupported
+    w = pick_wifi(enabled)
+    if w and not is_unsupported(wifi_chipset_of(w), w):
+        return w, False
+    for name in inactive or []:
+        name = (name or "").strip()
+        if not name or name == w:
+            continue
+        if not is_unsupported(wifi_chipset_of(name), name):
+            return name, True
+    return w, False
+
+
 def _pnp_keys(value) -> tuple[str, str]:
     """Полный PNP id без экземпляра и укороченный VEN&DEV для сверки."""
     low = str(value or "").strip().lower()
@@ -537,26 +560,59 @@ class WindowsScanner:
         pairs = [line.strip().partition("|")[::2] for line in wifi.splitlines()
                  if line.strip() and "|" in line]
         enabled_names = [name for _, name in pairs]
-        w = pick_wifi(enabled_names)
+        # Отключённые, но физически установленные адаптеры: Device Manager
+        # показывает их как Disabled/Error, а Win32_NetworkAdapter — как
+        # NetEnabled=False. Такую карту пользователь может включить, поэтому
+        # она годится для сборки. PnP отдаёт InstanceId даже без драйвера.
+        disabled_raw = ps.run("""
+            Get-PnpDevice -PresentOnly -Class Net -ErrorAction SilentlyContinue | Where-Object {
+                $_.FriendlyName -match 'Wi-Fi|Wireless|WiFi|802.11|WLAN|ac' -and
+                $_.FriendlyName -notmatch 'Virtual|Wi-Fi Direct' -and
+                $_.Status -ne 'OK'
+            } | ForEach-Object { "$($_.InstanceId)|$($_.FriendlyName)" }
+        """)
+        inactive_pairs = [line.strip().partition("|")[::2]
+                          for line in disabled_raw.splitlines()
+                          if line.strip() and "|" in line]
+        inactive_names = [name for _, name in inactive_pairs]
+
+        # Вынутые карты Windows помнит как «невидимые» узлы (Present=False):
+        # запись есть, железа нет. Для сборки они не годятся, но знание о них
+        # полезно — пользователь мог забыть, что карта вытащена.
+        ghost_raw = ps.run("""
+            Get-PnpDevice -Class Net -ErrorAction SilentlyContinue | Where-Object {
+                (-not $_.Present) -and $_.InstanceId -match '^PCI\\\\' -and
+                $_.FriendlyName -match 'Wi-Fi|Wireless|WiFi|802.11|WLAN|ac' -and
+                $_.FriendlyName -notmatch 'Virtual|Wi-Fi Direct'
+            } | ForEach-Object { "$($_.InstanceId)|$($_.FriendlyName)" }
+        """)
+        from ..knowledge.pci_names import device_name
+
+        for line in ghost_raw.splitlines():
+            pnp, _, name = line.strip().partition("|")
+            name = name.strip()
+            if not name:
+                continue
+            model = device_name(pci_id_from_pnp(pnp))
+            label = f"{name} ({model.split()[0]})" if model else name
+            if label not in p.net.missing_wifi:
+                p.net.missing_wifi.append(label)
+
+        # Сборка должна опираться на поддерживаемый адаптер, даже если сейчас
+        # он отключён в Windows: пользователь включит его, а включённый
+        # MediaTek/Realtek всё равно без драйвера macOS. Если активный адаптер
+        # уже поддерживается, его не трогаем.
+        w, inactive = pick_wifi_with_inactive(enabled_names, inactive_names)
+        p.net.wifi_inactive = inactive
         p.net.wifi_name = w
-        for pnp, name in pairs:
+        p.net.wifi_pci_id = ""
+        for pnp, name in (inactive_pairs if inactive else pairs):
             if name == w:
                 p.net.wifi_pci_id = pci_id_from_pnp(pnp)
                 break
-        # Windows видит и отключённые адаптеры (например, старый MediaTek рядом
-        # с рабочим Broadcom). Их нельзя выбирать для подбора кекстов, но
-        # полезно показать пользователю, чтобы не было сомнений.
-        inactive = ps.run("""
-            Get-CimInstance Win32_NetworkAdapter | Where-Object {
-                ($_.NetEnabled -ne $true -or $_.PhysicalAdapter -ne $true) -and
-                $_.Name -match 'Wi-Fi|Wireless|WiFi|802.11|WLAN|ac' -and
-                $_.Name -notmatch 'Virtual|Wi-Fi Direct'
-            } | ForEach-Object { $_.Name }
-        """)
         p.net.ignored_wifi = list(dict.fromkeys([
             *[n for n in enabled_names if n != w],
-            *[line.strip() for line in inactive.splitlines()
-              if line.strip() and line.strip() != w],
+            *[n for n in inactive_names if n != w],
         ]))
         p.net.wifi_chipset = wifi_chipset_of(w) or pci_family(p.net.wifi_pci_id)
         if not p.net.wifi_name and p.net.wifi_pci_id:

@@ -215,6 +215,10 @@ class OptionsStepTests(unittest.TestCase):
         joined = " ".join(text)
         self.assertIn(tr.t("wizard.sum.dual"), joined)
         self.assertIn(tr.t("wizard.sum.dgpu"), joined)
+        self.assertIn(tr.t("wizard.sum.gui"), joined)
+        self.assertIn(tr.t("usbmap.ports_title"), joined)
+        # До запуска сборки журнал не занимает место пустым блоком.
+        self.assertTrue(self.win.wiz_log.isHidden())
 
     def test_pick_folder_ignores_missing_dir(self):
         import tempfile
@@ -326,7 +330,33 @@ class MergedPagesTests(unittest.TestCase):
         self.win._sync_recovery_version("macOS Sonoma")
         self.assertTrue(str(self.win.usb_recovery_ver.currentData()).startswith("macOS Sonoma"))
 
+    def _wifi_widgets(self):
+        widgets = []
+        for i in range(self.win.wiz_wifi_box.count()):
+            item = self.win.wiz_wifi_box.itemAt(i)
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widgets.append(widget)
+        return widgets
+
+    def _wifi_texts(self) -> str:
+        from PySide6.QtWidgets import QLabel
+
+        texts: list[str] = []
+        for i in range(self.win.wiz_wifi_box.count()):
+            item = self.win.wiz_wifi_box.itemAt(i)
+            widget = item.widget() if item is not None else None
+            if widget is None:
+                continue
+            if isinstance(widget, QLabel):
+                texts.append(widget.text())
+            else:
+                texts.extend(label.text() for label in widget.findChildren(QLabel))
+        return "\n".join(texts)
+
     def test_wifi_step_hides_intel_modes_for_broadcom(self):
+        from PySide6.QtWidgets import QCheckBox
+
         from hackiclab.scanner.models import HardwareProfile, NetInfo
 
         profile = HardwareProfile(platform="desktop")
@@ -334,7 +364,93 @@ class MergedPagesTests(unittest.TestCase):
         self.win._wiz_state()["profile"] = profile
         self.win._wiz_build_wifi_options()
         self.assertEqual(self.win._wiz_state()["wifi"], "native")
-        self.assertEqual(self.win.wiz_wifi_box.count(), 1)
+        self.assertFalse(any(isinstance(w, QCheckBox)
+                             for w in self._wifi_widgets()))
+
+    def test_wifi_step_shows_adapter_kexts_and_limits(self):
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile, NetInfo
+
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="AMD Ryzen 5 3600", vendor="amd", generation=10)
+        profile.net = NetInfo(
+            wifi_name="Broadcom 802.11ac Network Adapter",
+            wifi_chipset="broadcom", wifi_pci_id="14e4-43a0",
+            bt_chipset="broadcom", has_bt=True, bt_native_apple=True)
+        state = self.win._wiz_state()
+        state["profile"] = profile
+        state["macos"] = "Sequoia"
+        self.win._wiz_build_wifi_options()
+        text = self._wifi_texts()
+        self.assertIn("BCM4360", text)
+        self.assertIn("14E4:43A0", text)
+        self.assertIn("IOSkywalkFamily", text)
+        self.assertIn("OCLP", text)
+        from hackiclab.i18n import tr
+        self.assertIn(tr.t("wizard.wifi.bt_native"), text)
+
+    def test_wifi_step_intel_checkbox_is_short_and_gated(self):
+        from PySide6.QtWidgets import QCheckBox
+
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile, NetInfo
+
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="Intel Core i5-10400", vendor="intel", generation=10)
+        profile.net = NetInfo(wifi_name="Intel(R) Wi-Fi 6 AX200 160MHz",
+                              wifi_chipset="intel", bt_chipset="intel", has_bt=True)
+        state = self.win._wiz_state()
+        state["profile"] = profile
+        state["macos"] = "Sequoia"
+        self.win._wiz_build_wifi_options()
+        boxes = [w for w in self._wifi_widgets() if isinstance(w, QCheckBox)]
+        self.assertEqual(len(boxes), 1)
+        self.assertNotIn("AirportItlwm", boxes[0].text())
+        self.assertFalse(boxes[0].isEnabled())
+        self.assertEqual(state["wifi"], "itlwm")
+        text = self._wifi_texts()
+        self.assertIn("itlwm", text)
+        self.assertIn("IntelBluetoothFirmware", text)
+
+    def test_wifi_step_unsupported_adapter_warns(self):
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile, NetInfo
+
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="AMD Ryzen 5 3600", vendor="amd", generation=10)
+        profile.net = NetInfo(wifi_name="MediaTek Wi-Fi 7 MT7925 Wireless LAN Card",
+                              wifi_chipset="mediatek")
+        state = self.win._wiz_state()
+        state["profile"] = profile
+        state["macos"] = "Sequoia"
+        self.win._wiz_build_wifi_options()
+        self.assertEqual(state["wifi"], "none")
+        text = self._wifi_texts()
+        self.assertIn("MT7925", text)
+        self.assertIn("нет драйвера", text.lower())
+
+    def test_folder_step_allows_typing_custom_folder(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as first, \
+                tempfile.TemporaryDirectory() as second:
+            state = self.win._wiz_state()
+            state.update(kind="folder", folder=first, mode="folder_new")
+            self.win._wiz_show(3)
+            self.assertEqual(self.win.wiz_folder_edit.text(), first)
+            self.assertIn("HackicLab-EFI-", self.win.wiz_folder_preview.text())
+
+            self.win.wiz_folder_edit.setText(second)
+            self.win._wiz_apply_folder_text()
+            self.assertEqual(state["folder"], second)
+            self.assertIn(second, self.win.wiz_folder_preview.text())
+
+            missing = __import__("os").path.join(second, "nope", "missing")
+            self.win.wiz_folder_edit.setText(missing)
+            self.win._wiz_apply_folder_text()
+            self.assertEqual(state["folder"], second)
+            from hackiclab.i18n import tr
+            self.assertIn("missing", self.win.wiz_folder_preview.text())
+            self.assertEqual(
+                self.win.wiz_folder_preview.text(),
+                tr.t("wizard.mode.folder_not_found").format(path=missing))
 
     def _mode_values(self) -> list[str]:
         from PySide6.QtWidgets import QPushButton

@@ -127,5 +127,46 @@ class ComponentTests(unittest.TestCase):
         btn.deleteLater()
 
 
+class CommunityLinksTests(unittest.TestCase):
+    """Ссылки на VK и Telegram есть в «Настройках» и «О HackicLab»."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from PySide6.QtWidgets import QApplication
+        except Exception as exc:  # pragma: no cover
+            raise unittest.SkipTest(f"PySide6 недоступен: {exc}") from None
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_community_buttons_open_vk_and_telegram(self):
+        from unittest import mock
+
+        from PySide6.QtGui import QDesktopServices
+
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            buttons = (
+                (window.settings_vk_btn, window._COMMUNITY_VK_URL),
+                (window.settings_tg_btn, window._COMMUNITY_TG_URL),
+                (window.about_vk_btn, window._COMMUNITY_VK_URL),
+                (window.about_tg_btn, window._COMMUNITY_TG_URL),
+                (window.about_bot_btn, window._COMMUNITY_BOT_URL),
+            )
+            with mock.patch.object(QDesktopServices, "openUrl",
+                                   return_value=True) as opened:
+                for button, expected in buttons:
+                    self.assertEqual(button.objectName(), "socialButton"
+                                     if button is not window.about_bot_btn
+                                     else "ghost")
+                    self.assertFalse(button.icon().isNull())
+                    button.click()
+                    self.assertEqual(opened.call_args.args[0].toString(), expected)
+        finally:
+            window.close()
+            window.deleteLater()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -74,7 +74,7 @@ _reg({
         "VoodooPS2Controller", "acidanthera/VoodooPS2", "VoodooPS2Controller-",
         "PS/2 клавиатура+мышь+тачпад"),
 
-    "VoodooI2C": KextEntry("VoodooI2C", "VoodooI2C/VoodooI2C", "VoodooI2C-", "I2C тачпад/тачскрин", internal=True),
+    "VoodooI2C": KextEntry("VoodooI2C", "VoodooI2C/VoodooI2C", "VoodooI2C-", "I2C тачпад/тачскрин"),
     "VoodooI2CHID": KextEntry("VoodooI2CHID", "VoodooI2C/VoodooI2C", "VoodooI2C-", "I2C-HID сателлит", internal=True),
     "VoodooI2CSynaptics": KextEntry("VoodooI2CSynaptics", "VoodooI2C/VoodooI2C", "VoodooI2C-", "Synaptics I2C", internal=True),
     "VoodooI2CELAN": KextEntry("VoodooI2CELAN", "VoodooI2C/VoodooI2C", "VoodooI2C-", "ELAN I2C", internal=True),
@@ -181,12 +181,14 @@ _reg({
         "Radeonized", "FranciumOS-org/Radeonized", "Radeonized",
         "AMD RDNA2 iGPU (Radeon 660M/680M, Rembrandt) — только внутренняя панель, "
         "экспериментальный", os_min="sequoia",
-        manual_url="https://github.com/FranciumOS-org/Radeonized"),
+        manual_url="https://github.com/FranciumOS-org/Radeonized",
+        bundle_name="RembrandtGPU"),
     "NullArc": KextEntry(
         "NullArc", "luuumi-dev/nullarc", "nullarc",
         "AMD RDNA3 iGPU (Radeon 760M/780M, Phoenix) — экспериментальный, "
         "внешние дисплеи не работают", os_min="tahoe",
-        manual_url="https://github.com/luuumi-dev/nullarc"),
+        manual_url="https://github.com/luuumi-dev/nullarc",
+        bundle_name="PhxBringup"),
     "RealtekCardReader": KextEntry(
         "RealtekCardReader", "0xFireWolf/RealtekCardReader", "RealtekCardReader",
         "Кардридер Realtek RTS5227/5229/5249 и др."),
@@ -239,12 +241,6 @@ _reg({
         "Данные частот для CPUFriend: не скачивается, а генерируется "
         "CPUFriendFriend под конкретный CPU",
         internal=True),
-    "telemetrap": KextEntry(
-        "telemetrap", "dortania/OpenCore-Legacy-Patcher", "telemetrap",
-        "Эмуляция SSE4.2 для Core2/Penryn на Mojave и новее (LGA775)",
-        os_min="Mojave",
-        url="https://github.com/dortania/OpenCore-Legacy-Patcher/raw/main/"
-            "payloads/Kexts/SSE/telemetrap-v1.0.0.zip"),
 
     # --- сеть и звук: альтернативные драйверы ---
     "IntelLucy": KextEntry(
@@ -675,7 +671,14 @@ def _wifi_kexts(chosen: _KextList, profile: HardwareProfile, mode: str,
         chosen.add("AMFIPass", "IOSkywalkFamily", "IO80211FamilyLegacy")
         return
     if chipset == "atheros":
-        chosen.add("ATH9KFixup")
+        from .wifi_bt import adapter_for
+        ad = adapter_for(getattr(profile.net, "wifi_name", "") or "", "atheros",
+                         getattr(profile.net, "wifi_pci_id", "") or "")
+        # ATH9KFixup нужен только младшим моделям (AR9462/9485/9565) и для
+        # неизвестного Atheros; старые AR92xx работают нативно до High Sierra
+        # и в современных системах этот кекст им не помогает.
+        if ad is None or ad.key != "ath9k-native":
+            chosen.add("ATH9KFixup")
 
 
 def _bluetooth_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
@@ -709,7 +712,9 @@ def select_kexts(profile: HardwareProfile, wifi_kext_mode: str = "itlwm",
     chosen = _KextList()
     # Ядро всегда: Core 2 и Sandy Bridge используют FakeSMC, новый — VirtualSMC
     chosen.add("Lilu")
-    if profile.cpu.vendor == "intel" and profile.cpu.generation <= 2:
+    use_fakesmc = (profile.cpu.vendor == "intel"
+                   and profile.cpu.generation <= 2)
+    if use_fakesmc:
         chosen.add("FakeSMC")
     else:
         chosen.add("VirtualSMC")
@@ -732,9 +737,12 @@ def select_kexts(profile: HardwareProfile, wifi_kext_mode: str = "itlwm",
     # USB-контроллер без драйвера macOS: нужен XHCI-unsupported
     if getattr(profile, "usb_unsupported", None):
         chosen.add("XHCI-unsupported")
-    # Батарея (ноутбук)
+    # Батарея (ноутбук): SMCBatteryManager — плагин VirtualSMC, у FakeSMC
+    # его нет; ECEnabler нужен обоим.
     if profile.platform == "laptop":
-        chosen.add("SMCBatteryManager", "ECEnabler")
+        if not use_fakesmc:
+            chosen.add("SMCBatteryManager")
+        chosen.add("ECEnabler")
     return chosen.items
 
 

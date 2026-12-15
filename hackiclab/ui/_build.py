@@ -213,13 +213,16 @@ class BuildPageMixin:
         profile = getattr(self, "manual_profile", None)
         if not hasattr(self, "opt_airport"):
             return
+        chip = (getattr(getattr(profile, "net", None), "wifi_chipset", "")
+                or "").lower()
+        # Галочка нативного интерфейса видна всегда, как и раньше; она меняет
+        # режим только для Intel и macOS ≤ Sonoma, в остальных случаях неактивна.
+        self.opt_airport.setVisible(True)
         applicable = self._wifi_airport_applicable(profile)
         self.opt_airport.setEnabled(applicable)
         if not applicable:
             self.opt_airport.setChecked(False)
         # Подсказка показывает, какой режим уйдёт в сборку сейчас.
-        chip = (getattr(getattr(profile, "net", None), "wifi_chipset", "")
-                or "").lower()
         mode = ""
         if chip in ("mediatek", "realtek", "qualcomm", "broadcom"):
             mode = tr.t("build.wifi_no_driver") if chip != "broadcom" else ""

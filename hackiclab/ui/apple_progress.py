@@ -35,6 +35,23 @@ class AppleProgressBar(QProgressBar):
         self.setFixedHeight(38)
         self.setRange(0, 100)
         self._accent = QColor("#2f6df6")
+        self._track = QColor(255, 255, 255, 28)
+        self._text_color = QColor(255, 255, 255, 200)
+
+    def apply_theme(self, theme: str, accent: str = "") -> None:
+        """Берёт цвета шкалы из выбранной темы и пользовательского акцента."""
+        from ..themes import effective_accent, palette, with_accent
+
+        p = palette(theme)
+        eff = effective_accent(theme, accent)
+        if p.name != "hc" and eff:
+            p = with_accent(theme, eff)
+        self._accent = QColor(p.accent)
+        track = QColor(p.muted)
+        track.setAlphaF(0.28 if p.name != "hc" else 0.5)
+        self._track = track
+        self._text_color = QColor(p.text)
+        self.update()
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -52,7 +69,7 @@ class AppleProgressBar(QProgressBar):
         bar_width = max(10.0, self.width() - bar_left - 2.0)
         groove = QRectF(bar_left, height / 2.0 - 5.0, bar_width, 10.0)
 
-        painter.setBrush(QColor(255, 255, 255, 28))
+        painter.setBrush(self._track)
         painter.drawRoundedRect(groove, 5.0, 5.0)
 
         span = self.maximum() - self.minimum()
@@ -65,7 +82,7 @@ class AppleProgressBar(QProgressBar):
             painter.drawRoundedRect(fill, 5.0, 5.0)
 
         if self.value() > 0:
-            painter.setPen(QPen(QColor(255, 255, 255, 200)))
+            painter.setPen(QPen(self._text_color))
             painter.setFont(self.font())
             painter.drawText(
                 QRectF(groove.right() + 6.0, 0, 44.0, height),

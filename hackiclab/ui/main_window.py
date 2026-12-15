@@ -169,6 +169,7 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         sync_accent = getattr(self, "_sync_accent_buttons", None)
         if sync_accent is not None:
             sync_accent()
+        self._sync_custom_colors()
 
     def _sync_theme_tiles(self):
         """Отмечает плитку, соответствующую текущей теме."""

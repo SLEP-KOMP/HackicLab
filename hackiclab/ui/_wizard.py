@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QMessageBox,
     QPlainTextEdit,
     QProgressBar,
@@ -28,7 +29,7 @@ from PySide6.QtWidgets import (
 
 from ..builder import BuildOptions, BuildPlan
 from ..i18n import tr
-from ._common import FlowRow, _efi_root_for, _muted, _val, netboot_options
+from ._common import FlowRow, _efi_root_for, _h2, _muted, _val, netboot_options
 from ._workers import BuildWorker, ScanWorker, UsbListWorker
 from .apple_progress import AppleProgressBar
 from .hwview import hardware_rows
@@ -44,8 +45,7 @@ class WizardMixin:
                 "device": "", "folder": "", "mode": "full", "wifi": "itlwm",
                 "usb_toolbox": True, "dual_boot": "", "disable_dgpu": False,
                 "usb_mode": "auto", "usb_ports": None,
-                "gui_picker": False,
-                "legacy_boot": False,
+                "gui_picker": True,
                 "thunderbolt": False,
                 "smbios_model": "",
 
@@ -102,6 +102,27 @@ class WizardMixin:
 
         self._wiz_show(int(self._wiz_state().get("step", 0)))
         return page
+    def _wiz_intro(self, page, layout, title_key: str, sub_key: str) -> None:
+        """Единый заголовок шага: название и короткое пояснение."""
+        layout.addWidget(_h2(page, tr.t(title_key)))
+        sub = _muted(page, tr.t(sub_key))
+        sub.setWordWrap(True)
+        layout.addWidget(sub)
+
+    def _wiz_pill(self, parent, text: str, tone: str = "muted") -> QLabel:
+        pill = QLabel(text, parent)
+        pill.setObjectName("badge")
+        pill.setProperty("tone", tone)
+        pill.setWordWrap(False)
+        return pill
+
+    def _wiz_banner(self, parent, text: str, tone: str = "info") -> QLabel:
+        banner = QLabel(text, parent)
+        banner.setObjectName("banner")
+        banner.setProperty("tone", tone)
+        banner.setWordWrap(True)
+        return banner
+
     def _wiz_option(self, parent, layout, key: str, value: str,
                     title: str, desc: str = "") -> QPushButton:
         """Карточка-переключатель для шага мастера."""
@@ -131,7 +152,10 @@ class WizardMixin:
             # прошлую флешку (после выбора папки «формат флешки» пугает).
             state["kind"] = "folder" if key == "folder" else "usb"
             state["mode"] = self._wiz_default_mode()
+            self._wiz_target_cache = None
             self._wiz_build_mode_options()
+        elif key == "mode":
+            self._wiz_sync_folder_ui()
         for i in range(layout.count()):
             widget = layout.itemAt(i).widget()
             if isinstance(widget, QPushButton) and widget.property("value") is not None:
@@ -142,6 +166,7 @@ class WizardMixin:
         lay = QVBoxLayout(widget)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(10)
+        self._wiz_intro(page, lay, "wizard.title.hw", "wizard.sub.hw")
         card = self._card(page)
         cv = QVBoxLayout(card)
         cv.setContentsMargins(16, 12, 16, 12)
@@ -193,11 +218,12 @@ class WizardMixin:
         lay = QVBoxLayout(widget)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
+        self._wiz_intro(page, lay, "wizard.title.macos", "wizard.sub.macos")
         self.wiz_macos_hint = _muted(page, "")
         self.wiz_macos_hint.setWordWrap(True)
         lay.addWidget(self.wiz_macos_hint)
         self.wiz_macos_box = QVBoxLayout()
-        self.wiz_macos_box.setSpacing(6)
+        self.wiz_macos_box.setSpacing(8)
         lay.addLayout(self.wiz_macos_box)
         lay.addStretch()
         return widget
@@ -206,11 +232,9 @@ class WizardMixin:
         lay = QVBoxLayout(widget)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
-        hint = _muted(page, tr.t("wizard.target.hint"))
-        hint.setWordWrap(True)
-        lay.addWidget(hint)
+        self._wiz_intro(page, lay, "wizard.title.target", "wizard.sub.target")
         self.wiz_target_box = QVBoxLayout()
-        self.wiz_target_box.setSpacing(6)
+        self.wiz_target_box.setSpacing(8)
         lay.addLayout(self.wiz_target_box)
         row = QHBoxLayout()
         self.wiz_usb_refresh_btn = QPushButton(tr.t("usb.refresh"))
@@ -269,17 +293,105 @@ class WizardMixin:
             btn = self._wiz_option(None, layout, "mode", value,
                                    tr.t(title), tr.t(desc))
             btn.setChecked(value == state.get("mode"))
+        self._wiz_sync_folder_ui()
+
+    def _wiz_set_preview(self, text: str, tone: str = "ok") -> None:
+        preview = getattr(self, "wiz_folder_preview", None)
+        if preview is None:
+            return
+        preview.setText(text)
+        preview.setProperty("tone", tone)
+        preview.style().unpolish(preview)
+        preview.style().polish(preview)
+        preview.setVisible(True)
+
+    def _wiz_sync_folder_ui(self) -> None:
+        """Показывает выбранную папку и путь, куда реально ляжет EFI."""
+        state = self._wiz_state()
+        kind = self._wiz_mode_kind()
+        box = getattr(self, "wiz_folder_box", None)
+        if box is not None:
+            box.setVisible(kind == "folder")
+        edit = getattr(self, "wiz_folder_edit", None)
+        if edit is not None and kind == "folder":
+            text = str(state.get("folder") or "")
+            if edit.text().strip() != text:
+                edit.setText(text)
+        preview = getattr(self, "wiz_folder_preview", None)
+        if preview is not None:
+            folder = str(state.get("folder") or "")
+            if kind == "folder" and folder:
+                self._wiz_set_preview(
+                    tr.t("wizard.mode.folder_will_be").format(
+                        path=self._wiz_planned_target()), "ok")
+            else:
+                preview.setVisible(False)
+
+    def _wiz_apply_folder_text(self) -> None:
+        """Применяет путь, вписанный вручную в шаге «Режим»."""
+        edit = getattr(self, "wiz_folder_edit", None)
+        if edit is None:
+            return
+        text = edit.text().strip().strip('"')
+        if not text:
+            return
+        path = Path(text).expanduser()
+        if not path.is_absolute():
+            self._wiz_set_preview(tr.t("wizard.mode.folder_need_abs"), "err")
+            return
+        if not path.is_dir() and not path.parent.is_dir():
+            self._wiz_set_preview(
+                tr.t("wizard.mode.folder_not_found").format(path=path), "err")
+            return
+        state = self._wiz_state()
+        if state.get("folder") == str(path) and state.get("kind") == "folder":
+            self._wiz_sync_folder_ui()
+            return
+        state["folder"] = str(path)
+        state["kind"] = "folder"
+        state["device"] = ""
+        state["mode"] = state.get("mode") if state.get("mode") in (
+            "folder_new", "folder_replace") else "folder_new"
+        self._wiz_target_cache = None
+        self._wiz_fill_target()
+        self._wiz_build_mode_options()
+        self._wiz_update_hint()
 
     def _wiz_step_mode(self, page) -> QWidget:
         widget = QWidget()
         lay = QVBoxLayout(widget)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(6)
-        self.wiz_mode_note = _muted(page, tr.t("wizard.mode.head_usb"))
+        lay.setSpacing(10)
+        self._wiz_intro(page, lay, "wizard.title.mode", "wizard.sub.mode")
+        # Своя папка: выбрать кнопкой или вписать путь вручную.
+        self.wiz_folder_box = self._card(page)
+        fbox = QVBoxLayout(self.wiz_folder_box)
+        fbox.setContentsMargins(16, 12, 16, 12)
+        fbox.setSpacing(6)
+        fbox.addWidget(_h2(self.wiz_folder_box, tr.t("wizard.mode.folder_path")))
+        frow = QHBoxLayout()
+        frow.setSpacing(8)
+        self.wiz_folder_edit = QLineEdit()
+        self.wiz_folder_edit.setPlaceholderText(
+            tr.t("wizard.target.folder"))
+        self.wiz_folder_edit.setToolTip(tr.t("wizard.mode.folder_manual_hint"))
+        self.wiz_folder_edit.editingFinished.connect(self._wiz_apply_folder_text)
+        frow.addWidget(self.wiz_folder_edit, 1)
+        self.wiz_folder_pick = QPushButton(tr.t("wizard.mode.folder_pick"))
+        self.wiz_folder_pick.setObjectName("ghost")
+        self.wiz_folder_pick.clicked.connect(self._wiz_pick_folder)
+        frow.addWidget(self.wiz_folder_pick)
+        fbox.addLayout(frow)
+        self.wiz_folder_preview = _val(self.wiz_folder_box, "")
+        self.wiz_folder_preview.setProperty("tone", "ok")
+        self.wiz_folder_preview.setWordWrap(True)
+        fbox.addWidget(self.wiz_folder_preview)
+        lay.addWidget(self.wiz_folder_box)
+        self.wiz_mode_note = _h2(page, tr.t("wizard.mode.head_usb"))
         self.wiz_mode_note.setWordWrap(True)
         lay.addWidget(self.wiz_mode_note)
         self.wiz_mode_box = QVBoxLayout()
-        self.wiz_mode_box.setSpacing(6)
+        self.wiz_mode_box.setSpacing(8)
         lay.addLayout(self.wiz_mode_box)
         lay.addStretch()
         self._wiz_build_mode_options()
@@ -288,79 +400,199 @@ class WizardMixin:
         widget = QWidget()
         lay = QVBoxLayout(widget)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(6)
+        lay.setSpacing(10)
+        self._wiz_intro(page, lay, "wizard.title.wifi", "wizard.sub.wifi")
+        card = self._card(page)
+        card_lay = QVBoxLayout(card)
+        card_lay.setContentsMargins(16, 12, 16, 12)
+        card_lay.setSpacing(8)
         self.wiz_wifi_box = QVBoxLayout()
-        self.wiz_wifi_box.setSpacing(6)
-        lay.addLayout(self.wiz_wifi_box)
+        self.wiz_wifi_box.setSpacing(8)
+        card_lay.addLayout(self.wiz_wifi_box)
+        lay.addWidget(card)
         lay.addStretch()
         self._wiz_build_wifi_options()
         return widget
-    def _wiz_build_wifi_options(self) -> None:
-        """Показывает только те режимы Wi-Fi, что подходят к найденному чипу.
 
-        Intel — itlwm/AirportItlwm, Broadcom — без Intel-кекстов (нативный
-        AirPort или AirportBrcmFixup). Раньше шаг всегда предлагал Intel.
-        """
+    def _wiz_wifi_changed(self, on: bool) -> None:
+        state = self._wiz_state()
+        ok = bool(getattr(self, "_wiz_airport_ok", False))
+        state["wifi"] = "airport" if (on and ok) else "itlwm"
+        self._wiz_build_wifi_options()
+        self._wiz_update_hint()
+
+    def _wiz_wifi_kexts(self, profile, target: str, mode: str) -> list[str]:
+        from ..knowledge.kexts import select_kexts
+
+        relevant = {
+            "itlwm", "AirportItlwm", "AirportBrcmFixup", "AMFIPass",
+            "IOSkywalkFamily", "IO80211FamilyLegacy", "SimpleBCM",
+            "AirPortBrcmNIC-Tahoe", "ATH9KFixup", "IntelBluetoothFirmware",
+            "IntelBTPatcher", "BlueToolFixup", "BrcmPatchRAM3",
+            "BrcmFirmwareData",
+        }
+        try:
+            entries = select_kexts(profile, mode, target_macos=target)
+        except Exception:
+            return []
+        return [entry.name for entry in entries if entry.name in relevant]
+
+    def _wiz_bt_line(self, net) -> str:
+        if not getattr(net, "has_bt", False):
+            return ""
+        if getattr(net, "bt_native_apple", False):
+            key = "wizard.wifi.bt_native"
+        else:
+            chip = (getattr(net, "bt_chipset", "") or "").lower()
+            if chip == "intel":
+                key = "wizard.wifi.bt_intel"
+            elif chip == "broadcom":
+                key = "wizard.wifi.bt_brcm"
+            else:
+                key = "wizard.wifi.bt_none"
+        return tr.t(key)
+
+    def _wiz_build_wifi_options(self) -> None:
+        """Шаг «Wi-Fi»: найденный адаптер, режим, кексты и ограничения."""
         layout = getattr(self, "wiz_wifi_box", None)
         if layout is None:
             return
-        while layout.count():
-            item = layout.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        self._clear_layout(layout)
         state = self._wiz_state()
         profile = state.get("profile")
-        net = getattr(profile, "net", None) if profile is not None else None
-        chipset = (getattr(net, "wifi_chipset", "") or "").lower()
-        target = str(state.get("macos") or "")
+        if profile is None:
+            layout.addWidget(_muted(self, tr.t("wizard.wifi.need_scan")))
+            return
+        from ..knowledge import wifi_bt
         from ..knowledge.mac_range import index_of
-        if not target and profile is not None:
+        from .hwview import wifi_model
+
+        net = getattr(profile, "net", None)
+        chipset = (getattr(net, "wifi_chipset", "") or "").lower()
+        name = (getattr(net, "wifi_name", "") or "").strip()
+        pci = (getattr(net, "wifi_pci_id", "") or "").strip()
+        if not name and not chipset:
+            state["wifi"] = "none"
+            layout.addWidget(_muted(self, tr.t("wizard.wifi.none_found")))
+            missing = [str(n).strip() for n in
+                       (getattr(net, "missing_wifi", None) or []) if str(n).strip()]
+            if missing:
+                layout.addWidget(_muted(self, tr.t("hw.wifi.missing").format(
+                    name=missing[0])))
+            return
+        target = str(state.get("macos") or "")
+        if not target:
             try:
                 from ..knowledge.oc_platforms import max_macos_for
                 target = max_macos_for(profile)
             except Exception:
                 target = ""
-        sonoma = index_of("Sonoma")
-        airport_ok = bool(chipset == "intel" and sonoma >= 0
-                          and 0 <= index_of(target) <= sonoma)
-        if state.get("wifi") not in ("itlwm", "airport", "none"):
-            state["wifi"] = "itlwm"
-        if chipset == "intel":
-            layout.addWidget(_muted(self, tr.t("build.wifi_auto").format(
-                mode="itlwm + HeliPort")))
-            chk = QCheckBox(tr.t("build.wifi_airport_native"))
-            chk.setToolTip(tr.t("build.wifi_airport_desc"))
-            chk.setChecked(state.get("wifi") == "airport" and airport_ok)
-            chk.setEnabled(airport_ok)
-            chk.toggled.connect(lambda on: self._wiz_state().__setitem__(
-                "wifi", "airport" if (on and airport_ok) else "itlwm"))
-            layout.addWidget(chk)
-            if not chk.isChecked():
+        model = wifi_model(name, chipset)
+        if model in ("Broadcom", "Intel", "Atheros", "Realtek", "MediaTek") and pci:
+            from ..knowledge.pci_names import device_name
+            chip_name = device_name(pci).split(" ")[0]
+            if chip_name:
+                model = chip_name
+        adapter = name or model
+        if model and model.lower() not in adapter.lower():
+            adapter = f"{adapter} — {model}" if adapter else model
+        info = wifi_bt.support(name, chipset, pci)
+        lang = "en" if tr.current == "en" else "ru"
+        desc = str(info.get(lang) or "")
+        supported = bool(info.get("supported", True))
+
+        layout.addWidget(_muted(self, tr.t("wizard.wifi.adapter")))
+        title = _h2(self, adapter or "—")
+        title.setWordWrap(True)
+        layout.addWidget(title)
+        pills_row = QWidget(self)
+        pills = QHBoxLayout(pills_row)
+        pills.setContentsMargins(0, 0, 0, 0)
+        pills.setSpacing(6)
+        if chipset:
+            pills.addWidget(self._wiz_pill(pills_row, chipset.capitalize(), "muted"))
+        if pci:
+            pills.addWidget(self._wiz_pill(
+                pills_row, "PCI " + pci.replace("-", ":").upper(), "muted"))
+        pills.addWidget(self._wiz_pill(
+            pills_row,
+            tr.t("wizard.wifi.pill_ok" if supported else "wizard.wifi.pill_unsupported"),
+            "ok" if supported else "err"))
+        if getattr(net, "wifi_inactive", False):
+            pills.addWidget(self._wiz_pill(
+                pills_row, tr.t("wizard.wifi.pill_inactive"), "warn"))
+        pills.addStretch(1)
+        layout.addWidget(pills_row)
+        if desc:
+            body = _muted(self, desc)
+            body.setWordWrap(True)
+            layout.addWidget(body)
+        if getattr(net, "wifi_inactive", False):
+            layout.addWidget(self._wiz_banner(
+                self, tr.t("wizard.wifi.inactive"), "warn"))
+
+        layout.addWidget(_h2(self, tr.t("wizard.wifi.plan_title")))
+        airport_ok = bool(chipset == "intel" and index_of("Sonoma") >= 0
+                          and 0 <= index_of(target) <= index_of("Sonoma"))
+        self._wiz_airport_ok = airport_ok
+        if supported and chipset == "intel":
+            if state.get("wifi") not in ("itlwm", "airport"):
                 state["wifi"] = "itlwm"
-        elif chipset == "broadcom":
+            if state.get("wifi") == "airport" and not airport_ok:
+                state["wifi"] = "itlwm"
+            chk = QCheckBox(tr.t("build.wifi_airport_native"), self)
+            chk.setToolTip(tr.t("build.wifi_airport_desc"))
+            chk.setEnabled(airport_ok)
+            chk.setChecked(state.get("wifi") == "airport" and airport_ok)
+            chk.toggled.connect(self._wiz_wifi_changed)
+            layout.addWidget(chk)
+            cpu = getattr(profile, "cpu", None)
+            vendor = (getattr(cpu, "vendor", "") or "").lower() if cpu is not None else ""
+            if vendor and vendor != "intel" and wifi_bt.needs_intel_cnvi(name):
+                layout.addWidget(_muted(self, tr.t("hw.wifi.cnvio2")))
+        elif supported and chipset == "broadcom":
             state["wifi"] = "native"
-            from ..knowledge import wifi_bt
-            info = wifi_bt.support(getattr(net, "wifi_name", "") or "", chipset)
-            text = str(info.get("kexts") or "")
-            layout.addWidget(_muted(
-                self,
-                text or tr.t("build.wifi_auto").format(mode="native / AirportBrcmFixup"),
-            ))
-        elif chipset in ("mediatek", "realtek", "qualcomm"):
-            state["wifi"] = "none"
-            layout.addWidget(_muted(self, tr.t("validate.wifi_unsupported_desc")))
-        elif chipset:
-            state["wifi"] = "none"
-            from ..knowledge import wifi_bt
-            info = wifi_bt.support(getattr(net, "wifi_name", "") or "", chipset)
-            text = str(info.get("kexts") or "")
-            if text:
-                layout.addWidget(_muted(self, text))
+        elif supported and chipset == "atheros":
+            state["wifi"] = "atheros"
         else:
-            state["wifi"] = "itlwm"
-            layout.addWidget(_muted(self, tr.t("build.wifi_auto").format(
-                mode="itlwm + HeliPort")))
+            state["wifi"] = "none"
+        if supported:
+            plan = _muted(self, tr.t("wizard.wifi." + str(state.get("wifi") or "none")))
+            plan.setWordWrap(True)
+            layout.addWidget(plan)
+
+        if supported:
+            kexts = self._wiz_wifi_kexts(profile, target, state["wifi"])
+            layout.addWidget(_h2(self, tr.t("wizard.wifi.kexts_label")))
+            if kexts:
+                layout.addWidget(self._wiz_banner(
+                    self, tr.t("wizard.wifi.kexts_list").format(
+                        list=", ".join(kexts)), "info"))
+            elif chipset == "broadcom" and index_of(target) >= index_of("Tahoe"):
+                layout.addWidget(self._wiz_banner(
+                    self, tr.t("wizard.wifi.tahoe_kexts"), "warn"))
+            else:
+                layout.addWidget(_muted(self, tr.t("wizard.wifi.kexts_none")))
+            if (chipset == "broadcom" and target and "IOSkywalkFamily" in kexts):
+                layout.addWidget(self._wiz_banner(
+                    self, tr.t("wizard.wifi.oclp_note").format(macos=target), "warn"))
+        else:
+            warn_text = tr.t("validate.wifi_unsupported_title").format(
+                model=model or chipset)
+            layout.addWidget(self._wiz_banner(self, warn_text, "err"))
+            hint = _muted(self, tr.t("validate.wifi_unsupported_desc"))
+            hint.setWordWrap(True)
+            layout.addWidget(hint)
+            missing = [str(n).strip() for n in
+                       (getattr(net, "missing_wifi", None) or []) if str(n).strip()]
+            if missing:
+                layout.addWidget(_muted(self, tr.t("hw.wifi.missing").format(
+                    name=missing[0])))
+
+        bt_line = self._wiz_bt_line(net)
+        if bt_line:
+            layout.addWidget(_h2(self, tr.t("wizard.wifi.bt_label")))
+            layout.addWidget(_muted(self, bt_line))
     def _wiz_scroll(self, widget) -> QScrollArea:
         """Длинные шаги (параметры и порты) прокручиваются, а не обрезаются."""
         area = QScrollArea()
@@ -373,7 +605,8 @@ class WizardMixin:
         widget = QWidget()
         lay = QVBoxLayout(widget)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(8)
+        lay.setSpacing(10)
+        self._wiz_intro(page, lay, "wizard.title.options", "wizard.sub.options")
         # Тот же блок опций, что и в ручной сборке. В мастере он же отвечает
         # за SMBIOS и Thunderbolt: формы железа здесь нет, есть сканирование.
         self.wiz_options = OptionsPanel(widget)
@@ -403,7 +636,6 @@ class WizardMixin:
         state["thunderbolt"] = panel.thunderbolt()
         state["smbios_model"] = panel.smbios_model()
         state["gui_picker"] = panel.gui_picker()
-        state["legacy_boot"] = panel.legacy_boot()
         chosen = panel.themes_selection()
         state["themes"] = set(chosen) or None
         state["picker_variant"] = chosen[0] if chosen else ""
@@ -446,8 +678,7 @@ class WizardMixin:
                 panel.gui_chk.setChecked(True)
                 panel.themes.set_selection(set(chosen))
             else:
-                panel.gui_chk.setChecked(bool(state.get("gui_picker", False)))
-            panel.legacy_chk.setChecked(bool(state.get("legacy_boot", False)))
+                panel.gui_chk.setChecked(bool(state.get("gui_picker", True)))
             for value, btn in panel._dual_buttons.items():
                 if value == str(state.get("dual_boot") or ""):
                     btn.setChecked(True)
@@ -463,33 +694,50 @@ class WizardMixin:
         widget = QWidget()
         lay = QVBoxLayout(widget)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(8)
+        lay.setSpacing(10)
+        self._wiz_intro(page, lay, "wizard.title.summary", "wizard.sub.summary")
         card = self._card(page)
         cv = QVBoxLayout(card)
         cv.setContentsMargins(16, 12, 16, 12)
         cv.setSpacing(6)
         self.wiz_sum_rows = QVBoxLayout()
-        self.wiz_sum_rows.setSpacing(4)
+        self.wiz_sum_rows.setSpacing(6)
         cv.addLayout(self.wiz_sum_rows)
         lay.addWidget(card)
         self.wiz_badges = QHBoxLayout()
         self.wiz_badges.setSpacing(8)
         lay.addLayout(self.wiz_badges)
+
+        build_card = self._card(page)
+        bv = QVBoxLayout(build_card)
+        bv.setContentsMargins(16, 12, 16, 12)
+        bv.setSpacing(8)
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(12)
         self.wiz_build_btn = QPushButton(tr.t("wizard.build.start"))
         self.wiz_build_btn.clicked.connect(self._wiz_build)
-        lay.addWidget(self.wiz_build_btn, alignment=Qt.AlignmentFlag.AlignLeft)
+        btn_row.addWidget(self.wiz_build_btn)
+        note = _muted(build_card, tr.t("wizard.build.note"))
+        note.setWordWrap(True)
+        btn_row.addWidget(note, 1)
+        bv.addLayout(btn_row)
         self.wiz_progress = AppleProgressBar()
         self.wiz_progress.setRange(0, 100)
         self.wiz_progress.setVisible(False)
-        lay.addWidget(self.wiz_progress)
+        bv.addWidget(self.wiz_progress)
+        self.wiz_result = _val(build_card, "")
+        self.wiz_result.setWordWrap(True)
+        self.wiz_result.setVisible(False)
+        bv.addWidget(self.wiz_result)
+        self.wiz_log_title = _h2(build_card, tr.t("wizard.build.log_title"))
+        self.wiz_log_title.setVisible(False)
+        bv.addWidget(self.wiz_log_title)
         self.wiz_log = QPlainTextEdit()
         self.wiz_log.setReadOnly(True)
         self.wiz_log.setPlaceholderText(tr.t("wizard.build.log_placeholder"))
         self.wiz_log.setMaximumHeight(210)
-        lay.addWidget(self.wiz_log)
-        self.wiz_result = _val(page, "")
-        self.wiz_result.setWordWrap(True)
-        lay.addWidget(self.wiz_result)
+        self.wiz_log.setVisible(False)
+        bv.addWidget(self.wiz_log)
         row = QHBoxLayout()
         self.wiz_open_btn = QPushButton(tr.t("wizard.build.open"))
         self.wiz_open_btn.setObjectName("ghost")
@@ -502,9 +750,16 @@ class WizardMixin:
         self.wiz_usb_btn.clicked.connect(self._wiz_to_usb)
         row.addWidget(self.wiz_usb_btn)
         row.addStretch()
-        lay.addLayout(row)
+        bv.addLayout(row)
+        lay.addWidget(build_card)
         lay.addStretch()
         return widget
+
+    def _wiz_toggle_log(self, visible: bool) -> None:
+        for name in ("wiz_log_title", "wiz_log"):
+            widget = getattr(self, name, None)
+            if widget is not None:
+                widget.setVisible(bool(visible))
     def _wiz_fill_smbios(self):
         """Модели SMBIOS в мастере — под платформу выбранного железа."""
         panel = getattr(self, "wiz_options", None)
@@ -570,9 +825,18 @@ class WizardMixin:
         elif step == 2:
             text = tr.t("wizard.hint.target")
         elif step == 3:
-            text = tr.t("wizard.mode." + str(state.get("mode") or "full") + "_hint")
+            if self._wiz_mode_kind() == "usb":
+                text = tr.t("wizard.mode." + str(state.get("mode") or "full") + "_hint")
         elif step == 4:
             text = tr.t("wizard.wifi.hint")
+            profile = state.get("profile")
+            net = getattr(profile, "net", None) if profile is not None else None
+            chip = (getattr(net, "wifi_chipset", "") or "").lower()
+            if chip and chip != "intel":
+                if chip in ("mediatek", "realtek", "qualcomm"):
+                    text = tr.t("wizard.wifi.hint_none")
+                else:
+                    text = tr.t("wizard.wifi.hint_ready")
         elif step == 5:
             text = tr.t("wizard.hint.options")
         label.setText(text)
@@ -695,6 +959,16 @@ class WizardMixin:
             rows.append(("wizard.sum.dual", tr.t("wizard.options.dual." + dual)))
         if state.get("disable_dgpu"):
             rows.append(("wizard.sum.dgpu", tr.t("wizard.sum.dgpu_off")))
+        gui_on = bool(state.get("gui_picker")) or bool(state.get("themes"))
+        rows.append(("wizard.sum.gui",
+                     tr.t("wizard.sum.gui_on" if gui_on else "wizard.sum.gui_off")))
+        if state.get("usb_toolbox"):
+            usb_mode = str(state.get("usb_mode") or "auto")
+            rows.append(("usbmap.ports_title",
+                         tr.t("usbmap.mode_manual" if usb_mode == "manual"
+                              else "usbmap.mode_auto")))
+        if state.get("thunderbolt"):
+            rows.append(("build.thunderbolt", tr.t("wizard.sum.tb_on")))
         for key, value in rows:
             row = QWidget()
             rl = QHBoxLayout(row)
@@ -707,6 +981,10 @@ class WizardMixin:
             text.setWordWrap(True)
             rl.addWidget(text, 1)
             layout.addWidget(row)
+        if hasattr(self, "wiz_log"):
+            self._wiz_toggle_log(bool(self.wiz_log.toPlainText().strip()))
+        if hasattr(self, "wiz_result"):
+            self.wiz_result.setVisible(bool(self.wiz_result.text().strip()))
     def _wiz_target_label(self) -> str:
         state = self._wiz_state()
         if state.get("kind") == "folder" and state.get("folder"):
@@ -862,9 +1140,11 @@ class WizardMixin:
         self._last_build_options = opts
         self._last_build_smbios = plan.smbios
         self.wiz_log.clear()
+        self._wiz_toggle_log(True)
         self.wiz_progress.setVisible(True)
         self.wiz_progress.setValue(0)
         self.wiz_result.setText("")
+        self.wiz_result.setVisible(False)
         self.wiz_open_btn.setVisible(False)
         self.wiz_usb_btn.setVisible(False)
         self.wiz_build_btn.setEnabled(False)
@@ -893,6 +1173,7 @@ class WizardMixin:
                 pass
         self.wiz_result.setText(
             tr.t("wizard.build.ok") if ok else tr.t("wizard.build.fail"))
+        self.wiz_result.setVisible(True)
         self.wiz_result.setProperty("tone", "ok" if ok else "err")
         self.wiz_result.style().unpolish(self.wiz_result)
         self.wiz_result.style().polish(self.wiz_result)
@@ -931,10 +1212,12 @@ class WizardMixin:
             self.wiz_log.appendPlainText(tr.t("wizard.build.saved").format(path=root))
         for line in (getattr(res, "log", []) or [])[-40:]:
             self.wiz_log.appendPlainText(line)
+        self._wiz_toggle_log(True)
     def _wiz_failed(self, err):
         self.wiz_build_btn.setEnabled(True)
         self.wiz_progress.setVisible(False)
         self.wiz_result.setText(str(err))
+        self.wiz_result.setVisible(True)
         self.wiz_result.setProperty("tone", "err")
         self.wiz_result.style().unpolish(self.wiz_result)
         self.wiz_result.style().polish(self.wiz_result)
@@ -1012,9 +1295,24 @@ class WizardMixin:
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+
+    def _widen_combo_popup(self, combo) -> None:
+        """Выпадающий список по ширине самой длинной подписи, а не поля."""
+        view = combo.view()
+        if view is None:
+            return
+        metrics = combo.fontMetrics()
+        widest = max((metrics.horizontalAdvance(combo.itemText(i))
+                      for i in range(combo.count())), default=0)
+        view.setMinimumWidth(min(640, widest + 56))
     def _select_data(self, combo, value: str) -> bool:
         index = combo.findData(value)
         if index < 0:
             return False
         combo.setCurrentIndex(index)
+        # Редактируемый комбобокс после программного выбора прокручен в конец
+        # длинной подписи («… / 94350 (кесты)»); возвращаем курсор к началу.
+        line = combo.lineEdit()
+        if line is not None:
+            line.setCursorPosition(0)
         return True
