@@ -233,7 +233,19 @@ def hardware_rows(profile: Optional[HardwareProfile],
     if getattr(profile, "board_spoofed", False):
         add("hw.board", tr_key("hw.board.unknown"), tr_key("hw.board.spoofed"))
     else:
-        add("hw.board", board or "—")
+        board_note = ""
+        try:
+            from ..i18n import tr
+            from ..knowledge import motherboards
+
+            mb = motherboards.find_board(
+                getattr(profile, "board_vendor", "") or "",
+                getattr(profile, "board_name", "") or "")
+            if mb is not None:
+                board_note = motherboards.board_note(mb, tr.current)
+        except Exception:
+            board_note = ""
+        add("hw.board", board or "—", board_note)
     try:
         from ..knowledge import chipsets
 
@@ -252,6 +264,22 @@ def hardware_rows(profile: Optional[HardwareProfile],
         except Exception:
             note = ""
         add("hw.chipset", chip.name, note)
+    if getattr(profile, "has_thunderbolt", False):
+        try:
+            from ..i18n import tr
+            from ..knowledge import thunderbolt as tb
+
+            raw = str(getattr(profile, "tb_model", "") or "")
+            model = tb.find_model(raw)
+            if model is not None:
+                tb_value = model.name
+                tb_note = model.en if tr.current == "en" else model.ru
+            else:
+                tb_value = raw or tr.t("build.thunderbolt_unknown")
+                tb_note = ""
+        except Exception:
+            tb_value, tb_note = "", ""
+        add("hw.thunderbolt", tb_value, tb_note)
     try:
         from ..knowledge.kexts import smbios_model_for
         model = smbios_model_for(profile, macos_target)

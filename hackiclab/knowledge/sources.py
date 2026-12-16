@@ -490,6 +490,24 @@ SOURCES: dict[str, Source] = {
         "Быстро смонтировать ESP и заменить EFI без сторонних утилит",
         "Mount the ESP and replace the EFI without extra tools",
     ),
+    "thunderbolt_ssdt": Source(
+        "thunderbolt_ssdt",
+        "https://github.com/utopia-team/Thunderbolt",
+        GROUP_HARDWARE,
+        "Utopia Team — SSDT и NVM для Thunderbolt",
+        "Utopia Team — Thunderbolt SSDTs and NVM",
+        "Готовые SSDT, прошивки NVM и требования для плат и карт Thunderbolt",
+        "Ready-made SSDTs, NVM firmware and requirements for Thunderbolt boards and cards",
+    ),
+    "thunderbolt_compat": Source(
+        "thunderbolt_compat",
+        "https://elitemacx86.com/threads/thunderbolt-compatibility-list-for-macos.867",
+        GROUP_HARDWARE,
+        "EliteMacx86 — совместимость Thunderbolt с macOS",
+        "EliteMacx86 — Thunderbolt compatibility with macOS",
+        "Список контроллеров Thunderbolt и их статус в macOS",
+        "Thunderbolt controller list and their macOS status",
+    ),
 }
 
 
@@ -560,6 +578,9 @@ def relevant_keys(profile: Optional[object]) -> list[str]:
 
     if vendor == "amd":
         keys += ["efi_mikigal", "efi_subhead", "efi_maxritz"]
+
+    if getattr(profile, "has_thunderbolt", False):
+        keys += ["thunderbolt_ssdt", "thunderbolt_compat"]
 
     keys += ["insanelymac", "tonymacx86"]
     seen: set[str] = set()

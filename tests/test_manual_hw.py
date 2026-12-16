@@ -336,9 +336,12 @@ class FillFromScanTests(unittest.TestCase):
 
             window._manual_from_scan()
 
+            from hackiclab.i18n import tr
+
             self.assertEqual(window.manual_wifi.currentData(), "bcm4360")
             self.assertEqual(window.manual_wifi.toolTip(), "")
-            self.assertIn("отключён", window.manual_scan_hint.text())
+            # Проверка не зависит от языка системы (CI на английской локали).
+            self.assertIn(tr.t("hw.wifi.inactive"), window.manual_scan_hint.text())
             # Внутри списка — конкретные модели, а не четыре семейства.
             texts = [window.manual_wifi.itemText(i)
                      for i in range(window.manual_wifi.count())]

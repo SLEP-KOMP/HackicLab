@@ -50,10 +50,16 @@ CHIPSETS: tuple[Chipset, ...] = (
     Chipset("intel_b150", "intel", "Intel B150", "LGA1151", "desktop",
             "Core 6xxx (Skylake)", "HD 530 работает; NVRAM нативный",
             ("USB-карта обязательна",)),
+    Chipset("intel_h170", "intel", "Intel H170", "LGA1151", "desktop",
+            "Core 6xxx (Skylake)", "HD 530 работает; NVRAM нативный",
+            ("USB-карта обязательна",)),
     Chipset("intel_z170", "intel", "Intel Z170", "LGA1151", "desktop",
             "Core 6xxx (Skylake)", "HD 530 работает; NVRAM нативный, разгон",
             ("USB-карта обязательна",)),
     Chipset("intel_b250", "intel", "Intel B250", "LGA1151", "desktop",
+            "Core 7xxx (Kaby Lake)", "HD 630 работает; NVRAM нативный",
+            ("USB-карта обязательна",)),
+    Chipset("intel_h270", "intel", "Intel H270", "LGA1151", "desktop",
             "Core 7xxx (Kaby Lake)", "HD 630 работает; NVRAM нативный",
             ("USB-карта обязательна",)),
     Chipset("intel_z270", "intel", "Intel Z270", "LGA1151", "desktop",
@@ -255,6 +261,10 @@ CHIPSETS: tuple[Chipset, ...] = (
             "Как C621: iGPU нет; есть сообщественный опыт на Cascade Lake, "
             "Tahoe не подтверждён; npci=0x2000, ECC",
             ("npci=0x2000", "SSDT-PLUG")),
+    Chipset("intel_c624", "intel", "Intel C624", "LGA4189", "workstation",
+            "Xeon Scalable 3 gen (Ice Lake-SP / Cooper Lake)",
+            "iGPU нет; публичных подтверждённых сборок под macOS нет — "
+            "не рекомендуется", ("не рекомендуется",)),
     Chipset("intel_c422", "intel", "Intel C422", "LGA2066", "workstation",
             "Xeon W-2100/2200", "iGPU нет; плата под Xeon W — нужна дискретная ""AMD, ECC",
             ("SSDT-PLUG",)),
@@ -305,6 +315,10 @@ CHIPSETS: tuple[Chipset, ...] = (
             "Threadripper PRO 7000/9000 (Zen 4/Zen 5)",
             "iGPU нет; подтверждённых сборок под macOS нет — не рекомендуется",
             ("не рекомендуется",)),
+    Chipset("amd_sp3", "amd", "AMD SP3", "SP3", "workstation",
+            "EPYC 7001/7002/7003 (Naples/Rome/Milan, Zen 1–3)",
+            "iGPU нет; публичных подтверждённых сборок под macOS нет — "
+            "не рекомендуется", ("не рекомендуется",)),
     Chipset("amd_sp5", "amd", "AMD SP5", "SP5", "workstation",
             "EPYC 9004/9005 (Genoa/Turin, Zen 4/Zen 5)",
             "iGPU нет; публичных подтверждённых сборок под macOS нет — "

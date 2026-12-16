@@ -97,7 +97,10 @@ const CPU_GROUPS = [
   {
     label: "AMD · HEDT",
     items: [
+      amd("amd-tr1", "AMD Threadripper 1xxx — Zen", 8, "desktop", "hedt", "Zen"),
+      amd("amd-tr2", "AMD Threadripper 2xxx — Zen+", 8, "desktop", "hedt", "Zen+"),
       amd("amd-tr3", "AMD Threadripper 3xxx — Zen 2", 10, "desktop", "hedt", "Zen 2"),
+      amd("amd-trpro", "AMD Threadripper PRO 3000/5000 — Zen 2/Zen 3", 11, "desktop", "hedt", "Zen 3"),
       amd("amd-tr5", "AMD Threadripper 5xxx — Zen 3", 11, "desktop", "hedt", "Zen 3")
     ]
   },

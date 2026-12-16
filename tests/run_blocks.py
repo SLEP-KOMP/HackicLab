@@ -49,6 +49,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_wifi_pick.py",
         "test_wifi_profiles.py",
         "test_thunderbolt.py",
+        "test_motherboards.py",
         "test_audio_layouts.py",
         "test_audio_pci.py",
         "test_board_spoof.py",
