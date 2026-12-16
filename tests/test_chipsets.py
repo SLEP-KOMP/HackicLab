@@ -43,6 +43,9 @@ class FindTests(unittest.TestCase):
         self.assertEqual(chipsets.find("Intel Z390").key, "intel_z390")
         self.assertEqual(chipsets.find("X670E").key, "amd_x670e")
         self.assertEqual(chipsets.find("TRX40").key, "amd_trx40")
+        self.assertEqual(chipsets.find("X79").key, "intel_x79")
+        self.assertEqual(chipsets.find("B850").key, "amd_b850")
+        self.assertEqual(chipsets.find("B860").key, "intel_b860")
 
     def test_find_unknown(self):
         self.assertIsNone(chipsets.find(""))

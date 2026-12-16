@@ -130,8 +130,15 @@ CPU_OPTIONS: tuple[CpuOption, ...] = (
     _amd("amd-zen5d", "amd_desktop", 12, "Zen 5",
          "AMD Ryzen 5/7/9 9xxx — Zen 5 (AM5)", cores=8),
     # AMD Threadripper
+    _amd("amd-tr1", "amd_hedt", 8, "Zen",
+         "AMD Threadripper 1xxx — Zen (HEDT)", family="hedt", cores=12),
+    _amd("amd-tr2", "amd_hedt", 8, "Zen+",
+         "AMD Threadripper 2xxx — Zen+ (HEDT)", family="hedt", cores=16),
     _amd("amd-tr3", "amd_hedt", 10, "Zen 2",
          "AMD Threadripper 3xxx — Zen 2 (HEDT)", family="hedt", cores=16),
+    _amd("amd-trpro", "amd_hedt", 11, "Zen 3",
+         "AMD Threadripper PRO 3000/5000 — Zen 2/Zen 3 (WRX80)",
+         family="hedt", cores=16),
     _amd("amd-tr5", "amd_hedt", 11, "Zen 3",
          "AMD Threadripper 5xxx — Zen 3 (HEDT)", family="hedt", cores=16),
     # AMD Laptop / APU
@@ -319,10 +326,14 @@ ETHERNET_OPTIONS = (
     ("", "Нет / неизвестно"),
     ("rtl8111", "Realtek RTL8111 / RTL8168"),
     ("rtl8125", "Realtek RTL8125 (2.5G)"),
+    ("rtl8100", "Realtek RTL8100 (Fast Ethernet)"),
     ("i219", "Intel I219-V / I219-LM"),
+    ("i210", "Intel I210-AT"),
+    ("i211", "Intel I211-AT"),
+    ("i350", "Intel I350"),
     ("i225", "Intel I225-V (2.5G)"),
     ("i226", "Intel I226-V (2.5G)"),
-    ("i211", "Intel I211-AT"),
+    ("intel-10g", "Intel 10GbE (X520 / X540 / X550 / 82599)"),
     ("killer", "Killer / Atheros E2200 / E2400 / E2500 (AR816x/817x)"),
 )
 

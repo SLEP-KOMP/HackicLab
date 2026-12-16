@@ -82,6 +82,90 @@ LGA775 и Socket 478/AM2/AM3 — зона BIOS-загрузки**. Начина�
 4. Обязательно добавить проверку на реальном BIOS-железе (LGA775 без UEFI):
    без неё смысл возвращать опцию был бы тот же — «галочка есть, а не грузится».
 
+## Дополнительный задел по разделам базы (из плана GPT, 16.12.2026)
+
+Ниже — железо из расширенного плана «большой базы совместимости», которое
+**сейчас в инструмент не берём** (зона BIOS/CSM-загрузки и старых macOS).
+Это задел на случай, если решим возвращать легаси-поддержку. В активные
+модули (`chipsets.py`, `manual_hw.py`, `wifi_bt.py`, `storage_support.py`)
+оно не добавлялось: для него нужен OpenDuet, а потолок macOS — High Sierra
+и ниже, поэтому пользовательская ценность и поддержка сильно ограничены.
+
+### Чипсеты (вне активной базы)
+
+| Платформа | Сокет | Семейства чипсетов |
+|---|---|---|
+| Intel Core 2 | LGA775 | 945, G31, G33, P35, P43, P45, X38, X48 |
+| Intel Nehalem/Westmere | LGA1156 | H55, H57, P55, Q57 |
+| AMD K10 | AM2/AM2+ | 690G, 740G, 760G, 770, 780G, 790X, 790FX, 790GX |
+| AMD K10 | AM3/AM3+ | 760G, 770, 780G, 785G, 790X, 790FX, 880G, 890GX, 890FX, 970, 990X, 990FX |
+| AMD (Llano/Bulldozer APU) | FM1/FM2/FM2+ | A55, A75, A85X, A58, A68H, A78, A88X |
+
+### Процессоры (вне активной базы)
+
+- Intel Core 2 (Conroe, Wolfdale, Yorkfield) — Core 2 Duo/Quad; Penryn без
+  SSE4.2 требует эмуляции.
+- Intel Nehalem/Westmere — i5-750, i7-920, i5-650, i7-980X.
+- AMD K10 (Phenom II, Athlon II), Bulldozer (FX-4xxx/6xxx/8xxx), Piledriver,
+  Excavator (Athlon / A-серия), ранние Athlon XP.
+- Intel Arrandale (1-е поколение мобильных с iGPU), старые Xeon 3000/5000/7000.
+
+### Встроенная графика (вне активной базы)
+
+- Intel HD Graphics (Arrandale), HD 2000/3000 (Sandy Bridge), HD 2500/4000
+  (Ivy Bridge) — потолок Monterey; выше не заводятся.
+- AMD Radeon HD 3000/4000/5000/6000 (Radeon R3–R7, Vega 3/6/8/9/10/11 —
+  последние через NootedRed, уже учтены в `manual_hw.GPU_OPTIONS`).
+
+### Дискретная графика (вне активной базы)
+
+- AMD TeraScale (HD 4000/5000/6000), GCN 1/2/3 (HD 7000, R9 200/300/Fury) —
+  только старые macOS; в `manual_hw` как отдельные поддерживаемые карты не
+  добавлялись.
+- NVIDIA Tesla/Fermi (GeForce 8000–500), Kepler (600/700, до Big Sur),
+  Maxwell/Pascal (900/10xx, High Sierra с Web Drivers), Volta/Turing/Ampere/
+  Ada/Blackwell — в списке есть только сводная запись `nvidia` (hidden).
+- Intel Arc A/B-серии — без поддержки macOS.
+
+### Звук, сеть, Wi-Fi (вне активной базы)
+
+- Старые кодеки Analog Devices / Cirrus / IDT / VIA — раскладки AppleALC для
+  них в `audio_layouts.py` уже есть, но на платах этого класса вне BIOS-зоны
+  их использование не приоритетно.
+- Проводная сеть: старые Intel 82540EM/82541PI/82566MM/82567LM/82574L,
+  Realtek RTL8100–8103/8110/8169, Broadcom BCM5701 серии, Marvell 88E80xx —
+  из основных (кроме RTL8100 и Intel 10GbE) в правила не добавлены.
+- Wi-Fi: старые Atheros AR92xx (до High Sierra/Mojave), старые Broadcom без
+  драйвера, MediaTek/Realtek/Qualcomm — статусы уже описаны в `wifi_bt.py`.
+- Накопители: eMMC/MMC (экспериментальный EmeraldSDHC) и RAID/SAS — в
+  `storage_support.py` только предупреждения, полноценной поддержки нет.
+
+### Тачпады, интерфейсы (вне активной базы)
+
+- Synaptics/ELAN/ALPS/Goodix/Wacom — VoodooPS2/VoodooI2C/VoodooSMBus/VoodooRMI
+  (выбор уже есть для I2C/PS/2 в ручной форме).
+- Thunderbolt 1/2/3/4 — поддержка описана в `thunderbolt.py` (Titan Ridge,
+  Alpine Ridge, Maple Ridge), USB 2.0–USB4 — по необходимости.
+- Контроллеры ASMedia ASM1042/1142/2142/3242, Fresco Logic FL1100, FireWire
+  IEEE 1394, SD-кардридеры Realtek RTS5227/5250/5260, USB-NVMe/SATA мосты —
+  в базу не включались: macOS их либо поддерживает нативно, либо нет, и это
+  не влияет на текущий каталог конфигураций.
+
+### Система оценки совместимости (задел, не реализовано)
+
+GPT предложил шкалу A (нативно) — B (kext) — C (патчи) — D (экспериментально)
+— E (не поддерживается) с указанием последней версии macOS для каждого
+компонента. У нас статусы уже фактически есть: `supported` в `wifi_bt`,
+`hidden`/заметки в `manual_hw`, статусы каталога (`native`/`patched`/
+`limited`). Отдельная унифицированная шкала — кандидат на будущее, но не
+требуется для текущей базы.
+
+**_Вывод:_** план GPT в активную часть внедрена частично — современные
+чипсеты (AMD B840/B850/WRX90/SP5, Intel B860/H810/C232/C236/C242/C622/X79),
+Threadripper 1xxx/2xxx/PRO в ручной выбор и пробелы по Ethernet (I350, Intel
+10GbE, RTL8100) и накопителям (eMMC, RAID/SAS). Всё легаси-железо и всё, что
+требует BIOS/CSM-загрузки, остаётся в этом документе как задел.
+
 ## Ссылки
 
 - Dortania OpenCore Install Guide, раздел про legacy-платформы и OpenDuet:

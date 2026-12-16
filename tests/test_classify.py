@@ -22,7 +22,14 @@ class EthChipsetTests(unittest.TestCase):
     def test_realtek_families(self):
         self.assertEqual(eth_chipset_from_name("Realtek Gaming 2.5GbE Family Controller"), "rtl8125")
         self.assertEqual(eth_chipset_from_name("Realtek PCIe GbE Family Controller"), "rtl8111")
+        self.assertEqual(eth_chipset_from_name("Realtek PCIe FE Family Controller"), "rtl8100")
         self.assertEqual(eth_chipset_from_name("Realtek Ethernet Controller"), "realtek")
+
+    def test_intel_10gbe(self):
+        self.assertEqual(eth_chipset_from_name("Intel(R) Ethernet 10G 2P X520 Adapter"),
+                         "intel-10g")
+        self.assertEqual(eth_chipset_from_name("Intel(R) Ethernet Converged Network Adapter X550"),
+                         "intel-10g")
 
     def test_unknown_and_generic(self):
         self.assertEqual(eth_chipset_from_name("Intel(R) Ethernet Connection"), "intel")

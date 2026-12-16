@@ -262,6 +262,26 @@ class AudioSelectionTests(unittest.TestCase):
         self.assertIn("AtherosE2200Ethernet",
                       [e.name for e in select_kexts(profile)])
 
+    def test_i350_gets_appleigb(self):
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="Intel Core i7-8700", vendor="intel", generation=8)
+        profile.net = NetInfo(eth_chipset="i350", eth_name="Intel I350 Gigabit")
+        self.assertIn("AppleIGB", [e.name for e in select_kexts(profile)])
+
+    def test_intel_10gbe_gets_intellucy(self):
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="Intel Core i7-8700", vendor="intel", generation=8)
+        profile.net = NetInfo(eth_chipset="intel-10g",
+                              eth_name="Intel X520 10GbE")
+        self.assertIn("IntelLucy", [e.name for e in select_kexts(profile)])
+
+    def test_rtl8100_gets_rtl8100_driver(self):
+        profile = HardwareProfile(platform="desktop")
+        profile.cpu = CPUInfo(name="Intel Core i7-8700", vendor="intel", generation=8)
+        profile.net = NetInfo(eth_chipset="rtl8100",
+                              eth_name="Realtek PCIe FE Family Controller")
+        self.assertIn("RealtekRTL8100", [e.name for e in select_kexts(profile)])
+
 
 class WifiNoneModeTests(unittest.TestCase):
     def test_none_mode_drops_wifi_and_bt(self):

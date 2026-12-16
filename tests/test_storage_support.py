@@ -27,6 +27,14 @@ class StorageSupportTests(unittest.TestCase):
         notes = storage_notes(StorageInfo(controllers=["Intel SSD 660p 1TB"]))
         self.assertEqual([n.severity for n in notes], ["warning"])
 
+    def test_emmc_is_warning(self):
+        notes = storage_notes(StorageInfo(controllers=["eMMC 32GB"]))
+        self.assertEqual([n.severity for n in notes], ["warning"])
+
+    def test_raid_controller_is_blocker(self):
+        notes = storage_notes(StorageInfo(controllers=["MegaRAID SAS 9361-8i"]))
+        self.assertEqual([n.severity for n in notes], ["blocker"])
+
     def test_asm1061_is_blocker(self):
         notes = storage_notes(StorageInfo(controllers=["ASMedia ASM1062 SATA Controller"]))
         self.assertEqual([n.severity for n in notes], ["blocker"])

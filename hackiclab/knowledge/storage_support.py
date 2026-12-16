@@ -54,6 +54,21 @@ NOTES: tuple[StorageNote, ...] = (
         "Marvell 88SE92xx: SATA-порты работают нестабильно, лучше использовать "
         "порты чипсета.",
         "Marvell 88SE92xx: SATA ports are unstable, prefer chipset ports."),
+    StorageNote(
+        ("emmc",),
+        "warning",
+        "eMMC/MMC-накопители: штатного драйвера macOS нет, поддерживаются "
+        "ограниченно через экспериментальный EmeraldSDHC — установка не "
+        "гарантируется.",
+        "eMMC/MMC storage: no stock macOS driver; only limited support via the "
+        "experimental EmeraldSDHC — installation is not guaranteed."),
+    StorageNote(
+        ("megaraid", "adaptec", "highpoint", "sas2308", "sas3008", "sas2008"),
+        "blocker",
+        "Аппаратные RAID/SAS-контроллеры (MegaRAID, Adaptec, HighPoint, LSI SAS): "
+        "macOS их не поддерживает — используйте порты чипсета или простой AHCI.",
+        "Hardware RAID/SAS controllers (MegaRAID, Adaptec, HighPoint, LSI SAS) "
+        "are not supported by macOS — use chipset ports or plain AHCI."),
 )
 
 

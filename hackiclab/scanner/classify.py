@@ -225,8 +225,12 @@ def eth_chipset_from_name(name: str) -> str:
         return "i226"
     if "rtl8125" in el or "2.5gbe" in el:
         return "rtl8125"
+    if "rtl8100" in el or "pcie fe" in el:
+        return "rtl8100"
     if "rtl8111" in el or "rtl8168" in el or "pcie gbe" in el:
         return "rtl8111"
+    if any(token in el for token in ("x520", "x540", "x550", "82599")):
+        return "intel-10g"
     if "realtek" in el:
         return "realtek"
     if "intel" in el:

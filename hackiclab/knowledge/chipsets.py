@@ -141,6 +141,11 @@ CHIPSETS: tuple[Chipset, ...] = (
             ("Kernel: ProvideCurrentCpuInfo", "Resizable BAR: Disabled")),
 
     # --- Intel HEDT / workstation ---
+    Chipset("intel_x79", "intel", "Intel X79", "LGA2011", "hedt",
+            "Core i7-39xx/49xx (Sandy/Ivy Bridge-E), Xeon E5 v1–v2",
+            "Без AVX2: потолок Monterey 12 (Ventura+ не поддерживается); "
+            "часто нужен npci=0x2000, SSDT-UNC и CpuTscSync; SMBIOS MacPro6,1",
+            ("npci=0x2000", "SSDT-UNC", "CpuTscSync")),
     Chipset("intel_x99", "intel", "Intel X99", "LGA2011-3", "hedt",
             "Core i7 Haswell-E / Broadwell-E, Xeon E5 v3–v4",
             "Нет iGPU; часто нужен npci=0x2000, SSDT-UNC и CPU-PM; "
@@ -227,11 +232,28 @@ CHIPSETS: tuple[Chipset, ...] = (
     Chipset("intel_w680", "intel", "Intel W680", "LGA1700", "workstation",
             "Core 12–14 gen, Xeon E-2400", "UHD 770 работает, ECC и vPro; ""хорошая плата для рабочей станции",
             ("USB-карта обязательна", "NVRAM: нативный")),
+    Chipset("intel_c232", "intel", "Intel C232", "LGA1151", "workstation",
+            "Xeon E3-1200 v5/v6, Core 6–7 gen",
+            "Как Z170/Z270, но под Xeon E3: ECC; USB-карта обязательна",
+            ("USB-карта обязательна",)),
+    Chipset("intel_c236", "intel", "Intel C236", "LGA1151", "workstation",
+            "Xeon E3-1200 v5/v6, Core 6–7 gen",
+            "Как C232, но с большим числом линий; ECC; USB-карта обязательна",
+            ("USB-карта обязательна",)),
+    Chipset("intel_c242", "intel", "Intel C242", "LGA1151v2", "workstation",
+            "Xeon E-2100/E-2200 (Coffee Lake)",
+            "Как C246: UHD 630 у Core, у Xeon iGPU нет — нужна дискретная AMD",
+            ("USB-карта обязательна",)),
     Chipset("intel_c246", "intel", "Intel C246", "LGA1151v2", "workstation",
             "Xeon E-2100/2200, Core 8–9 gen", "UHD 630 работает; ECC, но iGPU ""у Xeon отключён — нужна дискретная AMD",
             ("USB-карта обязательна",)),
     Chipset("intel_c621", "intel", "Intel C621", "LGA3647", "workstation",
             "Xeon Scalable 1–2 gen", "iGPU нет; нужны патчи Xeon и ""npci=0x2000, ECC работает",
+            ("npci=0x2000", "SSDT-PLUG")),
+    Chipset("intel_c622", "intel", "Intel C622", "LGA3647", "workstation",
+            "Xeon Scalable 1–2 gen (Cascade Lake-SP)",
+            "Как C621: iGPU нет; есть сообщественный опыт на Cascade Lake, "
+            "Tahoe не подтверждён; npci=0x2000, ECC",
             ("npci=0x2000", "SSDT-PLUG")),
     Chipset("intel_c422", "intel", "Intel C422", "LGA2066", "workstation",
             "Xeon W-2100/2200", "iGPU нет; плата под Xeon W — нужна дискретная ""AMD, ECC",
@@ -242,6 +264,14 @@ CHIPSETS: tuple[Chipset, ...] = (
     Chipset("intel_z890", "intel", "Intel Z890", "LGA1851", "desktop",
             "Core Ultra 200 (Arrow Lake)", "macOS не поддерживает Arrow Lake: ""только экспериментально, iGPU без драйвера",
             ("не рекомендуется",)),
+    Chipset("intel_b860", "intel", "Intel B860", "LGA1851", "desktop",
+            "Core Ultra 200 (Arrow Lake)",
+            "macOS не поддерживает Arrow Lake: только экспериментально, "
+            "iGPU без драйвера, нужна дискретная AMD", ("не рекомендуется",)),
+    Chipset("intel_h810", "intel", "Intel H810", "LGA1851", "desktop",
+            "Core Ultra 200 (Arrow Lake)",
+            "macOS не поддерживает Arrow Lake: только экспериментально, "
+            "iGPU без драйвера, нужна дискретная AMD", ("не рекомендуется",)),
     Chipset("intel_hm770", "intel", "Intel HM770", "BGA1700", "laptop",
             "Core 13–14 gen HX", "UHD работает, но дискретная NVIDIA в ноутбуках ""без драйвера — нужен режим dGPU off",
             ("USB-карта обязательна",)),
@@ -250,6 +280,15 @@ CHIPSETS: tuple[Chipset, ...] = (
     Chipset("amd_a620", "amd", "AMD A620", "AM5", "desktop",
             "Ryzen 7000/8000/9000", "AMD-патчи; разгона нет, iGPU RDNA2 ""только через NootedRed (не все модели)",
             ("AMD kernel patches",)),
+    Chipset("amd_b840", "amd", "AMD B840", "AM5", "desktop",
+            "Ryzen 7000/9000", "AMD-патчи; PCIe 3.0 и без разгона CPU — "
+            "публичных подтверждённых сборок нет, гарантий нет",
+            ("AMD kernel patches",)),
+    Chipset("amd_b850", "amd", "AMD B850", "AM5", "desktop",
+            "Ryzen 7000/8000/9000 (Zen 4/Zen 5)",
+            "AMD-патчи; подтверждено сборками Ryzen 9000 (Sequoia); при "
+            "USB4/Thunderbolt проверьте карту портов",
+            ("AMD kernel patches", "USB-карта обязательна")),
     Chipset("amd_x870", "amd", "AMD X870", "AM5", "desktop",
             "Ryzen 7000/8000/9000", "AMD-патчи; USB4 обязателен — проверьте ""USB-карту после сборки",
             ("AMD kernel patches", "USB-карта обязательна")),
@@ -262,6 +301,14 @@ CHIPSETS: tuple[Chipset, ...] = (
     Chipset("amd_trx50", "amd", "AMD TRX50", "sTR5", "hedt",
             "Threadripper 7000", "Zen 4 вне поддержки AMD Vanilla (до Zen 3) — ""загрузка не гарантирована",
             ("не рекомендуется",)),
+    Chipset("amd_wrx90", "amd", "AMD WRX90", "sTR5", "workstation",
+            "Threadripper PRO 7000/9000 (Zen 4/Zen 5)",
+            "iGPU нет; подтверждённых сборок под macOS нет — не рекомендуется",
+            ("не рекомендуется",)),
+    Chipset("amd_sp5", "amd", "AMD SP5", "SP5", "workstation",
+            "EPYC 9004/9005 (Genoa/Turin, Zen 4/Zen 5)",
+            "iGPU нет; публичных подтверждённых сборок под macOS нет — "
+            "не рекомендуется", ("не рекомендуется",)),
 )
 
 

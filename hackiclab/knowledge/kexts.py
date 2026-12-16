@@ -614,6 +614,8 @@ _ETHERNET_RULES = (
     (("rtl8125",), "RealtekRTL8125"),
     (("killer", "e2200", "e2400", "e2500", "ar816", "ar817", "atheros"),
      "AtherosE2200Ethernet"),
+    (("rtl8100", "pcie fe"), "RealtekRTL8100"),
+    (("intel-10g", "x520", "x540", "x550", "82599"), "IntelLucy"),
     (("rtl",), "RealtekRTL8111"),
 )
 
@@ -621,11 +623,17 @@ _ETHERNET_RULES = (
 #: AppleIGB. Выбор зависит от целевой macOS, поэтому вынесен из таблицы.
 _LEGACY_ETHERNET_MARKERS = ("i211", "i210")
 
+#: I350: AppleIGB поддерживает I210/I211/I350 и работает с Monterey+.
+_I350_MARKERS = ("i350",)
+
 
 def _ethernet_kexts(chosen: _KextList, profile: HardwareProfile,
                     target_macos: str = "") -> None:
     # Чипсет приходит общим («intel»), модель уточняется по имени устройства
     text = f"{profile.net.eth_chipset or ''} {profile.net.eth_name or ''}".lower()
+    if any(marker in text for marker in _I350_MARKERS):
+        chosen.add("AppleIGB")
+        return
     if any(marker in text for marker in _LEGACY_ETHERNET_MARKERS):
         if macos_in_range(KEXT_DB["AppleIGB"], target_macos):
             chosen.add("AppleIGB")
