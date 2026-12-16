@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 
 from .. import telemetry
 from ..i18n import tr
-from ._common import _muted
+from ._common import FlowRow, _muted
 
 
 def _kext_source_rows() -> list[tuple[str, str, str]]:
@@ -82,29 +82,27 @@ class DiagnosticsMixin:
         self.diag_sources_btn = QPushButton(tr.t("diag.sources"))
         self.diag_sources_btn.setObjectName("ghost")
         self.diag_sources_btn.clicked.connect(self._diag_sources)
-        # Три ряда по три кнопки: широкая строка не влезала в страницу
-        # настроек на узком окне и включала горизонтальную прокрутку.
-        primary = QHBoxLayout()
+        # Кнопки переносятся по строкам: на 1024×768 три кнопки в ряд
+        # не помещались и включали горизонтальную прокрутку страницы.
+        primary = FlowRow(gb, spacing=8)
         for button in (self.diag_build_btn, self.diag_save_btn,
                        self.diag_copy_btn):
             primary.addWidget(button)
-        primary.addStretch(1)
 
-        secondary = QHBoxLayout()
+        secondary = FlowRow(gb, spacing=8)
         for button in (self.diag_issue_btn, self.diag_bot_btn,
                        self.diag_sources_btn):
             secondary.addWidget(button)
-        secondary.addStretch(1)
 
         # Ссылки остаются над отчётом, а действия с самим отчётом —
         # «Обновить отчёт», «Сохранить JSON», «Скопировать» — под ним.
-        v.addLayout(secondary)
+        v.addWidget(secondary)
         self.diag_preview = QPlainTextEdit()
         self.diag_preview.setReadOnly(True)
         self.diag_preview.setMaximumHeight(260)
         self.diag_preview.setPlaceholderText(tr.t("diag.placeholder"))
         v.addWidget(self.diag_preview)
-        v.addLayout(primary)
+        v.addWidget(primary)
 
         self.diag_status = _muted(gb, "")
         self.diag_status.setWordWrap(True)

@@ -167,6 +167,29 @@ class CommunityLinksTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_about_page_has_logo_stats_and_brand_icons(self):
+        from PySide6.QtWidgets import QLabel
+
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            logo = window.findChild(QLabel, "aboutLogo")
+            self.assertIsNotNone(logo)
+            self.assertFalse(logo.pixmap().isNull())
+            stats = window.findChildren(QLabel, "aboutStat")
+            self.assertGreaterEqual(len(stats), 4)
+            text = " ".join(label.text() for label in stats)
+            self.assertIn("85", text)
+            self.assertIn("718", text)
+            for button in (window.settings_vk_btn, window.settings_tg_btn,
+                           window.about_vk_btn, window.about_tg_btn):
+                self.assertFalse(button.icon().isNull())
+                self.assertTrue(button.accessibleName())
+        finally:
+            window.close()
+            window.deleteLater()
+
 
 if __name__ == "__main__":
     unittest.main()

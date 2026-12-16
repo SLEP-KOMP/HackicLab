@@ -658,6 +658,11 @@ QPushButton#chip:checked {{
 }}
 QLabel#h1 {{ font-size: {FONT_H1}px; font-weight: 800; letter-spacing: -0.3px; color: {p.text}; }}
 QLabel#aboutName {{ font-size: 28px; font-weight: 800; letter-spacing: -0.2px; color: {p.text}; }}
+QLabel#aboutStat {{
+    background: {_rgba(p.accent, 0.14)}; color: {p.accent};
+    border: 1px solid {_rgba(p.accent, 0.38)}; border-radius: 10px;
+    padding: 4px 11px; font-size: 12px; font-weight: 600;
+}}
 QLabel#tileValue {{ font-size: {FONT_TILE}px; font-weight: 700; color: {p.text}; }}
 QLabel#h2 {{ font-size: {FONT_H2}px; font-weight: 700; color: {p.text}; letter-spacing: 0.2px; }}
 QLabel#val {{ font-size: 13px; color: {p.text}; }}

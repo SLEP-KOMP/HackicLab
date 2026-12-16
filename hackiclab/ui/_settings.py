@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 from .. import BUILD, __version__, uistate
 from ..i18n import LANGS, tr
 from ..themes import BASE_THEMES, BUILTIN_THEMES, accent_text_on
-from ._common import _h2, _muted, _release_notes_text, _val
+from ._common import FlowRow, _h2, _muted, _release_notes_text, _val
 from ._workers import UpdateCheckWorker, UpdateDownloadWorker
 from .theme_tiles import MonitorButton
 
@@ -81,10 +81,13 @@ class SettingsMixin:
         icon_path = _asset_path("brands", icon)
         if icon_path.is_file():
             btn.setIcon(QIcon(str(icon_path)))
-        btn.setIconSize(QSize(22, 22))
+        btn.setIconSize(QSize(24, 24))
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         btn.setToolTip(tr.t(tip_key))
-        btn.setMinimumHeight(42)
+        btn.setAccessibleName(tr.t(label_key))
+        btn.setAccessibleDescription(tr.t(tip_key))
+        btn.setMinimumHeight(44)
+        btn.setMinimumWidth(210)
         btn.clicked.connect(
             lambda _checked=False, target=url: self._open_external(target))
         return btn
@@ -276,8 +279,7 @@ class SettingsMixin:
         comm_desc = _muted(page, tr.t("settings.community_desc"))
         comm_desc.setWordWrap(True)
         cv.addWidget(comm_desc)
-        comm_row = QHBoxLayout()
-        comm_row.setSpacing(8)
+        comm_row = FlowRow(gb_comm, spacing=8)
         self.settings_vk_btn = self._social_button(
             gb_comm, "vk.png", "settings.community_vk",
             "settings.community_vk_tip", self._COMMUNITY_VK_URL)
@@ -286,8 +288,7 @@ class SettingsMixin:
             "settings.community_tg_tip", self._COMMUNITY_TG_URL)
         comm_row.addWidget(self.settings_vk_btn)
         comm_row.addWidget(self.settings_tg_btn)
-        comm_row.addStretch()
-        cv.addLayout(comm_row)
+        cv.addWidget(comm_row)
         v.addWidget(gb_comm)
 
         # Диагностика: отчёт для поддержки, только локально (см. telemetry).
@@ -491,10 +492,26 @@ class SettingsMixin:
         top.addLayout(info, 1)
         hv.addLayout(top)
 
-        links = QHBoxLayout(); links.setSpacing(8)
+        from ..knowledge.configs import CONFIGS
+
+        stats = FlowRow(hero, spacing=8)
+        for text in (
+            tr.t("about.stat_configs").format(count=len(CONFIGS)),
+            tr.t("about.stat_builds"),
+            tr.t("about.stat_languages"),
+            tr.t("about.stat_local"),
+        ):
+            badge = QLabel(text, hero)
+            badge.setObjectName("aboutStat")
+            stats.add(badge)
+        hv.addWidget(stats)
+
+        links = FlowRow(hero, spacing=8)
         for key, url, primary in (
             ("about.link_release_latest",
              "https://github.com/SLEP-KOMP/HackicLab/releases/latest", True),
+            ("about.link_whats_new",
+             f"https://github.com/SLEP-KOMP/HackicLab/releases/tag/v{__version__}", False),
             ("about.link_github",
              "https://github.com/SLEP-KOMP/HackicLab", False),
             ("about.link_issues",
@@ -504,11 +521,11 @@ class SettingsMixin:
             if not primary:
                 btn.setObjectName("ghost")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setAccessibleName(tr.t(key))
             btn.clicked.connect(
                 lambda _checked=False, target=url: self._open_external(target))
             links.addWidget(btn)
-        links.addStretch()
-        hv.addLayout(links)
+        hv.addWidget(links)
         v.addWidget(hero)
 
         # Что это
@@ -537,7 +554,7 @@ class SettingsMixin:
         comm_note = _muted(body, tr.t("about.community_text"))
         comm_note.setWordWrap(True)
         cv.addWidget(comm_note)
-        comm_row = QHBoxLayout(); comm_row.setSpacing(8)
+        comm_row = FlowRow(c_comm, spacing=8)
         self.about_vk_btn = self._social_button(
             c_comm, "vk.png", "about.community_vk",
             "about.community_vk_tip", self._COMMUNITY_VK_URL)
@@ -546,22 +563,22 @@ class SettingsMixin:
             "about.community_tg_tip", self._COMMUNITY_TG_URL)
         comm_row.addWidget(self.about_vk_btn)
         comm_row.addWidget(self.about_tg_btn)
-        comm_row.addStretch()
-        cv.addLayout(comm_row)
-        bot_row = QHBoxLayout(); bot_row.setSpacing(8)
+        cv.addWidget(comm_row)
+        bot_row = FlowRow(c_comm, spacing=8)
         self.about_bot_btn = QPushButton(tr.t("about.community_bot"), c_comm)
         self.about_bot_btn.setObjectName("ghost")
         bot_icon = _asset_path("brands", "telegram.png")
         if bot_icon.is_file():
             self.about_bot_btn.setIcon(QIcon(str(bot_icon)))
-        self.about_bot_btn.setIconSize(QSize(18, 18))
+        self.about_bot_btn.setIconSize(QSize(20, 20))
         self.about_bot_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.about_bot_btn.setToolTip(tr.t("about.community_bot_tip"))
+        self.about_bot_btn.setAccessibleName(tr.t("about.community_bot"))
+        self.about_bot_btn.setAccessibleDescription(tr.t("about.community_bot_tip"))
         self.about_bot_btn.clicked.connect(
             lambda _checked=False: self._open_external(self._COMMUNITY_BOT_URL))
         bot_row.addWidget(self.about_bot_btn)
-        bot_row.addStretch()
-        cv.addLayout(bot_row)
+        cv.addWidget(bot_row)
         v.addWidget(c_comm)
 
         # Технологии

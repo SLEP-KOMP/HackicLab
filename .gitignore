@@ -33,6 +33,7 @@ Thumbs.db
 
 # IDE
 .idea/
+.gigaide/
 
 out/
 hackiclab/builder/macrecovery.py
