@@ -1,10 +1,6 @@
 const APP_ID = "54934688";
 const COMMUNITY_URL = "https://vk.ru/hackiclab";
 const GITHUB_URL = "https://github.com/SLEP-KOMP/HackicLab";
-const RELEASES_URL = `${GITHUB_URL}/releases`;
-const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`;
-
-const DATA = HACKICLAB_DATA;
 
 const MACOS = [
   { id: "high-sierra", label: "macOS 10.13 High Sierra", short: "High Sierra", rank: 0 },
@@ -21,62 +17,192 @@ const MACOS = [
 const MAC_BY_ID = Object.fromEntries(MACOS.map((item) => [item.id, item]));
 const MAC_BY_NAME = Object.fromEntries(MACOS.map((item) => [item.short.toLowerCase(), item]));
 
-const CPU_GROUPS = DATA.cpuGroups;
-const CPU_BY_ID = Object.fromEntries(CPU_GROUPS.flatMap((group) => group.items)
-  .map((item) => [item.id, { ...item, family: item.family || "desktop" }]));
-const CPU_LIST = Object.values(CPU_BY_ID);
+const INTEL_MAX = {
+  2: "High Sierra", 3: "Catalina", 4: "Monterey", 5: "Monterey",
+  6: "Monterey", 7: "Ventura", 8: "Sequoia", 9: "Sequoia",
+  10: "Tahoe", 11: "Sequoia", 12: "Tahoe", 13: "Tahoe",
+  14: "Tahoe", 15: "Sequoia"
+};
 
-const GPU_GROUPS = DATA.gpuGroups;
-const GPU_BY_ID = Object.fromEntries(GPU_GROUPS.flatMap((group) => group.items)
-  .map((item) => [item.id, item]));
+function intel(id, label, gen, platform, codename, note = "") {
+  return {
+    id, label, gen, platform, codename, note,
+    vendor: "intel",
+    family: platform === "laptop" ? "laptop" : "desktop",
+    max: INTEL_MAX[gen] || "Sequoia"
+  };
+}
 
-const WIFI = DATA.wifiModels;
-const ETHERNET = DATA.ethernet;
-const AUDIO = DATA.audio;
-const TOUCHPAD = DATA.touchpad;
-const CHIPSETS = DATA.chipsets;
-const CHIPSET_BY_ID = Object.fromEntries(CHIPSETS.map((item) => [item.id, item]));
-const SMB_SUPPORT = DATA.smbiosSupport || {};
+function amd(id, label, gen, platform, family, codename, note = "") {
+  return {
+    id, label, gen, platform, family, codename, note,
+    vendor: "amd",
+    max: "Tahoe"
+  };
+}
 
-const TB = DATA.thunderbolt;
-const TB_GROUPS = [
+const CPU_GROUPS = [
   {
-    label: "Thunderbolt",
+    label: "Intel · настольные",
     items: [
-      { id: "none", label: "Нет / не используется" },
-      { id: "unknown", label: "Thunderbolt есть — модель не знаю" }
+      intel("intel-2d", "Intel Core i3/i5/i7-2xxx — Sandy Bridge", 2, "desktop", "Sandy Bridge"),
+      intel("intel-3d", "Intel Core i3/i5/i7-3xxx — Ivy Bridge", 3, "desktop", "Ivy Bridge"),
+      intel("intel-4d", "Intel Core i3/i5/i7-4xxx — Haswell", 4, "desktop", "Haswell"),
+      intel("intel-5d", "Intel Core i5/i7-5xxx — Broadwell", 5, "desktop", "Broadwell"),
+      intel("intel-6d", "Intel Core i3/i5/i7-6xxx — Skylake", 6, "desktop", "Skylake"),
+      intel("intel-7d", "Intel Core i3/i5/i7-7xxx — Kaby Lake", 7, "desktop", "Kaby Lake"),
+      intel("intel-8d", "Intel Core i3/i5/i7/i9-8xxx — Coffee Lake", 8, "desktop", "Coffee Lake"),
+      intel("intel-9d", "Intel Core i5/i7/i9-9xxx — Coffee Lake Refresh", 9, "desktop", "Coffee Lake Refresh"),
+      intel("intel-10d", "Intel Core i3/i5/i7/i9-10xxx — Comet Lake", 10, "desktop", "Comet Lake"),
+      intel("intel-11d", "Intel Core i5/i7/i9-11xxx — Rocket Lake", 11, "desktop", "Rocket Lake", "UHD 750 не поддерживается macOS — нужна дискретная AMD."),
+      intel("intel-12d", "Intel Core i3/i5/i7/i9-12xxx — Alder Lake", 12, "desktop", "Alder Lake", "UHD 770 не поддерживается — нужна дискретная AMD."),
+      intel("intel-13d", "Intel Core i5/i7/i9-13xxx — Raptor Lake", 13, "desktop", "Raptor Lake", "UHD 770 не поддерживается — нужна дискретная AMD."),
+      intel("intel-14d", "Intel Core i5/i7/i9-14xxx — Raptor Lake Refresh", 14, "desktop", "Raptor Lake Refresh", "UHD 770 не поддерживается — нужна дискретная AMD."),
+      intel("intel-15d", "Intel Core Ultra 200S — Arrow Lake", 15, "desktop", "Arrow Lake", "Официальной поддержки macOS нет; iGPU Xe2 без драйвера.")
     ]
   },
   {
-    label: "Контроллеры Thunderbolt",
-    items: TB.controllers.map((item) => ({ id: item.id, label: item.label }))
+    label: "Intel · ноутбуки",
+    items: [
+      intel("intel-2m", "Intel Core i5/i7-2xxx — Sandy Bridge", 2, "laptop", "Sandy Bridge"),
+      intel("intel-3m", "Intel Core i5/i7-3xxx — Ivy Bridge", 3, "laptop", "Ivy Bridge"),
+      intel("intel-4m", "Intel Core i5/i7-4xxx — Haswell", 4, "laptop", "Haswell"),
+      intel("intel-5m", "Intel Core i5/i7-5xxx — Broadwell", 5, "laptop", "Broadwell"),
+      intel("intel-6m", "Intel Core i3/i5/i7-6xxx — Skylake", 6, "laptop", "Skylake"),
+      intel("intel-7m", "Intel Core i3/i5/i7-7xxx — Kaby Lake", 7, "laptop", "Kaby Lake"),
+      intel("intel-8kr", "Intel Core i5/i7-8xxx U — Kaby Lake-R", 8, "laptop", "Kaby Lake-R"),
+      intel("intel-8wl", "Intel Core i5/i7-8xxx U — Whiskey Lake", 8, "laptop", "Whiskey Lake"),
+      intel("intel-8cl", "Intel Core i7/i9-8xxx H — Coffee Lake-H", 8, "laptop", "Coffee Lake-H"),
+      intel("intel-9m", "Intel Core i5/i7/i9-9xxx H — Coffee Lake Refresh", 9, "laptop", "Coffee Lake Refresh"),
+      intel("intel-10cm", "Intel Core i3/i5/i7-10xxx H — Comet Lake-H", 10, "laptop", "Comet Lake-H"),
+      intel("intel-10il", "Intel Core i3/i5/i7-10xxx U/Y — Ice Lake", 10, "laptop", "Ice Lake"),
+      intel("intel-11tl", "Intel Core i5/i7-11xxx — Tiger Lake", 11, "laptop", "Tiger Lake", "iGPU Xe не поддерживается — нужна дискретная AMD или OCLP."),
+      intel("intel-12m", "Intel Core i5/i7-12xxx — Alder Lake", 12, "laptop", "Alder Lake", "iGPU Xe не поддерживается — нужна дискретная AMD или OCLP."),
+      intel("intel-13m", "Intel Core i5/i7/i9-13xxx — Raptor Lake", 13, "laptop", "Raptor Lake", "iGPU Xe не поддерживается — нужна дискретная AMD или OCLP."),
+      intel("intel-14m", "Intel Core i5/i7/i9-14xxx — Raptor Lake Refresh", 14, "laptop", "Raptor Lake Refresh", "iGPU Xe не поддерживается — нужна дискретная AMD или OCLP."),
+      intel("intel-15m", "Intel Core Ultra 200H — Arrow Lake", 15, "laptop", "Arrow Lake", "Официальной поддержки macOS нет; iGPU Xe2 без драйвера.")
+    ]
   },
   {
-    label: "Карты расширения Thunderbolt",
-    items: TB.cards.map((item) => ({ id: item.id, label: item.label }))
+    label: "AMD · настольные",
+    items: [
+      amd("amd-zen1d", "AMD Ryzen 3/5/7 1xxx — Zen", 8, "desktop", "desktop", "Zen"),
+      amd("amd-zenpd", "AMD Ryzen 3/5/7 2xxx — Zen+", 8, "desktop", "desktop", "Zen+"),
+      amd("amd-zen2d", "AMD Ryzen 5/7/9 3xxx — Zen 2", 10, "desktop", "desktop", "Zen 2"),
+      amd("amd-zen3d", "AMD Ryzen 5/7/9 5xxx — Zen 3", 11, "desktop", "desktop", "Zen 3"),
+      amd("amd-zen4d", "AMD Ryzen 5/7/9 7xxx — Zen 4", 12, "desktop", "desktop", "Zen 4"),
+      amd("amd-zen5d", "AMD Ryzen 5/7/9 9xxx — Zen 5", 12, "desktop", "desktop", "Zen 5", "AMD Vanilla заявлен до Zen 4: для Zen 5 загрузка не гарантирована.")
+    ]
   },
   {
-    label: "Материнские платы со встроенным Thunderbolt",
-    items: TB.boards.map((item) => ({ id: item.id, label: item.label }))
+    label: "AMD · HEDT",
+    items: [
+      amd("amd-tr3", "AMD Threadripper 3xxx — Zen 2", 10, "desktop", "hedt", "Zen 2"),
+      amd("amd-tr5", "AMD Threadripper 5xxx — Zen 3", 11, "desktop", "hedt", "Zen 3")
+    ]
+  },
+  {
+    label: "AMD · APU / ноутбуки",
+    items: [
+      amd("amd-zen1m", "AMD Ryzen 3/5/7 2xxx U — Zen APU", 8, "laptop", "apu", "Zen"),
+      amd("amd-zenpm", "AMD Ryzen 3/5/7 3xxx U — Zen+ APU", 8, "laptop", "apu", "Zen+"),
+      amd("amd-zen2m", "AMD Ryzen 4xxx/5xxx U — Zen 2 APU", 10, "laptop", "apu", "Zen 2"),
+      amd("amd-zen3m", "AMD Ryzen 5xxx / PRO 5xxx — Zen 3 APU", 11, "laptop", "apu", "Zen 3"),
+      amd("amd-zen3pm", "AMD Ryzen 6xxx — Zen 3+ APU", 11, "laptop", "apu", "Zen 3+"),
+      amd("amd-zen4m", "AMD Ryzen 7xxx / AI 3xx — Zen 4 APU", 12, "laptop", "apu", "Zen 4"),
+      amd("amd-zen5m", "AMD Ryzen AI 3xx / 9xxx — Zen 5 APU", 12, "laptop", "apu", "Zen 5")
+    ]
   }
 ];
-const TB_BY_ID = {
-  none: { kind: "none" },
-  unknown: { kind: "unknown" },
-  ...Object.fromEntries(TB.controllers.map((item) => [item.id, { ...item, kind: "controller" }])),
-  ...Object.fromEntries(TB.cards.map((item) => [item.id, { ...item, kind: "card" }])),
-  ...Object.fromEntries(TB.boards.map((item) => [item.id, { ...item, kind: "board" }]))
-};
 
-const CHIPSET_GROUPS = [];
-for (const chip of CHIPSETS) {
-  let group = CHIPSET_GROUPS.find((entry) => entry.label === chip.group);
-  if (!group) {
-    group = { label: chip.group, items: [] };
-    CHIPSET_GROUPS.push(group);
+const CPU_BY_ID = Object.fromEntries(CPU_GROUPS.flatMap((group) => group.items).map((item) => [item.id, item]));
+const CPU_LIST = Object.values(CPU_BY_ID);
+
+const GPU_GROUPS = [
+  {
+    label: "Встроенная графика",
+    items: [
+      { id: "igpu-intel", label: "Intel HD / UHD / Iris (iGPU процессора)", kind: "igpu-intel", vendor: "intel", status: "igpu", max: "Tahoe", note: "Доступна только на Intel 2–10-го поколения." },
+      { id: "apu-vega", label: "AMD Radeon Vega APU (Ryzen 2000–5000)", kind: "apu", vendor: "amd", status: "kext", max: "Tahoe", kext: "NootedRed", note: "NootedRed поддерживает только Vega; нужен APU Ryzen, не дискретный CPU." },
+      { id: "apu-rdna", label: "AMD Radeon RDNA2/RDNA3 APU (Ryzen 6000+)", kind: "apu", vendor: "amd", status: "unsupported", max: "none", note: "NootedRed не поддерживает RDNA2/RDNA3 — нужна дискретная AMD." }
+    ]
+  },
+  {
+    label: "AMD · дискретные",
+    items: [
+      { id: "polaris", label: "AMD RX 470 / 480 / 570 / 580 — Polaris", kind: "amd", vendor: "amd", status: "native", max: "Tahoe", note: "Polaris работает нативно; проверьте framebuffer и питание." },
+      { id: "rx580-2048", label: "AMD RX 580 2048SP — 6FDF", kind: "amd", vendor: "amd", status: "patch", max: "Tahoe", note: "Нужна подмена device-id 6FDF → 67DF и правка VBIOS." },
+      { id: "vega", label: "AMD Vega 56 / 64 / Radeon VII", kind: "amd", vendor: "amd", status: "native", max: "Tahoe", note: "Vega 20 — iMacPro1,1; следите за питанием и framebuffer." },
+      { id: "navi1", label: "AMD RX 5500 / 5600 / 5700 — Navi 1x", kind: "amd", vendor: "amd", status: "native", max: "Tahoe", note: "Нужен agdpmod=pikera; macOS 10.15.4+." },
+      { id: "navi2", label: "AMD RX 6600 / 6650 / 6700 / 6750 — Navi 2x", kind: "amd", vendor: "amd", status: "kext", max: "Tahoe", kext: "NootRX", note: "NootRX вместо WhateverGreen; agdpmod=pikera." },
+      { id: "navi21", label: "AMD RX 6800 / 6800 XT / 6900 XT — Navi 21", kind: "amd", vendor: "amd", status: "native", max: "Tahoe", note: "Нативно с macOS 12.1; agdpmod=pikera." },
+      { id: "navi24", label: "AMD RX 6400 / 6500 XT — Navi 24", kind: "amd", vendor: "amd", status: "unsupported", max: "none", note: "Драйвера в macOS нет." },
+      { id: "rdna3", label: "AMD RX 7600 / 7800 / 7900 — RDNA3", kind: "amd", vendor: "amd", status: "unsupported", max: "none", note: "Драйвера в macOS нет." }
+    ]
+  },
+  {
+    label: "NVIDIA",
+    items: [
+      { id: "nvidia-kepler", label: "NVIDIA Kepler — GTX 6xx / 7xx", kind: "nvidia", vendor: "nvidia", status: "legacy", max: "High Sierra", note: "Только High Sierra и старые Web Drivers; для новых macOS не подходит." },
+      { id: "nvidia-modern", label: "NVIDIA Maxwell / Pascal / Turing / RTX", kind: "nvidia", vendor: "nvidia", status: "unsupported", max: "none", note: "Для macOS нет драйверов; карту нужно отключить или заменить на AMD." }
+    ]
+  },
+  {
+    label: "Без отдельной видеокарты",
+    items: [
+      { id: "none", label: "Нет дискретной — использовать iGPU", kind: "none", vendor: "", status: "none", max: "Tahoe", note: "Подходит только если iGPU процессора поддерживается macOS." }
+    ]
   }
-  group.items.push({ id: chip.id, label: `${chip.label} · ${chip.socket}` });
-}
+];
+
+const GPU_BY_ID = Object.fromEntries(GPU_GROUPS.flatMap((group) => group.items).map((item) => [item.id, item]));
+
+const WIFI = [
+  { id: "none", label: "Нет / не важно", status: "none", kexts: [] },
+  { id: "intel", label: "Intel AX210 / AX211 / AX200 / AX201 / 9560 / 9260 / 8265 / 7260", status: "kext", kexts: ["itlwm", "IntelBluetoothFirmware"], note: "itlwm + HeliPort; AirportItlwm доступен только до Sonoma 14.4." },
+  { id: "broadcom-native", label: "Broadcom BCM94360 / BCM943602 — нативная", status: "native", kexts: [], note: "До Ventura нативно; на Sonoma/Sequoia нужен набор OCLP, на Tahoe — отдельный root-патч." },
+  { id: "broadcom-kext", label: "Broadcom BCM94352 / BCM94350 — через kext", status: "kext", kexts: ["AirportBrcmFixup", "BrcmPatchRAM3"], note: "Нужен AirportBrcmFixup; Bluetooth — BrcmPatchRAM3." },
+  { id: "atheros", label: "Atheros AR9280 / 9285 / 9287 / 9462 / 9485 / 9565", status: "legacy", kexts: ["ATH9KFixup"], note: "Поддержка ограничена High Sierra–Mojave." },
+  { id: "mediatek", label: "MediaTek MT7921 / MT7922 / MT7925", status: "unsupported", kexts: [], note: "Драйвера нет; нужна замена модуля или USB-адаптер." },
+  { id: "realtek", label: "Realtek RTL8821 / 8822 / 8852", status: "unsupported", kexts: [], note: "PCIe-карты не заводятся; только USB-пакет chris1111." },
+  { id: "qualcomm", label: "Qualcomm Atheros QCA6174 / QCA9377", status: "unsupported", kexts: [], note: "Штатного драйвера нет; только экспериментальный Ath10kMac." }
+];
+
+const ETHERNET = [
+  { id: "none", label: "Нет / не знаю", kexts: [] },
+  { id: "rtl8111", label: "Realtek RTL8111 / RTL8168", kexts: ["RealtekRTL8111"] },
+  { id: "rtl8125", label: "Realtek RTL8125 2.5G", kexts: ["LucyRTL8125Ethernet"] },
+  { id: "i219", label: "Intel I219-V / I219-LM", kexts: ["IntelMausi"] },
+  { id: "i225", label: "Intel I225-V 2.5G", kexts: ["AppleIGC"] },
+  { id: "i226", label: "Intel I226-V 2.5G", kexts: ["AppleIGC"] },
+  { id: "i211", label: "Intel I211-AT", kexts: ["AppleIGB"] }
+];
+
+const AUDIO = [
+  { id: "", label: "Не знаю / не проверял" },
+  { id: "alc892", label: "Realtek ALC892" },
+  { id: "alc897", label: "Realtek ALC897" },
+  { id: "alc1200", label: "Realtek ALC1200" },
+  { id: "alc1220", label: "Realtek ALC1220" },
+  { id: "alc256", label: "Realtek ALC256" },
+  { id: "alc257", label: "Realtek ALC257" },
+  { id: "alc295", label: "Realtek ALC295" },
+  { id: "alc298", label: "Realtek ALC298" }
+];
+
+const TOUCHPAD = [
+  { id: "ps2", label: "PS/2" },
+  { id: "i2c", label: "I2C (VoodooI2C)" },
+  { id: "none", label: "Нет / не используется" }
+];
+
+const SMB_SUPPORT = {
+  "iMac13,1": [0, 2], "iMac14,2": [0, 2], "iMac15,1": [0, 4],
+  "iMac17,1": [0, 4], "iMac18,3": [0, 5], "iMac19,1": [1, 7],
+  "iMac20,1": [2, 8], "iMacPro1,1": [0, 7], "MacPro7,1": [2, 8],
+  "MacBookPro14,1": [0, 5], "MacBookPro15,2": [1, 7],
+  "MacBookPro16,1": [2, 8], "MacBookPro16,2": [2, 8]
+};
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -85,98 +211,50 @@ function esc(value) {
 }
 
 function macRank(name) {
-  const bare = String(name || "").replace(/^macOS\s+/i, "").trim().toLowerCase();
-  const item = MAC_BY_NAME[bare];
-  if (item) return item.rank;
-  const numeric = bare.match(/\b(\d+(?:\.\d+)?)\b/);
-  if (numeric) {
-    const found = MACOS.find((entry) => entry.label.includes(`macOS ${numeric[1]}`));
-    if (found) return found.rank;
-  }
-  return -1;
+  const item = MAC_BY_NAME[String(name || "").toLowerCase()];
+  return item ? item.rank : -1;
 }
 
-function smbiosValid(model, target) {
-  const range = SMB_SUPPORT[model];
-  if (!range) return true;
-  const rank = macRank(target);
-  if (rank < 0) return true;
-  return rank >= range.low && rank <= range.high;
+function macShort(id) {
+  return MAC_BY_ID[id]?.short || "Sonoma";
 }
-
-const LAPTOP_BASE = {
-  1: "MacBookPro8,1", 2: "MacBookPro8,1", 3: "MacBookPro9,2",
-  4: "MacBookPro11,1", 5: "MacBookPro12,1", 6: "MacBookPro13,1",
-  7: "MacBookPro14,1", 8: "MacBookPro15,2", 9: "MacBookPro16,1",
-  10: "MacBookPro16,2", 11: "MacBookPro16,1", 12: "MacBookPro16,1",
-  13: "MacBookPro16,1", 14: "MacBookPro16,1", 15: "MacBookPro16,1"
-};
-const DESKTOP_BASE = {
-  0: "iMac10,1", 1: "iMac10,1", 2: "iMac12,2", 3: "iMac13,1",
-  4: "iMac15,1", 5: "iMac16,2", 6: "iMac17,1", 7: "iMac18,3",
-  8: "iMac19,1", 9: "iMac19,1", 10: "iMac20,1", 11: "MacPro7,1",
-  12: "MacPro7,1", 13: "MacPro7,1", 14: "MacPro7,1", 15: "MacPro7,1"
-};
-const DESKTOP_MAX = {
-  "iMac10,1": 0, "iMac12,2": 0, "iMac13,1": 2, "iMac14,2": 2,
-  "iMac15,1": 3, "iMac16,2": 4, "iMac17,1": 4, "iMac18,3": 5,
-  "iMac19,1": 7, "iMac20,1": 8, "MacPro7,1": 8,
-  "Macmini5,3": 0, "Macmini6,2": 2, "Macmini7,1": 4, "Macmini8,1": 7
-};
-const LAPTOP_LADDER = ["MacBookPro14,1", "MacBookPro15,2", "MacBookPro16,1"];
 
 function smbiosFor(cpu, platform, target) {
   const rank = macRank(target);
   if (platform === "laptop") {
-    const base = cpu.vendor === "amd" ? "MacBookPro15,2" : (LAPTOP_BASE[cpu.gen] || "MacBookPro15,2");
-    if (smbiosValid(base, target)) return base;
-    return LAPTOP_LADDER.find((model) => smbiosValid(model, target)) || LAPTOP_LADDER[LAPTOP_LADDER.length - 1];
+    if (cpu.vendor === "amd") return rank > 7 ? "MacBookPro16,1" : "MacBookPro15,2";
+    if (cpu.gen <= 7) return rank > 5 ? "MacBookPro15,2" : "MacBookPro14,1";
+    if (cpu.gen <= 9) return rank > 7 ? "MacBookPro16,1" : "MacBookPro15,2";
+    if (cpu.gen === 10) return "MacBookPro16,2";
+    return "MacBookPro16,1";
   }
-  if (cpu.vendor === "amd") return rank <= 6 ? "iMacPro1,1" : "MacPro7,1";
-  const base = DESKTOP_BASE[cpu.gen] || "MacPro7,1";
-  if (DESKTOP_MAX[base] === undefined || DESKTOP_MAX[base] >= rank) return base;
-  const candidates = Object.entries(DESKTOP_MAX)
-    .filter(([model]) => !model.startsWith("Macmini"))
-    .filter(([, max]) => max >= rank)
-    .sort((a, b) => a[1] - b[1]);
-  return candidates.length ? candidates[0][0] : "MacPro7,1";
+  if (cpu.vendor === "amd") return rank > 7 ? "MacPro7,1" : "iMacPro1,1";
+  if (cpu.gen <= 3) return rank > 2 ? "iMac19,1" : "iMac14,2";
+  if (cpu.gen <= 5) return rank > 4 ? "iMac19,1" : "iMac17,1";
+  if (cpu.gen === 6) return "iMac17,1";
+  if (cpu.gen === 7) return "iMac18,3";
+  if (cpu.gen <= 9) return "iMac19,1";
+  if (cpu.gen === 10) return "iMac20,1";
+  return "MacPro7,1";
+}
+
+function smbiosValid(model, target) {
+  const range = SMB_SUPPORT[model];
+  const rank = macRank(target);
+  return !range || (rank >= range[0] && rank <= range[1]);
 }
 
 function addKexts(target, list) {
-  for (const item of list || []) if (item) target.add(item);
+  for (const item of list) if (item) target.add(item);
 }
-
-function parseMultiLabel(value, map) {
-  const bracket = String(value || "").match(/\(([^()]*)\)/);
-  if (!bracket) return "";
-  for (const part of bracket[1].split("/")) {
-    const key = part.trim().toLowerCase();
-    if (map[key]) return map[key];
-  }
-  return "";
-}
-
-const TB_STATUS_LABELS = {
-  native: "поддерживается",
-  cold: "только холодная загрузка",
-  legacy: "только старые системы",
-  unknown: "поддержка не подтверждена",
-  unsupported: "не поддерживается",
-  verified: "проверено",
-  compatible: "совместимо",
-  experimental: "экспериментально"
-};
 
 function analyze(state) {
   const cpu = CPU_BY_ID[state.cpuId] || CPU_LIST[0];
-  const gpu = GPU_BY_ID[state.gpuId] || GPU_BY_ID.auto || GPU_LIST()[0];
+  const gpu = GPU_BY_ID[state.gpuId] || GPU_BY_ID.none;
   const target = MAC_BY_ID[state.macId] || MAC_BY_ID.sonoma;
   const wifi = WIFI.find((item) => item.id === state.wifi) || WIFI[0];
   const eth = ETHERNET.find((item) => item.id === state.ethernet) || ETHERNET[0];
-  const audio = AUDIO.find((item) => item.id === state.audio) || AUDIO[0];
   const touchpad = TOUCHPAD.find((item) => item.id === state.touchpad) || TOUCHPAD[0];
-  const chipset = state.chipset ? CHIPSET_BY_ID[state.chipset] : null;
-  const tb = TB_BY_ID[state.thunderbolt] || TB_BY_ID.none;
   const errors = [];
   const warnings = [];
   const info = [];
@@ -188,7 +266,7 @@ function analyze(state) {
   const gpuMax = gpu.max || "Tahoe";
   const targetOverCpu = target.rank > macRank(cpuMax);
   const targetOverGpu = gpuMax !== "none" && target.rank > macRank(gpuMax);
-  const platform = state.platform === "laptop" ? "laptop" : "desktop";
+  const noAccel = [];
 
   if (cpu.vendor === "intel" && cpu.gen <= 2) {
     kexts.add("FakeSMC");
@@ -204,16 +282,29 @@ function analyze(state) {
     }
   } else {
     addKexts(kexts, ["RestrictEvents", "CPUFriend"]);
-    if (cpu.gen >= 12 && !/meteor/i.test(cpu.codename || "")) kexts.add("CpuTopologyRebuild");
+    if (cpu.gen >= 12 && cpu.codename !== "Arrow Lake") kexts.add("CpuTopologyRebuild");
     if (cpu.codename === "Arrow Lake") {
       warnings.push("Arrow Lake: официальной поддержки macOS нет; iGPU Xe2 без драйвера.");
     }
-    if (cpu.gen === 11) {
-      warnings.push("Tiger Lake / Rocket Lake: iGPU без драйвера macOS — нужна дискретная AMD.");
-    }
   }
 
-  if (gpu.status === "auto") {
+  if (gpu.id === "igpu-intel") {
+    if (cpu.vendor !== "intel" || cpu.gen < 2 || cpu.gen > 10) {
+      errors.push("Выбрана встроенная графика Intel, но у этого процессора её нет или macOS её не поддерживает.");
+    } else {
+      kexts.add("WhateverGreen");
+      info.push("Для Intel iGPU проверьте ig-platform-id, framebuffer и видеовыходы.");
+    }
+  } else if (gpu.id === "apu-vega") {
+    if (cpu.vendor !== "amd" || cpu.family !== "apu") {
+      errors.push("Radeon Vega APU выбрана для процессора без подходящего APU.");
+    } else {
+      addKexts(kexts, ["NootedRed", "RadeonSensor"]);
+      info.push("NootedRed заменяет WhateverGreen; проверьте iGPU-память и сон.");
+    }
+  } else if (gpu.id === "apu-rdna") {
+    errors.push("RDNA2/RDNA3 APU не поддерживается NootedRed — нужна дискретная AMD.");
+  } else if (gpu.id === "none") {
     if (cpu.vendor === "intel" && cpu.gen >= 2 && cpu.gen <= 10) {
       kexts.add("WhateverGreen");
       info.push("Отдельной видеокарты нет — сборка опирается на iGPU Intel.");
@@ -222,53 +313,19 @@ function analyze(state) {
     } else {
       errors.push("У AMD нет поддерживаемой iGPU для macOS — нужна дискретная AMD.");
     }
-  } else if (gpu.status === "igpu") {
-    if (cpu.vendor !== "intel" || cpu.gen < 2 || cpu.gen > 10) {
-      errors.push("Выбрана встроенная графика Intel, но у этого процессора её нет или macOS её не поддерживает.");
-    } else {
-      kexts.add("WhateverGreen");
-      info.push("Для Intel iGPU проверьте ig-platform-id, framebuffer и видеовыходы.");
-      if (gpu.note) info.push(`${gpu.label}: ${gpu.note}`);
-    }
-  } else if (gpu.status === "kext") {
-    if (["vega-apu", "rdna2-apu", "rdna3-apu"].includes(gpu.id)) {
-      if (cpu.vendor !== "amd") {
-        errors.push("Графика AMD APU выбрана для процессора Intel — выберите дискретную AMD или iGPU Intel.");
-      } else {
-        if (cpu.family !== "apu") {
-          info.push("Выбрана графика APU — убедитесь, что у процессора действительно есть встроенная AMD-графика.");
-        }
-        addKexts(kexts, [gpu.kext, "RadeonSensor", "SMCRadeonGPU"]);
-        if (gpu.minMac && target.rank < macRank(gpu.minMac)) {
-          errors.push(`${gpu.label}: ${gpu.kext} рассчитан на ${gpu.minMac} и новее — для ${target.short} не подойдёт.`);
-        } else {
-          if (gpu.experimental) {
-            warnings.push(`${gpu.label}: ${gpu.kext} — экспериментальный драйвер; стабильность и внешние дисплеи не гарантированы.`);
-          }
-          info.push(`${gpu.label}: ускорение через ${gpu.kext} (${gpu.note || "проверьте память iGPU и сон"}).`);
-          if (gpu.id === "vega-apu") info.push("NootedRed заменяет WhateverGreen; проверьте iGPU-память и сон.");
-        }
-      }
-    } else if (gpu.kext === "NootRX") {
-      addKexts(kexts, ["NootRX", "RadeonSensor", "SMCRadeonGPU"]);
-      info.push("Для Navi 22/23 нужен NootRX (вместо WhateverGreen) и agdpmod=pikera.");
-      if (gpu.note) info.push(`${gpu.label}: ${gpu.note}`);
-    } else {
-      if (gpu.kext) kexts.add(gpu.kext);
-      if (gpu.vendor === "amd") addKexts(kexts, ["RadeonSensor", "SMCRadeonGPU"]);
-      kexts.add("WhateverGreen");
-      if (gpu.note) info.push(`${gpu.label}: ${gpu.note}`);
-    }
-  } else if (gpu.status === "patch") {
-    addKexts(kexts, ["WhateverGreen", "RadeonSensor", "SMCRadeonGPU"]);
-    warnings.push("RX 580 2048SP: подмена device-id 6FDF → 67DF и правка VBIOS (или прошивка RX 570).");
-    if (gpu.note) info.push(`${gpu.label}: ${gpu.note}`);
   } else if (gpu.status === "unsupported") {
-    errors.push(`${gpu.label}: драйвера в macOS нет — нужна AMD Polaris/Vega/Navi 1x–2x или отключение карты.`);
-  } else if (gpu.vendor === "amd") {
-    if (gpu.kext) kexts.add(gpu.kext);
+    errors.push(`${gpu.label}: драйвера в macOS нет — нужна AMD Polaris/Vega/Navi 1x–2x.`);
+  } else if (gpu.status === "legacy") {
     kexts.add("WhateverGreen");
-    if (gpu.note) info.push(`${gpu.label}: ${gpu.note}`);
+    if (target.rank > 0) errors.push("NVIDIA Kepler работает только до High Sierra; для новых macOS нужна AMD.");
+    else info.push("Для NVIDIA Kepler нужны старые Web Drivers и отключение SIP-проверок.");
+  } else {
+    if (gpu.kext) kexts.add(gpu.kext);
+    if (gpu.id === "rx580-2048") {
+      warnings.push("RX 580 2048SP: подмена device-id 6FDF → 67DF и правка VBIOS.");
+    }
+    if (["navi1", "navi2", "navi21"].includes(gpu.id)) info.push("Для Navi нужен agdpmod=pikera.");
+    if (gpu.kext !== "NootRX") kexts.add("WhateverGreen");
   }
 
   if (targetOverCpu) {
@@ -277,150 +334,57 @@ function analyze(state) {
   if (targetOverGpu && !errors.length) {
     errors.push(`Для ${target.short} выбранная видеокарта не подходит: её потолок — ${gpuMax}.`);
   }
-  if (gpuMax === "none" && gpu.status !== "unsupported") {
+  if (gpuMax === "none" && !errors.length) {
     errors.push("У выбранной видеокарты нет драйвера macOS.");
   }
 
   if (wifi.status === "unsupported") {
     errors.push(`${wifi.label}: нет драйвера macOS. Замените модуль на Intel AX200/AX210 или BCM94360.`);
-  } else if (wifi.status === "legacy") {
-    if (wifi.max && target.rank > macRank(wifi.max)) {
-      errors.push(`${wifi.label}: работает только до ${wifi.max} — на ${target.short} не заведётся. Замените модуль.`);
-    } else {
-      addKexts(kexts, wifi.kexts);
-      warnings.push(`${wifi.label}: поддержка ограничена ${wifi.max || "старыми macOS"}; на новых системах нужна замена.`);
-    }
+  } else if (wifi.status === "legacy" && target.rank > 1) {
+    warnings.push("Atheros поддерживается только до Mojave; для новых macOS нужна замена.");
   } else if (wifi.status === "kext" || wifi.status === "native") {
-    if (wifi.max && target.rank > macRank(wifi.max)) {
-      errors.push(`${wifi.label}: работает только до ${wifi.max} — на ${target.short} не заведётся.`);
-    }
     addKexts(kexts, wifi.kexts);
-    if (wifi.family === "intel") {
-      if (wifi.cnvio && cpu.vendor === "amd") {
-        errors.push(`${wifi.label}: CNVio2 требует Intel PCH — на AMD Wi-Fi не заведётся.`);
-      }
-      if (target.rank > 6) info.push("Intel Wi-Fi: AirportItlwm нет для Sequoia/Tahoe — используется itlwm + HeliPort.");
-      if (wifi.note) info.push(`${wifi.label}: ${wifi.note}`);
+    if (wifi.id === "intel" && target.rank > 6) info.push("Intel Wi-Fi: AirportItlwm нет для Sequoia/Tahoe — используется itlwm + HeliPort.");
+    if (wifi.id === "broadcom-native" && target.rank >= 6) {
+      warnings.push(target.rank >= 8
+        ? "Broadcom BCM94360 на Tahoe: набор OCLP не работает, нужен отдельный root-патч Wi-Fi."
+        : "Broadcom BCM94360 на Sonoma/Sequoia: нужен набор OCLP (AMFIPass, IOSkywalkFamily, IO80211FamilyLegacy).");
+      if (target.rank <= 7) addKexts(kexts, ["AMFIPass", "IOSkywalkFamily", "IO80211FamilyLegacy"]);
     }
-    if (wifi.family === "broadcom") {
-      if (target.rank >= 8) {
-        warnings.push("Broadcom на Tahoe: набор OCLP не работает, нужен отдельный root-патч Wi-Fi.");
-      } else if (target.rank >= 6) {
-        addKexts(kexts, ["AMFIPass", "IOSkywalkFamily", "IO80211FamilyLegacy"]);
-        warnings.push("Broadcom на Sonoma/Sequoia: нужен root patch OCLP (AMFIPass, IOSkywalkFamily, IO80211FamilyLegacy).");
-      } else {
-        info.push("Broadcom: до Ventura работает нативно; на Sonoma и новее потребуется OCLP.");
-      }
-      if (wifi.note) info.push(`${wifi.label}: ${wifi.note}`);
-    }
+    if (wifi.id === "broadcom-kext") kexts.add("AirportBrcmFixup");
   }
-
-  if (eth.id !== "none") {
-    if (eth.legacyKext) {
-      if (target.rank >= 4) kexts.add(eth.kext);
-      else kexts.add(eth.legacyKext);
-    } else if (eth.kext) {
-      kexts.add(eth.kext);
-    }
-    if (eth.id === "i350" && target.rank < 4) {
-      warnings.push("Intel I350: AppleIGB рассчитан на Monterey и новее — на старых macOS сеть может не завестись.");
-    }
-    info.push("Ethernet: проверьте точный чипсет и kext после установки.");
-    if (eth.note) info.push(`${eth.label}: ${eth.note}`);
-  }
+  addKexts(kexts, eth.kexts);
+  if (eth.id !== "none") info.push("Ethernet: проверьте точный chipset и kext после установки.");
 
   if (state.audio) {
     kexts.add("AppleALC");
-    if (audio.layout !== null && audio.layout !== undefined) {
-      const variants = (audio.layouts || []).filter((value) => value !== audio.layout).slice(0, 6);
-      info.push(`Audio: для ${audio.id} начните с layout-id ${audio.layout}` +
-        (variants.length ? ` (варианты: ${variants.join(", ")})` : "") +
-        "; подбирайте alcid при отсутствии звука.");
-    } else {
-      info.push(`Audio: начните с layout-id для ${state.audio}; подбирайте alcid при отсутствии звука.`);
-    }
+    info.push(`Audio: начните с layout-id для ${state.audio}; подбирайте alcid при отсутствии звука.`);
   } else {
     warnings.push("Аудиокодек не выбран: layout-id/alcid нужно подобрать вручную.");
   }
 
-  if (state.nvme) {
+  if (state.nvme && target.rank >= 4) {
     kexts.add("NVMeFix");
     info.push("NVMe: добавлен NVMeFix; проверьте APST и совместимость контроллера.");
   }
-  if (state.storage === "emmc") {
-    warnings.push("eMMC/MMC-накопители: штатного драйвера macOS нет — только экспериментальный EmeraldSDHC, установка не гарантируется.");
-  } else if (state.storage === "raid") {
-    errors.push("Аппаратные RAID/SAS-контроллеры (MegaRAID, Adaptec, HighPoint, LSI SAS) macOS не поддерживает — нужны порты чипсета или простой AHCI.");
-  } else if (state.storage === "sata_unsupported") {
-    kexts.add("CtlnaAHCIPort");
-    info.push("SATA-контроллер без драйвера macOS: добавлен CtlnaAHCIPort.");
+  if (state.thunderbolt) {
+    info.push("Thunderbolt: проверьте BIOS, IOMMU и TB-контроллер; горячее подключение не гарантировано.");
   }
 
-  if (tb.kind && tb.kind !== "none") {
-    if (state.platform === "laptop") {
-      info.push("Ноутбук с Thunderbolt: проверьте BIOS, IOMMU и TB-контроллер; hot-plug не гарантирован.");
-    }
-    if (tb.kind === "controller") {
-      const status = TB_STATUS_LABELS[tb.status] || tb.status;
-      info.push(`Thunderbolt: ${tb.label} — ${status}. ${tb.ru}`);
-      if (["cold", "legacy", "unknown", "unsupported"].includes(tb.status)) {
-        warnings.push(`Thunderbolt: ${tb.label} — ${status}; не рассчитывайте на полную поддержку в macOS.`);
-      }
-    } else if (tb.kind === "card") {
-      info.push(`Thunderbolt: ${tb.label} — ${TB_STATUS_LABELS[tb.status] || tb.status}. ${tb.ru}`);
-      if (["experimental", "unsupported"].includes(tb.status)) {
-        warnings.push(`Thunderbolt: карта ${tb.label} — статус «${TB_STATUS_LABELS[tb.status] || tb.status}». ${tb.ru}`);
-      }
-    } else if (tb.kind === "board") {
-      info.push(`Материнская плата ${tb.label}: ${tb.ru}`);
-      if (tb.ssdt) info.push(`Thunderbolt: для платы есть SSDT ${tb.ssdt}.`);
-      if (["experimental", "unsupported"].includes(tb.status)) {
-        warnings.push(`Thunderbolt на плате ${tb.label}: статус «${TB_STATUS_LABELS[tb.status] || tb.status}».`);
-      }
-    } else {
-      info.push("Thunderbolt: проверьте BIOS, IOMMU и TB-контроллер; горячее подключение не гарантировано.");
-      info.push("Thunderbolt: нужны контроллер на плате или совместимая PCIe-карта, SSDT под root port и DisplayPort IN для видео.");
-    }
-    if (cpu.vendor === "amd") {
-      info.push("AMD + Thunderbolt: нужен AppleVTD — VT-d включён, DisableIoMapper выключен.");
-    }
-  }
-
-  if (chipset) {
-    info.push(`Чипсет ${chipset.label} (${chipset.socket}): ${chipset.cpu}. ${chipset.note}`);
-    if (chipset.quirks && chipset.quirks.length) {
-      info.push(`Особенности чипсета: ${chipset.quirks.join(", ")}.`);
-    }
-    if (/не рекомендуется|подтверждённых сборок нет|macOS не поддерживает/i.test(`${chipset.note} ${chipset.quirks.join(" ")}`)) {
-      warnings.push(`Чипсет ${chipset.label}: ${chipset.note}`);
-    }
-    const chipLaptop = chipset.platform === "laptop";
-    if (chipLaptop !== (platform === "laptop")) {
-      warnings.push(`Чипсет ${chipset.label} предназначен для ${chipLaptop ? "ноутбуков" : "настольных систем"} — проверьте выбор.`);
-    }
-  }
-
-  if (platform === "laptop") {
-    if (touchpad.id === "i2c") addKexts(kexts, ["VoodooI2C", "VoodooI2CHID", "VoodooInput"]);
-    if (touchpad.id === "ps2") addKexts(kexts, ["VoodooPS2Controller", "VoodooInput"]);
+  if (state.platform === "laptop") {
+    addKexts(kexts, ["VoodooPS2Controller", "SMCBatteryManager", "BrightnessKeys"]);
+    if (touchpad.id === "i2c") addKexts(kexts, ["VoodooI2C", "VoodooI2CHID"]);
     if (touchpad.id === "none") info.push("Тачпад отключён — macOS не будет его использовать.");
-    if (!(cpu.vendor === "intel" && cpu.gen <= 2)) kexts.add("SMCBatteryManager");
-    kexts.add("ECEnabler");
     info.push("Ноутбук: обязательны патчи EC, USB, батареи и яркости.");
-  }
-
-  const amd = cpu.vendor === "amd";
-  if (amd) ssdts.add("SSDT-CPUR");
-  else if (cpu.gen >= 12) ssdts.add("SSDT-PLUG-ALT");
-  else ssdts.add("SSDT-PLUG");
-  if (platform === "laptop") {
-    ["SSDT-EC-USBX", "SSDT-PNLF", "SSDT-GPRW", "SSDT-HPET", "SSDT-XOSI", "SSDT-GPI0"].forEach((name) => ssdts.add(name));
   } else {
-    ["SSDT-EC", "SSDT-USBX"].forEach((name) => ssdts.add(name));
-    if (!amd) {
-      ssdts.add("SSDT-AWAC");
-      ssdts.add("SSDT-PMC");
-    }
+    ssdts.add("SSDT-PLUG");
+    ssdts.add("SSDT-EC");
+    ssdts.add("SSDT-USBX");
+    ssdts.add("SSDT-AWAC");
+    ssdts.add("SSDT-PMC");
+  }
+  if (state.platform === "laptop") {
+    ["SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF", "SSDT-GPRW", "SSDT-HPET", "SSDT-XOSI", "SSDT-GPI0"].forEach((name) => ssdts.add(name));
   }
   ssdts.add("SSDT-USB-Reset");
 
@@ -435,7 +399,7 @@ function analyze(state) {
     warnings.push("Haswell и старше на Monterey+ требуют CryptexFixup/OCLP: без патчей не загрузятся.");
   }
 
-  const smbios = smbiosFor(cpu, platform, target.short);
+  const smbios = smbiosFor(cpu, state.platform, target.short);
   if (!smbiosValid(smbios, target.short)) {
     warnings.push(`SMBIOS ${smbios} не поддерживает ${target.short}; модель будет заменена на ближайшую.`);
   }
@@ -443,19 +407,8 @@ function analyze(state) {
   if (!errors.length) checks.push({ level: "good", title: "Железо", text: "Критических блокеров не найдено." });
   else checks.push({ level: "bad", title: "Железо", text: `${errors.length} блокирующих замечаний.` });
   checks.push({ level: targetOverCpu ? "bad" : "good", title: "macOS", text: targetOverCpu ? `Потолок CPU — ${cpuMax}.` : `В пределах потолка ${cpuMax}.` });
-  checks.push({
-    level: gpu.status === "unsupported" ? "bad" : gpu.status === "patch" || gpu.status === "legacy" || gpu.experimental ? "warn" : "good",
-    title: "Графика",
-    text: gpu.status === "unsupported" ? "Нет драйвера macOS." : `${gpu.label}.`
-  });
+  checks.push({ level: gpu.status === "unsupported" ? "bad" : gpu.status === "patch" || gpu.status === "legacy" ? "warn" : "good", title: "Графика", text: gpu.status === "unsupported" ? "Нет драйвера macOS." : `${gpu.label}.` });
   checks.push({ level: wifi.status === "unsupported" ? "bad" : wifi.status === "legacy" ? "warn" : "good", title: "Сеть", text: wifi.status === "unsupported" ? "Wi-Fi без драйвера." : wifi.status === "legacy" ? "Только старые macOS." : "Есть рабочий путь." });
-  if (chipset) {
-    checks.push({ level: /не рекомендуется|подтверждённых сборок нет/i.test(`${chipset.note} ${chipset.quirks.join(" ")}`) ? "warn" : "info", title: "Чипсет", text: `${chipset.label} · ${chipset.socket}.` });
-  }
-  if (tb.kind && tb.kind !== "none") {
-    const badTb = ["unsupported", "unknown", "cold", "legacy"].includes(tb.status || "");
-    checks.push({ level: badTb ? "warn" : "info", title: "Thunderbolt", text: tb.label || "Thunderbolt есть." });
-  }
   checks.push({ level: "info", title: "EFI", text: "config.plist, kext и ACPI проверяются в HackicLab." });
 
   let score = 100;
@@ -479,12 +432,11 @@ function analyze(state) {
   }
 
   return {
-    cpu, gpu, target, wifi, eth, audio, touchpad, chipset, tb,
-    platform,
+    cpu, gpu, target, wifi, eth, touchpad,
+    platform: state.platform,
     smbios,
     cpuMax,
     gpuMax,
-    rawScore: score,
     score,
     level,
     badge,
@@ -499,38 +451,19 @@ function analyze(state) {
   };
 }
 
-function GPU_LIST() {
-  return Object.values(GPU_BY_ID);
-}
-
 function init() {
   const form = document.getElementById("checker");
   const cpuSelect = document.getElementById("cpu");
   const gpuSelect = document.getElementById("gpu");
   const macSelect = document.getElementById("macos");
-  const chipsetSelect = document.getElementById("chipset");
-  const thunderboltSelect = document.getElementById("thunderbolt");
   const result = document.getElementById("result");
   const shareButton = document.getElementById("share");
   const resetButton = document.getElementById("reset");
   const bridge = window.vkBridge;
+  let lastResult = null;
 
   function platform() {
     return form.querySelector('input[name="platform"]:checked').value;
-  }
-
-  function fillGroupedSelect(select, groups, placeholder) {
-    const current = select.value;
-    let html = placeholder !== undefined ? `<option value="">${esc(placeholder)}</option>` : "";
-    html += groups.map((group) =>
-      `<optgroup label="${esc(group.label)}">${group.items.map((item) =>
-        `<option value="${esc(item.id)}">${esc(item.label)}</option>`).join("")}</optgroup>`
-    ).join("");
-    select.innerHTML = html;
-    const values = [...select.options].map((option) => option.value);
-    if (current && values.includes(current)) select.value = current;
-    else if (!current && values.includes("") && placeholder !== undefined) select.value = "";
-    else if (select.value && !values.includes(select.value)) select.value = values[0] || "";
   }
 
   function renderCpus() {
@@ -540,16 +473,19 @@ function init() {
       ...group,
       items: group.items.filter((item) => (laptop ? item.platform === "laptop" : item.platform === "desktop"))
     })).filter((group) => group.items.length);
-    fillGroupedSelect(cpuSelect, groups);
+    cpuSelect.innerHTML = groups.map((group) =>
+      `<optgroup label="${esc(group.label)}">${group.items.map((item) =>
+        `<option value="${esc(item.id)}">${esc(item.label)}</option>`).join("")}</optgroup>`
+    ).join("");
     const values = [...cpuSelect.options].map((option) => option.value);
     cpuSelect.value = values.includes(current) ? current : values[0];
   }
 
   function renderGpus() {
-    const current = gpuSelect.value;
-    fillGroupedSelect(gpuSelect, GPU_GROUPS);
-    const values = [...gpuSelect.options].map((option) => option.value);
-    gpuSelect.value = values.includes(current) ? current : "auto";
+    gpuSelect.innerHTML = GPU_GROUPS.map((group) =>
+      `<optgroup label="${esc(group.label)}">${group.items.map((item) =>
+        `<option value="${esc(item.id)}">${esc(item.label)}</option>`).join("")}</optgroup>`
+    ).join("");
   }
 
   function renderMacos() {
@@ -562,18 +498,7 @@ function init() {
     select.innerHTML = items.map((item) =>
       `<option value="${esc(item.id)}">${esc(item.label)}</option>`
     ).join("");
-    if (selected !== undefined && items.some((item) => item.id === selected)) select.value = selected;
-  }
-
-  function renderAllOptions() {
-    renderOptions("wifi", WIFI, "none");
-    renderOptions("ethernet", ETHERNET, "none");
-    renderOptions("audio", AUDIO, "");
-    renderOptions("touchpad", TOUCHPAD, "ps2");
-    fillGroupedSelect(chipsetSelect, CHIPSET_GROUPS, "Не знаю / не указан");
-    chipsetSelect.value = "";
-    fillGroupedSelect(thunderboltSelect, TB_GROUPS);
-    thunderboltSelect.value = "none";
+    if (selected && items.some((item) => item.id === selected)) select.value = selected;
   }
 
   function renderResult(data) {
@@ -615,7 +540,6 @@ function init() {
   form.addEventListener("change", (event) => {
     if (event.target.name === "platform") {
       renderCpus();
-      renderGpus();
       const laptop = platform() === "laptop";
       document.getElementById("touchpadField").classList.toggle("hidden", !laptop);
     }
@@ -623,7 +547,7 @@ function init() {
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const data = analyze({
+    lastResult = analyze({
       platform: platform(),
       cpuId: cpuSelect.value,
       gpuId: gpuSelect.value,
@@ -631,54 +555,11 @@ function init() {
       wifi: document.getElementById("wifi").value,
       ethernet: document.getElementById("ethernet").value,
       audio: document.getElementById("audio").value,
-      nvme: document.getElementById("storage").value === "nvme",
-      storage: document.getElementById("storage").value,
-      thunderbolt: thunderboltSelect.value,
-      chipset: chipsetSelect.value,
+      nvme: document.getElementById("nvme").checked,
+      thunderbolt: document.getElementById("thunderbolt").checked,
       touchpad: document.getElementById("touchpad").value
     });
-    const ceiling = analyze({
-      platform: platform(),
-      cpuId: cpuSelect.value,
-      gpuId: gpuSelect.value,
-      macId: (MACOS.find((item) => item.short === data.cpuMax) || MAC_BY_ID.sonoma).id,
-      wifi: "none",
-      ethernet: "none",
-      audio: "alc1220",
-      nvme: true,
-      storage: "nvme",
-      thunderbolt: "none",
-      chipset: "",
-      touchpad: "none"
-    });
-    if (data.score < 82 && ceiling.rawScore >= 82 && !data.errors.length) {
-      data.level = "good";
-      data.badge = "Хорошие шансы";
-      data.title = "Конфигурация выглядит рабочей — с учётом ограничений";
-    }
-    const baseline = analyze({
-      platform: platform(),
-      cpuId: cpuSelect.value,
-      gpuId: gpuSelect.value,
-      macId: macSelect.value,
-      wifi: "none",
-      ethernet: "none",
-      audio: "alc1220",
-      nvme: true,
-      storage: "nvme",
-      thunderbolt: "none",
-      chipset: "",
-      touchpad: "none"
-    });
-    const noise = (list) => list.filter((item) => !baseline.warnings.includes(item));
-    data.warnings = noise(data.warnings);
-    data.errors = noise(data.errors);
-    if (!data.errors.length && !data.warnings.length && data.level !== "good" && data.rawScore >= 55) {
-      data.level = "good";
-      data.badge = "Хорошие шансы";
-      data.title = "Конфигурация выглядит рабочей";
-    }
-    renderResult(data);
+    renderResult(lastResult);
   });
 
   resetButton.addEventListener("click", () => {
@@ -686,7 +567,6 @@ function init() {
     renderCpus();
     renderGpus();
     renderMacos();
-    renderAllOptions();
     document.getElementById("touchpadField").classList.toggle("hidden", true);
     result.classList.add("hidden");
   });
@@ -719,12 +599,15 @@ function init() {
   renderCpus();
   renderGpus();
   renderMacos();
-  renderAllOptions();
+  renderOptions("wifi", WIFI, "none");
+  renderOptions("ethernet", ETHERNET, "none");
+  renderOptions("audio", AUDIO, "");
+  renderOptions("touchpad", TOUCHPAD, "ps2");
   document.getElementById("touchpadField").classList.add("hidden");
 }
 
 if (typeof document !== "undefined") init();
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { analyze, CPU_GROUPS, GPU_GROUPS, MACOS, smbiosFor, WIFI, ETHERNET, CHIPSETS };
+  module.exports = { analyze, CPU_GROUPS, GPU_GROUPS, MACOS, smbiosFor };
 }
