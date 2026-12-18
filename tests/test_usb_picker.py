@@ -7,7 +7,12 @@ import unittest
 import _bootstrap  # noqa: F401
 
 from hackiclab.builder.config_gen import BuildOptions
-from hackiclab.builder.usb_map import MAX_PORTS_PER_CONTROLLER, build_map_plist, count_ports
+from hackiclab.builder.usb_map import (
+    MAX_PORTS_PER_CONTROLLER,
+    build_map_plist,
+    count_ports,
+    port_rows,
+)
 
 
 def _controller(name: int, count: int) -> dict:
@@ -87,6 +92,37 @@ class PickerTests(unittest.TestCase):
         picker.set_plist(picker.plist(), selected=keep)
         self.assertEqual(picker.selection(), keep)
 
+    def test_connected_ports_are_checked_first(self):
+        """Занятые порты остаются в галочках, даже если их индекс за пределами 15."""
+        from PySide6.QtCore import Qt
+
+        from hackiclab.ui.usb_picker import UsbPortPicker
+
+        ports = []
+        for index in range(1, 23):
+            ports.append({
+                "index": index, "type": 3, "guessed": 3,
+                "status": "DeviceConnected" if index in (17, 18, 22) else "NoDeviceConnected",
+            })
+        plist = build_map_plist([{"identifiers": {"bdf": [2, 0, 0]}, "ports": ports}], limit=None)
+        assert plist is not None
+        picker = UsbPortPicker()
+        picker.set_plist(plist)
+        names = {name for _ctrl, name in picker.selection()}
+        expected = {row["name"] for row in port_rows(plist) if row["index"] in (17, 18, 22)}
+        self.assertEqual(len(expected), 3)
+        self.assertTrue(expected <= names, (expected, names))
+        self.assertEqual(len(picker.selection()), MAX_PORTS_PER_CONTROLLER)
+        # снятые порты остаются в дереве с галочкой «выкл» и известным типом
+        from hackiclab.i18n import tr
+
+        group = picker.tree.topLevelItem(0)
+        self.assertEqual(group.childCount(), 22)
+        child = group.child(15)
+        self.assertEqual(child.checkState(0), Qt.CheckState.Unchecked)
+        self.assertNotIn(tr.t("usbmap.conn_unknown"), child.text(1))
+        self.assertTrue(child.text(1).strip())
+
 
 class UnknownConnectorTests(unittest.TestCase):
     """Порт без подключённого устройства не должен выдаваться за USB 2.0."""
@@ -165,6 +201,138 @@ class SpeedClassTests(unittest.TestCase):
         from hackiclab.builder.usb_map import _port_speed_class
 
         self.assertEqual(_port_speed_class({}), "Unknown")
+
+
+class PortTypeFromUsbdumpTests(unittest.TestCase):
+    """Тип разъёма берётся из протоколов порта, а не только из скорости."""
+
+    def _controller(self, ports):
+        return [{"identifiers": {"bdf": [2, 0, 0]}, "ports": ports}]
+
+    def test_empty_port_with_usb3_protocol_is_usb3(self):
+        from hackiclab.builder.usb_map import _guess_port_type
+
+        self.assertEqual(_guess_port_type({
+            "status": "NoDeviceConnected", "class": "Unknown",
+            "type_c": False, "user_connectable": True,
+            "supports_usb3": True, "supports_usb2": False}), 3)
+
+    def test_empty_port_with_usb2_protocol_is_usb2(self):
+        from hackiclab.builder.usb_map import _guess_port_type
+
+        self.assertEqual(_guess_port_type({
+            "status": "NoDeviceConnected", "class": "Unknown",
+            "type_c": False, "user_connectable": True,
+            "supports_usb3": False, "supports_usb2": True}), 0)
+
+    def test_type_c_is_detected_for_empty_port(self):
+        from hackiclab.builder.usb_map import _guess_port_type
+
+        self.assertEqual(_guess_port_type({
+            "status": "NoDeviceConnected", "class": "Unknown",
+            "type_c": True, "user_connectable": True,
+            "supports_usb3": False, "supports_usb2": True}), 9)
+
+    def test_serialize_hub_reads_connector_props_without_device(self):
+        from hackiclab.builder.usb_map import _serialize_hub
+
+        hub = {"HubPorts": [{
+            "ConnectionInfo": {"ConnectionIndex": 3, "ConnectionStatus": "NoDeviceConnected"},
+            "ConnectionInfoV2": {"ConnectionIndex": 3,
+                                 "SupportedUsbProtocols": {"Usb300": 0, "Usb200": 1, "Usb110": 1}},
+            "PortConnectorProps": {
+                "ConnectionIndex": 3,
+                "UsbPortProperties": {"PortConnectorIsTypeC": 1, "PortIsUserConnectable": 1},
+                "CompanionPortNumber": 9,
+            },
+        }]}
+        ports = _serialize_hub(hub)["ports"]
+        self.assertEqual(len(ports), 1)
+        self.assertTrue(ports[0]["type_c"])
+        self.assertTrue(ports[0]["user_connectable"])
+        self.assertEqual(ports[0]["companion"], 9)
+        self.assertEqual(_serialize_hub(hub)["ports"][0]["index"], 3)
+
+    def test_companion_ports_share_type(self):
+        from hackiclab.builder import usb_map
+
+        ports = [
+            {"index": 1, "status": "NoDeviceConnected", "class": "Unknown",
+             "type_c": False, "user_connectable": True, "companion": 2,
+             "supports_usb3": False, "supports_usb2": True},
+            {"index": 2, "status": "NoDeviceConnected", "class": "Unknown",
+             "type_c": False, "user_connectable": True, "companion": 1,
+             "supports_usb3": True, "supports_usb2": False},
+        ]
+        usb_map._merge_companions(ports)
+        self.assertTrue(ports[0]["supports_usb3"])
+        self.assertTrue(ports[1]["supports_usb2"])
+        self.assertEqual(usb_map._guess_port_type(ports[0]), 3)
+        self.assertEqual(usb_map._guess_port_type(ports[1]), 3)
+
+    def test_auto_map_keeps_connected_ports_and_strips_ui_meta(self):
+        import plistlib
+        import tempfile
+        from pathlib import Path
+
+        from hackiclab.builder.usb_map import write_map_kext
+
+        ports = [
+            {"index": i, "type": 0, "guessed": 0,
+             "status": "DeviceConnected" if i == 22 else "NoDeviceConnected"}
+            for i in range(1, 23)
+        ]
+        plist = build_map_plist(self._controller(ports))
+        assert plist is not None
+        rows = port_rows(plist)
+        self.assertEqual(len(rows), MAX_PORTS_PER_CONTROLLER)
+        self.assertTrue(any(row["connected"] and row["index"] == 22 for row in rows))
+        self.assertIn("_hackiclab_connected", plist)
+        with tempfile.TemporaryDirectory() as tmp:
+            kext = write_map_kext(plist, Path(tmp))
+            raw = plistlib.loads((kext / "Contents" / "Info.plist").read_bytes())
+        self.assertFalse([k for k in raw if str(k).startswith("_")])
+
+
+class DsdtPortParseTests(unittest.TestCase):
+    """Разбор _UPC из декомпилированного DSDT (iasl вставляет комментарии)."""
+
+    DSL = """
+    Device (PTXH) {
+        Name (_ADR, Zero)
+        Device (RHUB) {
+            Name (_ADR, Zero)
+            Device (POT1) {
+                Name (_ADR, 0x01)
+                Name (_UPC, Package (0x04)  // _UPC: USB Port Capabilities
+                {
+                    0xFF,
+                    0x0A,
+                    Zero,
+                    Zero
+                })
+            }
+            Device (POT2) {
+                Name (_ADR, 0x02)
+                Name (_UPC, Package (0x04)  // _UPC: USB Port Capabilities
+                {
+                    0xFF,
+                    0x03,
+                    Zero,
+                    Zero
+                })
+            }
+        }
+    }
+    """
+
+    def test_connector_type_is_read_from_annotated_upc(self):
+        from hackiclab.builder.usb_map import parse_dsdt_ports
+
+        ports = parse_dsdt_ports(self.DSL)["PTXH"]
+        by_index = {p["index"]: p["type"] for p in ports}
+        self.assertEqual(by_index[1], 9)   # 0x0A в DSDT -> Type-C
+        self.assertEqual(by_index[2], 0)   # 0x03 в DSDT -> USB-A
 
 
 class UsbMapPanelTests(unittest.TestCase):

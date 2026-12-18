@@ -967,9 +967,13 @@ class WizardMixin:
                      tr.t("wizard.sum.gui_on" if gui_on else "wizard.sum.gui_off")))
         if state.get("usb_toolbox"):
             usb_mode = str(state.get("usb_mode") or "auto")
-            rows.append(("usbmap.ports_title",
-                         tr.t("usbmap.mode_manual" if usb_mode == "manual"
-                              else "usbmap.mode_auto")))
+            if usb_mode == "manual":
+                ports = state.get("usb_ports")
+                value = (tr.t("wizard.sum.usb_manual_count").format(count=len(ports))
+                         if ports else tr.t("wizard.sum.usb_manual_empty"))
+            else:
+                value = tr.t("usbmap.mode_auto")
+            rows.append(("usbmap.ports_title", value))
         if state.get("thunderbolt"):
             rows.append(("build.thunderbolt", tr.t("wizard.sum.tb_on")))
         for key, value in rows:
