@@ -80,6 +80,12 @@ class ValidateTilesTests(unittest.TestCase):
         try:
             # высокая контрастность игнорирует пользовательский акцент
             window.apply_theme("dark")
+            for tile in getattr(window, "_theme_tiles", {}).values():
+                self.assertEqual(tile._theme, "dark")
+            window.apply_theme("light")
+            for tile in getattr(window, "_theme_tiles", {}).values():
+                self.assertEqual(tile._theme, "light")
+            window.apply_theme("dark")
             window._set_accent("#3b82f6")
             self.assertIn("#3b82f6", QApplication.instance().styleSheet())
             window._set_accent("")
