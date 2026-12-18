@@ -19,6 +19,7 @@ DEFAULTS: dict[str, Any] = {
     "theme": "system",
     "language": "",
     "background": "",
+    "accent": "",
     "check_updates": True,
     "postponed_update": "",
     "skipped_version": "",

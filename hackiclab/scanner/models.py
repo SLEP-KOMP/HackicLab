@@ -56,6 +56,7 @@ class GPUInfo:
             "pci_device": self.pci_device,
             "pci_function": self.pci_function,
             "vram_mb": self.vram_mb,
+            "pci_path": self.pci_path,
         }
 
 

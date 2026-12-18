@@ -109,6 +109,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_proc.py",
         "test_recovery.py",
         "test_registry.py",
+        "test_scanner.py",
         "test_vm_boot.py",
     ],
     "misc": [

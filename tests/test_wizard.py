@@ -476,6 +476,29 @@ class MergedPagesTests(unittest.TestCase):
         self.assertEqual(self._mode_values(), ["folder_new", "folder_replace"])
         self.assertEqual(state["mode"], "folder_new")
 
+    def test_mode_step_hint_follows_target_kind(self):
+        """Подсказка под шагом «Режим» есть и для флешки, и для папки."""
+        state = self.win._wiz_state()
+        previous = tr.current
+        tr.set_lang("ru")
+        try:
+            state.update(kind="usb", device="E", folder="", mode="full")
+            self.win._wiz_show(3)
+            self.assertEqual(self.win.wiz_hint.text(), tr.t("wizard.mode.full_hint"))
+
+            state.update(kind="folder", device="", folder=str(_bootstrap.ROOT),
+                         mode="folder_new")
+            self.win._wiz_show(3)
+            self.assertEqual(self.win.wiz_hint.text(),
+                             tr.t("wizard.mode.folder_new_hint"))
+
+            state["mode"] = "folder_replace"
+            self.win._wiz_show(3)
+            self.assertEqual(self.win.wiz_hint.text(),
+                             tr.t("wizard.mode.folder_replace_hint"))
+        finally:
+            tr.set_lang(previous)
+
     def test_folder_target_writes_to_new_subfolder(self):
         """По умолчанию ничего в выбранной папке не перезаписывается."""
         state = self.win._wiz_state()

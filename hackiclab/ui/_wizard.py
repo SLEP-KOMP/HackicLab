@@ -825,8 +825,11 @@ class WizardMixin:
         elif step == 2:
             text = tr.t("wizard.hint.target")
         elif step == 3:
-            if self._wiz_mode_kind() == "usb":
-                text = tr.t("wizard.mode." + str(state.get("mode") or "full") + "_hint")
+            kind = self._wiz_mode_kind()
+            mode = str(state.get("mode") or ("full" if kind == "usb" else "folder_new"))
+            hint_key = f"wizard.mode.{mode}_hint"
+            if mode in ("full", "formatted", "repair", "folder_new", "folder_replace"):
+                text = tr.t(hint_key)
         elif step == 4:
             text = tr.t("wizard.wifi.hint")
             profile = state.get("profile")

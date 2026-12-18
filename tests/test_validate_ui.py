@@ -87,6 +87,19 @@ class ValidateTilesTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_accent_is_persisted_in_ui_state(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        from hackiclab import uistate
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ui.json"
+            with mock.patch.object(uistate, "_file", return_value=path):
+                uistate.save(accent="#06b6d4")
+                self.assertEqual(uistate.load().get("accent"), "#06b6d4")
+
     def test_load_quick_reads_config_values(self):
         import tempfile
         from pathlib import Path

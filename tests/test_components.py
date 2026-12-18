@@ -191,5 +191,72 @@ class CommunityLinksTests(unittest.TestCase):
             window.deleteLater()
 
 
+class ThemeAwareWidgetTests(unittest.TestCase):
+    """Виджеты с собственной отрисовкой берут цвета из палитры HackicLab."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from PySide6.QtWidgets import QApplication
+        except Exception as exc:  # pragma: no cover
+            raise unittest.SkipTest(f"PySide6 недоступен: {exc}") from None
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_preview_colors_follow_theme(self):
+        from hackiclab.ui.theme_cards import _preview_theme_colors
+
+        self.assertEqual(_preview_theme_colors("dark"), ("#14161c", "#3a3f4b"))
+        self.assertEqual(_preview_theme_colors("light"), ("#f2f4f8", "#c0c4cc"))
+        self.assertEqual(_preview_theme_colors("aqua"), ("#f2f4f8", "#c0c4cc"))
+
+    def test_theme_cards_apply_theme(self):
+        from hackiclab.ui.theme_cards import ThemeCards
+
+        cards = ThemeCards()
+        try:
+            cards.set_theme("light")
+            for card in cards._cards.values():
+                self.assertEqual(card._theme, "light")
+                self.assertIn("#f2f4f8", card.preview.styleSheet())
+            cards.set_theme("dark")
+            for card in cards._cards.values():
+                self.assertIn("#14161c", card.preview.styleSheet())
+        finally:
+            cards.deleteLater()
+
+    def test_monitor_button_uses_theme_text_color(self):
+        from PySide6.QtGui import QColor
+
+        from hackiclab.ui.theme_tiles import MonitorButton
+
+        btn = MonitorButton("dark", "Тёмная")
+        try:
+            btn.set_theme("dark")
+            dark = btn._colors()
+            btn.set_theme("light")
+            light = btn._colors()
+            self.assertEqual(dark[-1].name(), QColor(themes.palette("dark").text).name())
+            self.assertEqual(light[-1].name(), QColor(themes.palette("light").text).name())
+            self.assertNotEqual(dark[4].getRgb(), light[4].getRgb())
+        finally:
+            btn.deleteLater()
+
+    def test_usb_picker_muted_color_uses_theme(self):
+        from PySide6.QtGui import QColor
+
+        from hackiclab.ui.usb_picker import UsbPortPicker
+
+        picker = UsbPortPicker()
+        try:
+            picker.set_theme("dark")
+            self.assertEqual(picker._muted_color().name(),
+                             QColor(themes.palette("dark").muted).name())
+            picker.set_theme("light")
+            self.assertEqual(picker._muted_color().name(),
+                             QColor(themes.palette("light").muted).name())
+        finally:
+            picker.deleteLater()
+
+
 if __name__ == "__main__":
     unittest.main()

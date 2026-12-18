@@ -26,11 +26,15 @@ from PySide6.QtWidgets import (
 
 from ..builder.usb_map import MAX_PORTS_PER_CONTROLLER, filter_ports, port_rows
 from ..i18n import tr
+from ..themes import palette
 from ._workers import UsbMapWorker
 
 _CONNECTORS = {0: "usbmap.conn_usb2", 3: "usbmap.conn_usb3", 255: "usbmap.conn_internal"}
-_WARN = QColor("#e5484d")
-_MUTED = QColor("#8b93a1")
+
+
+def _warn_color() -> QColor:
+    """Цвет предупреждения (превышен лимит портов на контроллере)."""
+    return QColor("#dc2626")
 
 
 class UsbPortPicker(QWidget):
@@ -44,6 +48,7 @@ class UsbPortPicker(QWidget):
         self._pending = None
         self._worker = None
         self._busy = False
+        self._theme = "dark"
 
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(8)
         row = QHBoxLayout()
@@ -73,6 +78,19 @@ class UsbPortPicker(QWidget):
         self.log.setMaximumHeight(80)
         self.log.setPlaceholderText(tr.t("usbmap.log_hint"))
         v.addWidget(self.log)
+
+    def _muted_color(self) -> QColor:
+        """Приглушённый текст из палитры HackicLab для текущей темы."""
+        return QColor(palette(self._theme).muted)
+
+    def set_theme(self, theme: str) -> None:
+        """Обновляет цвета строк под светлую/тёмную тему окна."""
+        theme = theme or "dark"
+        if theme == self._theme:
+            return
+        self._theme = theme
+        if self._plist is not None:
+            self._build_tree(self.selection())
 
     # --- данные ---
 
@@ -151,7 +169,7 @@ class UsbPortPicker(QWidget):
             if not row.get("type_known", True):
                 # Пустой порт: тип неизвестен, не выдаём его за USB 2.0.
                 for column in range(2):
-                    child.setForeground(column, QBrush(_MUTED))
+                    child.setForeground(column, QBrush(self._muted_color()))
             child.setFlags(child.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             child.setData(0, Qt.ItemDataRole.UserRole, (controller, row["name"]))
             if keep is not None:
@@ -185,7 +203,7 @@ class UsbPortPicker(QWidget):
             group.setText(0, tr.t("usbmap.count").format(
                 controller=controller, count=count,
                 limit=MAX_PORTS_PER_CONTROLLER))
-            brush = QBrush(_WARN) if over else QBrush()
+            brush = QBrush(_warn_color()) if over else QBrush()
             for column in range(2):
                 group.setForeground(column, brush)
         self.tree.blockSignals(False)
