@@ -89,7 +89,7 @@ def main() -> int:
             check(item["low"] == rank(low) and item["high"] == rank(high),
                   f"smbios range {model}")
 
-    # ключевые свежие данные 1.7.0.0 / 1.6.0.0
+    # ключевые свежие данные базы знаний
     wifi_by_id = {item["id"]: item for item in data["wifiModels"]}
     check(wifi_by_id["bcm4360"]["status"] == "native", "bcm4360 status")
     check(wifi_by_id["intel-ax201"]["cnvio"] is True, "ax201 cnvio")
