@@ -646,7 +646,7 @@ QPushButton#chip {{
 QPushButton#chip:hover {{ border-color: {p.accent}; color: {p.accent}; background: {hover}; }}
 QPushButton#chip:focus {{ border-color: {p.accent}; color: {p.accent}; }}
 QFrame#logoStrip {{
-    background: #ffffff; border: 1px solid #d8dbe6; border-radius: 9px;
+    background: {surface}; border: 1px solid {border}; border-radius: 9px;
 }}
 QPushButton#chip:checked {{
     border-color: {p.accent}; color: {p.accent};

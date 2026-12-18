@@ -34,9 +34,10 @@ class AppleProgressBar(QProgressBar):
         self.setTextVisible(False)
         self.setFixedHeight(38)
         self.setRange(0, 100)
-        self._accent = QColor("#2f6df6")
-        self._track = QColor(255, 255, 255, 28)
-        self._text_color = QColor(255, 255, 255, 200)
+        # Значения по умолчанию: нейтральные, переопределяются ``apply_theme``.
+        self._accent = QColor("#8b5cf6")
+        self._track = QColor(128, 128, 128, 40)
+        self._text_color = QColor(200, 200, 200, 200)
 
     def apply_theme(self, theme: str, accent: str = "") -> None:
         """Берёт цвета шкалы из выбранной темы и пользовательского акцента."""

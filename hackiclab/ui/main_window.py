@@ -178,8 +178,12 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
             return
         accent = effective_accent(getattr(self, "_theme", "system"),
                                   getattr(self, "_accent", ""))
+        theme = getattr(self, "_theme", "system")
         for key, btn in tiles.items():
             btn.blockSignals(True)
+            set_theme = getattr(btn, "set_theme", None)
+            if set_theme is not None:
+                set_theme(theme)
             set_accent = getattr(btn, "set_accent", None)
             if set_accent is not None:
                 set_accent(accent)

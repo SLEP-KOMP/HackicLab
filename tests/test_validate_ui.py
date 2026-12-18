@@ -80,12 +80,31 @@ class ValidateTilesTests(unittest.TestCase):
         try:
             # высокая контрастность игнорирует пользовательский акцент
             window.apply_theme("dark")
+            for tile in getattr(window, "_theme_tiles", {}).values():
+                self.assertEqual(tile._theme, "dark")
+            window.apply_theme("light")
+            for tile in getattr(window, "_theme_tiles", {}).values():
+                self.assertEqual(tile._theme, "light")
+            window.apply_theme("dark")
             window._set_accent("#3b82f6")
             self.assertIn("#3b82f6", QApplication.instance().styleSheet())
             window._set_accent("")
         finally:
             window.close()
             window.deleteLater()
+
+    def test_accent_is_persisted_in_ui_state(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        from hackiclab import uistate
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ui.json"
+            with mock.patch.object(uistate, "_file", return_value=path):
+                uistate.save(accent="#06b6d4")
+                self.assertEqual(uistate.load().get("accent"), "#06b6d4")
 
     def test_load_quick_reads_config_values(self):
         import tempfile

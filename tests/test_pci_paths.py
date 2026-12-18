@@ -78,5 +78,30 @@ class AutoPatchSetTests(unittest.TestCase):
         self.assertTrue(_patch_on(opts, "whatever"))
 
 
+class ProfileRoundTripTests(unittest.TestCase):
+    def test_gpu_pci_path_survives_dict_and_spoof_lands_there(self):
+        """Сохранённый профиль не теряет путь GPU: иначе device-id уйдёт не туда."""
+        import plistlib
+
+        from hackiclab.builder.config_gen import generate_config_plist
+        from hackiclab.scanner.models import CPUInfo, GPUInfo, HardwareProfile
+
+        path = "PciRoot(0x0)/Pci(0x3,0x1)/Pci(0x0,0x0)"
+        p = HardwareProfile(host_os="windows")
+        p.cpu = CPUInfo(name="AMD Ryzen 5 3600", vendor="amd", generation=10)
+        p.dgpu = GPUInfo(name="AMD Radeon RX 580 2048SP", vendor="amd",
+                         device_id="6fdf", pci_path=path)
+
+        restored = HardwareProfile.from_dict(p.to_dict())
+        self.assertEqual(restored.dgpu.pci_path, path)
+
+        cfg = plistlib.loads(generate_config_plist(
+            restored, BuildOptions(target_macos="Ventura")))
+        props = cfg["DeviceProperties"]["Add"]
+        self.assertIn(path, props)
+        self.assertEqual(props[path].get("device-id"), bytes([0xDF, 0x67, 0x00, 0x00]))
+        self.assertNotIn("PciRoot(0x0)/Pci(0x1,0x0)/Pci(0x0,0x0)", props)
+
+
 if __name__ == "__main__":
     unittest.main()

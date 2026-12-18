@@ -32,13 +32,16 @@ CONTROLLERS: tuple[ThunderboltModel, ...] = (
         "Video requires a DP cable into the card's DP IN.",
     ),
     ThunderboltModel(
-        "alpine-ridge", ("15d2", "15d3", "15d4", "15d9"),
-        "Alpine Ridge (JHL6540 / JHL6340)",
+        "alpine-ridge",
+        ("15bf", "15c0", "15c1", "15d2", "15d3", "15d4", "15d9", "15da"),
+        "Alpine Ridge (JHL6540 / JHL6340 / JHL6240, Thunderbolt 3)",
         "native",
         "Alpine Ridge работает; hot-plug также требует SSDT. Без SSDT "
-        "устройства видны только при загрузке с подключённым устройством.",
+        "устройства видны только при загрузке с подключённым устройством. "
+        "JHL6240 (Alpine Ridge LP) — 15bf/15c0/15c1.",
         "Alpine Ridge works; hot-plug also needs an SSDT. Without it devices "
-        "are visible only when attached at boot.",
+        "are visible only when attached at boot. "
+        "JHL6240 (Alpine Ridge LP) is 15bf/15c0/15c1.",
     ),
     ThunderboltModel(
         "maple-ridge", ("1136", "1137", "1138"),
@@ -50,11 +53,13 @@ CONTROLLERS: tuple[ThunderboltModel, ...] = (
         "hot-plug usually not. Full bus tree needs modified card firmware.",
     ),
     ThunderboltModel(
-        "goshen-ridge", ("15c0", "15c1"),
-        "Goshen Ridge (JHL8440, TB4 hub)",
+        "goshen-ridge", ("0b26",),
+        "Goshen Ridge (JHL8440, Thunderbolt 4 hub)",
         "unknown",
-        "Goshen Ridge как хост не встречается; поддержка не подтверждена.",
-        "Goshen Ridge is not used as a host; support is unconfirmed.",
+        "Goshen Ridge — хаб/периферия Thunderbolt 4, а не хост; поддержка в "
+        "macOS не подтверждена. 15c0/15c1 — это Alpine Ridge LP, не Goshen Ridge.",
+        "Goshen Ridge is a Thunderbolt 4 hub/peripheral, not a host; macOS "
+        "support is unconfirmed. 15c0/15c1 are Alpine Ridge LP, not Goshen Ridge.",
     ),
 )
 

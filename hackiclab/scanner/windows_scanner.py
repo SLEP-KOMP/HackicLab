@@ -676,11 +676,21 @@ class WindowsScanner:
 
     # --- storage ---
     def _detect_storage(self, p: HardwareProfile):
-        raw = ps.run("(Get-PhysicalDisk | Where-Object { $_.BusType -eq 'NVMe' } | Measure-Object).Count")
+        raw = ps.run(
+            "$d = Get-PhysicalDisk; "
+            "$n = ($d | Where-Object { $_.BusType -eq 'NVMe' } | Measure-Object).Count; "
+            "$s = ($d | Where-Object { $_.BusType -eq 'SATA' } | Measure-Object).Count; "
+            "\"$n|$s\""
+        )
+        parts = [part.strip() for part in str(raw or "").split("|")]
         try:
-            p.storage.nvme_present = int(raw.strip() or 0) > 0
-        except Exception:
+            p.storage.nvme_present = int(parts[0] or 0) > 0
+        except (IndexError, ValueError):
             p.storage.nvme_present = False
+        try:
+            p.storage.sata_present = int(parts[1] or 0) > 0
+        except (IndexError, ValueError):
+            p.storage.sata_present = False
         self._detect_controllers(p)
 
     def _detect_controllers(self, p: HardwareProfile):

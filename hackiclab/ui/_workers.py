@@ -302,26 +302,29 @@ class AuditWorker(QThread):
 
 
 class UsbMapWorker(QThread):
-    """Карта USB-портов: DSDT -> usbdump.exe -> plist."""
+    """Карта USB-портов: usbdump.exe -> DSDT -> plist."""
     done = Signal(object, str)
     failed = Signal(str)
 
     def run(self):
+        import shutil
         import tempfile
         lines: list[str] = []
 
         def log(msg, level="info"):
             lines.append(f"[{level}] {msg}")
 
+        tmp = Path(tempfile.mkdtemp(prefix="hackiclab_usbmap_"))
         try:
             from ..builder.usb_map import generate_auto_map
-            tmp = Path(tempfile.mkdtemp(prefix="hackiclab_usbmap_"))
             # limit=None: вкладка показывает все порты, лишние пользователь
             # отключает сам — иначе порты сверх 15 исчезали бы молча.
             plist = generate_auto_map(tmp, log=log, limit=None)
             self.done.emit(plist, "\n".join(lines))
         except Exception as e:
             self.failed.emit(str(e))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 class DiskMapWorker(QThread):

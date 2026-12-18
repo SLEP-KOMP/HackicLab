@@ -24,10 +24,19 @@ from PySide6.QtWidgets import (
 
 from ..i18n import tr
 from ..knowledge import themes
+from ..themes import palette
 
 _PREVIEW_W = 168
 _PREVIEW_H = 96
 _ICON = 40
+
+
+def _preview_theme_colors(theme: str = "dark") -> tuple[str, str]:
+    """Цвета превью OpenCanopy: адаптируются к светлой/тёмной теме."""
+    is_light = QColor(palette(theme).text).lightness() < 128
+    if is_light:
+        return "#f2f4f8", "#c0c4cc"  # светлая тема
+    return "#14161c", "#3a3f4b"  # тёмная тема
 
 
 class _Card(QWidget):
@@ -36,12 +45,13 @@ class _Card(QWidget):
     def __init__(self, variant: str, label: str = "", parent=None):
         super().__init__(parent)
         self.variant = variant
+        self._theme = "dark"
+        self._pngs: list[bytes] = []
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(4)
         self.preview = QLabel()
         self.preview.setFixedSize(_PREVIEW_W, _PREVIEW_H)
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview.setStyleSheet(
-            "border:1px solid #3a3f4b;border-radius:8px;background:#14161c;")
+        self._apply_theme_style()
         v.addWidget(self.preview)
         # В чекбоксе — короткое имя варианта: полный путь с папкой
         # растягивал карточку и не давал сетке ужаться на узких экранах.
@@ -52,16 +62,32 @@ class _Card(QWidget):
         self.setMaximumWidth(_PREVIEW_W + 24)
         self.set_preview([])
 
+    def _apply_theme_style(self) -> None:
+        bg, border = _preview_theme_colors(self._theme)
+        self.preview.setStyleSheet(
+            f"border:1px solid {border};border-radius:8px;background:{bg};")
+
+    def set_theme(self, theme: str) -> None:
+        """Меняет фон превью под светлую/тёмную тему окна."""
+        theme = theme or "dark"
+        if theme == self._theme:
+            return
+        self._theme = theme
+        self._apply_theme_style()
+        self.set_preview(self._pngs)
+
     def set_preview(self, pngs: list[bytes]):
         """Собирает превью из PNG-иконок темы; без иконок — заглушка."""
+        self._pngs = list(pngs or [])
         canvas = QPixmap(_PREVIEW_W, _PREVIEW_H)
-        canvas.fill(QColor("#14161c"))
+        bg, _ = _preview_theme_colors(self._theme)
+        canvas.fill(QColor(bg))
         from PySide6.QtGui import QPainter
 
         painter = QPainter(canvas)
-        if pngs:
-            step = _PREVIEW_W // (len(pngs[:4]) + 1)
-            for i, data in enumerate(pngs[:4], start=1):
+        if self._pngs:
+            step = _PREVIEW_W // (len(self._pngs[:4]) + 1)
+            for i, data in enumerate(self._pngs[:4], start=1):
                 pix = QPixmap()
                 if not pix.loadFromData(data):
                     continue
@@ -241,6 +267,11 @@ class ThemeCards(QWidget):
 
     def select_all(self) -> None:
         self.set_selection(self._cards.keys())
+
+    def set_theme(self, theme: str) -> None:
+        """Подстраивает фон карточек под светлую/тёмную тему окна."""
+        for card in self._cards.values():
+            card.set_theme(theme)
 
     def set_resources(self, resources: Optional[Path]) -> None:
         """Подтягивает превью из реальных иконок скачанных Resources."""

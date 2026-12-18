@@ -13,12 +13,11 @@ from PySide6.QtGui import (
     QLinearGradient,
     QPainter,
     QPainterPath,
-    QPalette,
     QPen,
 )
 from PySide6.QtWidgets import QAbstractButton
 
-from ..themes import accent_text_on, preview
+from ..themes import accent_text_on, palette, preview
 
 
 class MonitorButton(QAbstractButton):
@@ -36,6 +35,14 @@ class MonitorButton(QAbstractButton):
         self.setToolTip(label)
         self.setAccessibleName(label)
         self._accent = ""
+        self._theme = "dark"
+
+    def set_theme(self, theme: str) -> None:
+        """Тема окна: от неё зависят цвета рамки, подставки и подписи."""
+        theme = theme or "dark"
+        if theme != self._theme:
+            self._theme = theme
+            self.update()
 
     def set_accent(self, color: str) -> None:
         """Акцент, которым рисуются рамка и галочка выбранной темы."""
@@ -50,22 +57,36 @@ class MonitorButton(QAbstractButton):
     def minimumSizeHint(self) -> QSize:
         return QSize(self.WIDTH - 12, self.HEIGHT - 10)
 
-    def _colors(self) -> tuple[QColor, QColor, QColor, QColor]:
-        """Цвета экрана-превью и акцента; текст берём из текущей палитры окна.
+    def _colors(self) -> tuple[QColor, QColor, QColor, QColor,
+                               QColor, QColor, QColor, QColor]:
+        """Цвета экрана-превью, рамки, подставки и текста.
 
-        Раньше подпись красилась цветом самой темы, и у тёмных тем она была
-        невидимой на светлом фоне списка. Акцент берём у окна, а не из
-        палитры: стили QSS не меняют ``Highlight``, и плитка продолжала
-        рисовать системный цвет при выбранном пользователем акценте.
+        Возвращает: (top, bottom, accent, bezel, screen_bg, highlight, stand,
+        text). Цвета берём из палитры HackicLab для выбранной темы, а не из
+        QPalette: QSS не меняет палитру Qt, и она всегда оставалась светлой.
         """
         top, bottom = preview(self.key)
-        accent = (QColor(self._accent) if self._accent
-                  else QColor(self.palette().color(QPalette.ColorRole.Highlight)))
+        p = palette(self._theme)
+        accent = QColor(self._accent) if self._accent else QColor(p.accent)
+        wtc = QColor(p.text)
+        # Светлая тема — тёмный текст; тёмная — светлый.
+        is_light = wtc.lightness() < 128
+        # Рамка монитора: нейтральный серый, но с учётом светлоты темы.
+        bezel = QColor(180, 184, 196) if is_light else QColor(120, 124, 140)
+        # Подставка: чуть темнее рамки.
+        stand = QColor(160, 164, 176) if is_light else QColor(100, 104, 116)
+        # Фон экрана: полупрозрачный, тёмный для тёмных тем, светлый для светлых.
+        screen_bg = (QColor(240, 242, 248, 210) if is_light
+                     else QColor(28, 29, 36, 210))
         return (
             QColor(top),
             QColor(bottom),
             accent,
-            QColor(self.palette().color(QPalette.ColorRole.WindowText)),
+            bezel,
+            screen_bg,
+            QColor(255, 255, 255, 26),
+            stand,
+            wtc,
         )
 
     def paintEvent(self, event):
@@ -76,13 +97,13 @@ class MonitorButton(QAbstractButton):
         bezel_w = min(width - 8, self.WIDTH - 10)
         x = (width - bezel_w) / 2
         bezel_h = 76.0
-        top_c, bottom_c, accent, text_c = self._colors()
+        top_c, bottom_c, accent, bezel_c, screen_bg, highlight_c, stand_c, text_c = self._colors()
 
         # рамка монитора
-        pen = QPen(accent if self.isChecked() else QColor(120, 124, 140))
+        pen = QPen(accent if self.isChecked() else bezel_c)
         pen.setWidth(2 if self.isChecked() else 1)
         painter.setPen(pen)
-        painter.setBrush(QColor(28, 29, 36, 210))
+        painter.setBrush(screen_bg)
         painter.drawRoundedRect(int(x), 4, int(bezel_w), int(bezel_h), 9, 9)
 
         # экран темы
@@ -97,11 +118,11 @@ class MonitorButton(QAbstractButton):
         painter.drawRoundedRect(int(screen_x), 10, int(screen_w), int(screen_h), 5, 5)
 
         # блик на экране
-        painter.setBrush(QColor(255, 255, 255, 26))
+        painter.setBrush(highlight_c)
         painter.drawRoundedRect(int(screen_x), 10, int(screen_w), int(screen_h / 3), 5, 5)
 
         # подставка
-        painter.setBrush(QColor(110, 114, 130))
+        painter.setBrush(stand_c)
         stand_w = 22
         painter.drawRect(int(width / 2 - stand_w / 2), int(bezel_h + 4),
                          stand_w, 8)

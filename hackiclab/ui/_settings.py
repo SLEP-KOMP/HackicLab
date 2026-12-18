@@ -10,7 +10,15 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import (
+    QColor,
+    QDesktopServices,
+    QIcon,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -421,6 +429,11 @@ class SettingsMixin:
     def _sync_accent_buttons(self):
         """Отмечает выбранный акцентный цвет галочкой на образце."""
         current = getattr(self, "_accent", "")
+        # Цвет текста берём из палитры HackicLab для текущей темы (QSS не
+        # меняет QPalette Qt, поэтому она всегда оставалась бы тёмной).
+        from ..themes import palette
+
+        text_color = palette(getattr(self, "_theme", "system")).text
         for key, btn in getattr(self, "_accent_buttons", {}).items():
             btn.blockSignals(True)
             btn.setChecked(key == current)
@@ -428,9 +441,10 @@ class SettingsMixin:
             if not key:
                 continue
             # Галочка контрастна самому образцу: тёмная на светлых акцентах,
-            # белая на тёмных. Рамка одного цвета сливалась с фоном темы.
+            # белая на тёмных. На невыбранном — цвет текста окна, чтобы
+            # галочка читалась и на светлых, и на тёмных темах.
             checked = key == current
-            mark = accent_text_on(key) if checked else "#000000"
+            mark = accent_text_on(key) if checked else text_color
             btn.setText("")
             btn.setIcon(_check_icon(mark) if checked else QIcon())
             btn.setIconSize(QSize(18, 18))

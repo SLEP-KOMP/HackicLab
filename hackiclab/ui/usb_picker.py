@@ -26,11 +26,20 @@ from PySide6.QtWidgets import (
 
 from ..builder.usb_map import MAX_PORTS_PER_CONTROLLER, filter_ports, port_rows
 from ..i18n import tr
+from ..themes import palette
 from ._workers import UsbMapWorker
 
-_CONNECTORS = {0: "usbmap.conn_usb2", 3: "usbmap.conn_usb3", 255: "usbmap.conn_internal"}
-_WARN = QColor("#e5484d")
-_MUTED = QColor("#8b93a1")
+_CONNECTORS = {
+    0: "usbmap.conn_usb2",
+    3: "usbmap.conn_usb3",
+    9: "usbmap.conn_usbc",
+    255: "usbmap.conn_internal",
+}
+
+
+def _warn_color() -> QColor:
+    """Цвет предупреждения (превышен лимит портов на контроллере)."""
+    return QColor("#dc2626")
 
 
 class UsbPortPicker(QWidget):
@@ -44,6 +53,7 @@ class UsbPortPicker(QWidget):
         self._pending = None
         self._worker = None
         self._busy = False
+        self._theme = "dark"
 
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(8)
         row = QHBoxLayout()
@@ -73,6 +83,19 @@ class UsbPortPicker(QWidget):
         self.log.setMaximumHeight(80)
         self.log.setPlaceholderText(tr.t("usbmap.log_hint"))
         v.addWidget(self.log)
+
+    def _muted_color(self) -> QColor:
+        """Приглушённый текст из палитры HackicLab для текущей темы."""
+        return QColor(palette(self._theme).muted)
+
+    def set_theme(self, theme: str) -> None:
+        """Обновляет цвета строк под светлую/тёмную тему окна."""
+        theme = theme or "dark"
+        if theme == self._theme:
+            return
+        self._theme = theme
+        if self._plist is not None:
+            self._build_tree(self.selection())
 
     # --- данные ---
 
@@ -130,14 +153,30 @@ class UsbPortPicker(QWidget):
         key = _CONNECTORS.get(connector)
         return tr.t(key) if key else tr.t("usbmap.conn_other").format(type=connector)
 
+    def _default_checked(self, rows: list) -> set:
+        """Порты для галочек по умолчанию: занятые первыми, затем до лимита."""
+        by_ctrl: dict[str, list] = {}
+        for row in rows:
+            by_ctrl.setdefault(row["controller"], []).append(row)
+        checked: set = set()
+        for controller, items in by_ctrl.items():
+            connected = [r for r in items if r.get("connected")]
+            others = [r for r in items if not r.get("connected")]
+            ordered = (sorted(connected, key=lambda r: r["index"])
+                       + sorted(others, key=lambda r: r["index"]))
+            for row in ordered[:MAX_PORTS_PER_CONTROLLER]:
+                checked.add((controller, row["name"]))
+        return checked
+
     def _build_tree(self, selected=None):
-        keep = set(selected) if selected else None
+        keep = set(selected) if selected is not None else None
+        rows = port_rows(self._plist)
+        default_checked = self._default_checked(rows) if keep is None else set()
         self.tree.blockSignals(True)
         self.tree.clear()
         group = None
         current = None
-        used: dict[str, int] = {}
-        for row in port_rows(self._plist):
+        for row in rows:
             controller = row["controller"]
             if controller != current:
                 current = controller
@@ -151,16 +190,13 @@ class UsbPortPicker(QWidget):
             if not row.get("type_known", True):
                 # Пустой порт: тип неизвестен, не выдаём его за USB 2.0.
                 for column in range(2):
-                    child.setForeground(column, QBrush(_MUTED))
+                    child.setForeground(column, QBrush(self._muted_color()))
             child.setFlags(child.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             child.setData(0, Qt.ItemDataRole.UserRole, (controller, row["name"]))
             if keep is not None:
                 checked = (controller, row["name"]) in keep
             else:
-                # по умолчанию — первые 15 портов контроллера, как видит macOS
-                checked = used.get(controller, 0) < MAX_PORTS_PER_CONTROLLER
-                if checked:
-                    used[controller] = used.get(controller, 0) + 1
+                checked = (controller, row["name"]) in default_checked
             child.setCheckState(0, Qt.CheckState.Checked if checked
                                 else Qt.CheckState.Unchecked)
         self.tree.expandAll()
@@ -185,7 +221,7 @@ class UsbPortPicker(QWidget):
             group.setText(0, tr.t("usbmap.count").format(
                 controller=controller, count=count,
                 limit=MAX_PORTS_PER_CONTROLLER))
-            brush = QBrush(_WARN) if over else QBrush()
+            brush = QBrush(_warn_color()) if over else QBrush()
             for column in range(2):
                 group.setForeground(column, brush)
         self.tree.blockSignals(False)
@@ -197,8 +233,9 @@ class UsbPortPicker(QWidget):
                 controllers=", ".join(over), limit=MAX_PORTS_PER_CONTROLLER))
             self.summary.setProperty("tone", "err")
         else:
-            self.summary.setText(tr.t("usbmap.found").format(
-                ports=sum(counts.values()), controllers=len(counts)))
+            total = len(port_rows(self._plist))
+            self.summary.setText(tr.t("usbmap.selected").format(
+                selected=sum(counts.values()), total=total))
             self.summary.setProperty("tone", "ok")
         self.summary.style().unpolish(self.summary)
         self.summary.style().polish(self.summary)
@@ -224,11 +261,13 @@ class UsbPortPicker(QWidget):
             self.log.setPlainText(log_text)
         if not plist:
             self.status.setText(tr.t("usbmap.none"))
+            self.summary.setText(tr.t("usbmap.none"))
             return
         self.set_plist(plist)
+        rows = port_rows(plist)
         self.status.setText(tr.t("usbmap.found").format(
-            ports=sum(self.counts().values()),
-            controllers=len(self.counts())))
+            ports=len(rows),
+            controllers=len({row["controller"] for row in rows})))
 
     def _on_failed(self, err: str):
         self.status.setText(str(err))

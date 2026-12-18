@@ -291,6 +291,13 @@ class CoreMixin:
             p = with_accent(theme, eff)
         for bar in self.findChildren(AppleProgressBar):
             bar.apply_theme(theme, getattr(self, "_accent", ""))
+        from .theme_cards import ThemeCards
+        from .usb_picker import UsbPortPicker
+
+        for cards in self.findChildren(ThemeCards):
+            cards.set_theme(theme)
+        for picker in self.findChildren(UsbPortPicker):
+            picker.set_theme(theme)
         link = QColor(p.accent)
         for label in self.findChildren(QLabel):
             if not label.openExternalLinks():
@@ -546,24 +553,35 @@ class CoreMixin:
         idx = self.stack.currentIndex()
         st = {
             "profile": getattr(self, "profile", None),
-            "build_dest": self.build_dest.text(),
-            "usb_source": self.usb_source.text(),
-            "usb_mode": self.usb_mode.currentIndex(),
-            "usb_rec": self.usb_recovery_chk.isChecked(),
-            "usb_ver": self.usb_recovery_ver.currentData(),
-            "build_log": self.build_log.toPlainText(),
-            "rationale": self.build_rationale.toPlainText(),
+            "build_dest": getattr(self, "build_dest", None).text()
+                          if hasattr(self, "build_dest") else "",
+            "usb_source": getattr(self, "usb_source", None).text()
+                          if hasattr(self, "usb_source") else "",
+            "usb_mode": getattr(self, "usb_mode", None).currentIndex()
+                        if hasattr(self, "usb_mode") else 0,
+            "usb_rec": getattr(self, "usb_recovery_chk", None).isChecked()
+                        if hasattr(self, "usb_recovery_chk") else True,
+            "usb_ver": getattr(self, "usb_recovery_ver", None).currentData()
+                        if hasattr(self, "usb_recovery_ver") else "",
+            "build_log": getattr(self, "build_log", None).toPlainText()
+                          if hasattr(self, "build_log") else "",
+            "rationale": getattr(self, "build_rationale", None).toPlainText()
+                          if hasattr(self, "build_rationale") else "",
             "last_build_dir": getattr(self, "last_build_dir", None),
             "val_config_path": getattr(self, "val_config_path", None),
-            "opt_usb": self.opt_usb.isChecked(),
-            "opt_gui": self.opt_gui.isChecked(),
-            "macos": self.macos_combo.currentData(),
-            "smbios_model": (str(self.manual_smbios.currentData() or "")
+            "opt_usb": getattr(self, "opt_usb", None).isChecked()
+                        if hasattr(self, "opt_usb") else True,
+            "opt_gui": getattr(self, "opt_gui", None).isChecked()
+                        if hasattr(self, "opt_gui") else True,
+            "macos": getattr(self, "macos_combo", None).currentData()
+                      if hasattr(self, "macos_combo") else "",
+            "smbios_model": (str(getattr(self, "manual_smbios", None).currentData() or "")
                              if hasattr(self, "manual_smbios") else ""),
             # Автоматическая сборка: без этого смена языка теряла журнал
             # и кнопку «Открыть папку».
-            "wiz_log": self.wiz_log.toPlainText() if hasattr(self, "wiz_log") else "",
-            "wiz_tone": (str(self.wiz_result.property("tone") or "")
+            "wiz_log": getattr(self, "wiz_log", None).toPlainText()
+                        if hasattr(self, "wiz_log") else "",
+            "wiz_tone": (str(getattr(self, "wiz_result", None).property("tone") or "")
                          if hasattr(self, "wiz_result") else ""),
             "wiz_target": getattr(self, "_wiz_last_target", None),
         }
@@ -579,19 +597,25 @@ class CoreMixin:
         self._retranslate_corner()
 
         self.last_build_dir = st["last_build_dir"]
-        if st["val_config_path"]:
+        if st["val_config_path"] and hasattr(self, "val_config_path"):
             self.val_config_path = st["val_config_path"]
-        self.build_dest.setText(st["build_dest"])
-        self.usb_source.setText(st["usb_source"])
-        self.usb_mode.setCurrentIndex(st["usb_mode"])
-        self.usb_recovery_chk.setChecked(st["usb_rec"])
-        if st["usb_ver"]:
+        if hasattr(self, "build_dest"):
+            self.build_dest.setText(st["build_dest"])
+        if hasattr(self, "usb_source"):
+            self.usb_source.setText(st["usb_source"])
+        if hasattr(self, "usb_mode"):
+            self.usb_mode.setCurrentIndex(st["usb_mode"])
+        if hasattr(self, "usb_recovery_chk"):
+            self.usb_recovery_chk.setChecked(st["usb_rec"])
+        if st["usb_ver"] and hasattr(self, "usb_recovery_ver"):
             i = self.usb_recovery_ver.findData(st["usb_ver"])
             if i >= 0:
                 self.usb_recovery_ver.setCurrentIndex(i)
-        self.opt_usb.setChecked(st["opt_usb"])
-        self.opt_gui.setChecked(bool(st.get("opt_gui")))
-        if st["macos"]:
+        if hasattr(self, "opt_usb"):
+            self.opt_usb.setChecked(st["opt_usb"])
+        if hasattr(self, "opt_gui"):
+            self.opt_gui.setChecked(bool(st.get("opt_gui")))
+        if st["macos"] and hasattr(self, "macos_combo"):
             i = self.macos_combo.findData(st["macos"])
             if i >= 0:
                 self.macos_combo.setCurrentIndex(i)
@@ -600,15 +624,23 @@ class CoreMixin:
             i = self.manual_smbios.findData(saved_smbios)
             if i >= 0:
                 self.manual_smbios.setCurrentIndex(i)
-        self.build_log.setPlainText(st["build_log"])
-        self.build_rationale.setPlainText(st["rationale"])
-        if st["rationale"].strip():
-            self._rationale_text = st["rationale"]
-        self.rationale_save_btn.setEnabled(
-            bool(st["rationale"].strip()) or bool(getattr(self, "profile", None)))
+        if hasattr(self, "build_log"):
+            self.build_log.setPlainText(st["build_log"])
+        if hasattr(self, "build_rationale"):
+            self.build_rationale.setPlainText(st["rationale"])
+            if st["rationale"].strip():
+                self._rationale_text = st["rationale"]
+        if hasattr(self, "rationale_save_btn"):
+            self.rationale_save_btn.setEnabled(
+                bool(st["rationale"].strip()) or bool(getattr(self, "profile", None)))
         # Статус проверки перерисовывается по сохранённому ключу: иначе после
         # смены языка на странице валидации остаётся прежний русский текст.
-        self._val_status_apply()
+        val_status = getattr(self, "_val_status_apply", None)
+        if callable(val_status):
+            try:
+                val_status()
+            except Exception:
+                pass
         if st["last_build_dir"]:
             try:
                 self.val_last_label.setText(str(st["last_build_dir"]))
@@ -624,12 +656,14 @@ class CoreMixin:
                 self._load_quick()
             except Exception:
                 pass
-        try:
-            self._on_macos_change()
-        except Exception:
-            pass
+        macos_change = getattr(self, "_on_macos_change", None)
+        if callable(macos_change):
+            try:
+                macos_change()
+            except Exception:
+                pass
 
-        if st["wiz_log"]:
+        if st["wiz_log"] and hasattr(self, "wiz_log"):
             self.wiz_log.setPlainText(st["wiz_log"])
             if hasattr(self, "_wiz_toggle_log"):
                 self._wiz_toggle_log(True)
