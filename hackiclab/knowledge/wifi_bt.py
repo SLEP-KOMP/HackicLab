@@ -36,7 +36,8 @@ ADAPTERS: tuple[Adapter, ...] = (
         "BCM94360CD (+ BT 20702B0), BCM943602CDP (+ BT 20703A1/20703A2), "
         "BCM94360CS2 (+ BT 05ac:821f), BCM943602CS (+ BT 20703A1), "
         "BCM94360CS (+ BT 20702B0), BCM94360CSAX (+ BT 05ac:828c), "
-        "BCM94360NG, Fenvi FV-T919 / FV-HB1200",
+        "BCM94360NG, BCM94360Z3 / Z4 (M.2, Minisforum/ноутбуки), "
+        "Fenvi FV-T919 / FV-HB1200",
         ("94360", "943602", "fv-t919", "fv-hb1200", "bcm94360"),
         "нативно (до Ventura), Sonoma/Sequoia — OCLP Modern Wireless",
         "Big Sur–Ventura без кекстов; Sonoma 14+ — root patch OCLP",

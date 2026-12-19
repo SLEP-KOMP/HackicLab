@@ -508,6 +508,196 @@ SOURCES: dict[str, Source] = {
         "Список контроллеров Thunderbolt и их статус в macOS",
         "Thunderbolt controller list and their macOS status",
     ),
+
+    # --- каталоги готовых конфигураций и EFI (проверено по источникам) ---
+    "ocboot": Source(
+        "ocboot",
+        "https://ocboot.com/",
+        GROUP_EFI,
+        "OCBoot — каталог проверенных OpenCore EFI",
+        "OCBoot — catalog of tested OpenCore EFIs",
+        "753 EFI для конкретных моделей ПК и ноутбуков (Intel/AMD), OpenCore 1.0.8; "
+        "карточка содержит железо, кодеки, сеть, Wi‑Fi и заявленные функции. "
+        "Часть версий macOS не проверялась на устройстве — смотрите примечания",
+        "753 EFIs for exact desktop and laptop models (Intel/AMD), OpenCore 1.0.8; "
+        "each card lists hardware, codecs, network, Wi-Fi and claimed features. "
+        "Some macOS versions were not tested on the unit — read the notes",
+    ),
+    "ocboot_github": Source(
+        "ocboot_github",
+        "https://github.com/ocboot",
+        GROUP_EFI,
+        "OCBoot на GitHub — релизы EFI",
+        "OCBoot on GitHub — EFI releases",
+        "Организация OCBoot: архивы EFI по семействам устройств (NUC, Mini PC, "
+        "HP EliteBook и другие) и их обновления",
+        "The OCBoot organisation: EFI archives by device family (NUC, Mini PC, "
+        "HP EliteBook and more) and their updates",
+    ),
+    "github_charlesccc": Source(
+        "github_charlesccc",
+        "https://github.com/CharlesCCC/OC-Hackintosh-Builds",
+        GROUP_EFI,
+        "CharlesCCC — сводка сборок OpenCore",
+        "CharlesCCC — OpenCore build collection",
+        "Каталоги плат X299, Z490, Z390/Z370/B360 и др. по поколениям, включая "
+        "Supermicro X11SPL-F (C621); большинство строк — ссылки на чужие сборки",
+        "Chipset-based lists for X299, Z490, Z390/Z370/B360 and more, including "
+        "Supermicro X11SPL-F (C621); most rows link to third-party builds",
+    ),
+    "github_alienware_collection": Source(
+        "github_alienware_collection",
+        "https://github.com/Alienware-Hackintosh/Hackintosh-collection",
+        GROUP_EFI,
+        "Alienware-Hackintosh: большая коллекция EFI (daliansky)",
+        "Alienware-Hackintosh: large EFI collection (daliansky)",
+        "Сводный список моделей ноутбуков и ПК (в том числе Alienware, LG gram, "
+        "Mechrevo, CLEVO, Huawei, Xiaomi) со ссылками на EFI и гайды; есть Clover",
+        "A large mixed list of laptops and desktops (Alienware, LG gram, "
+        "Mechrevo, CLEVO, Huawei, Xiaomi) linking EFIs and guides; some use Clover",
+    ),
+    "github_quynkk5": Source(
+        "github_quynkk5",
+        "https://github.com/quynkk5/Hackintosh-List",
+        GROUP_EFI,
+        "quynkk5 — список ноутбуков с EFI",
+        "quynkk5 — laptop EFI list",
+        "Ноутбуки Dell Latitude/Inspiron/Vostro, Acer Aspire, Sony VAIO и "
+        "HP EliteBook; поколения процессоров и загрузчик (Clover/OpenCore)",
+        "Dell Latitude/Inspiron/Vostro, Acer Aspire, Sony VAIO and HP EliteBook "
+        "laptops; CPU generations and bootloader (Clover/OpenCore)",
+    ),
+    "github_chriswayg": Source(
+        "github_chriswayg",
+        "https://github.com/chriswayg/hackintosh-opencore",
+        GROUP_EFI,
+        "chriswayg — сборки OpenCore и гайд по Alder Lake",
+        "chriswayg — OpenCore builds and the Alder Lake guide",
+        "Реальные сборки (GA-Z87X-OC Force, Gigabyte B360M/B460M Aorus Pro, "
+        "ASUS H81M-D) и визуальный гайд, включая Alder Lake",
+        "Real builds (GA-Z87X-OC Force, Gigabyte B360M/B460M Aorus Pro, "
+        "ASUS H81M-D) and a visual guide that covers Alder Lake",
+    ),
+    "github_sebasrock156": Source(
+        "github_sebasrock156",
+        "https://github.com/sebasrock156/My-Custom-OC-EFIs",
+        GROUP_EFI,
+        "sebasrock156 — EFI для Intel и AMD",
+        "sebasrock156 — EFI builds for Intel and AMD",
+        "ASUS H81M-K, Huananzhi X99E-K4, ASRock B365M Pro4, X99 Extreme4, "
+        "ASUS B450M-A, MSI A68HM-P33 и ноутбуки Acer/Asus/Huawei; таблица macOS",
+        "ASUS H81M-K, Huananzhi X99E-K4, ASRock B365M Pro4, X99 Extreme4, "
+        "ASUS B450M-A, MSI A68HM-P33 and Acer/Asus/Huawei laptops; macOS table",
+    ),
+    "github_rockjesus": Source(
+        "github_rockjesus",
+        "https://github.com/RockJesus/Alienware-Hackintosh-Apple-MacOS",
+        GROUP_EFI,
+        "RockJesus — коллекция Alienware Hackintosh",
+        "RockJesus — Alienware Hackintosh collection",
+        "Alienware 17 R4, 15 R4, m15/m17 и другие модели; Clover и OpenCore, "
+        "заметки по Killer Ethernet, Wi‑Fi и dGPU",
+        "Alienware 17 R4, 15 R4, m15/m17 and more; Clover and OpenCore, notes "
+        "on Killer Ethernet, Wi-Fi and dGPUs",
+    ),
+    "github_dell7567": Source(
+        "github_dell7567",
+        "https://github.com/leandroprz/Dell-7567-Laptop-Hackintosh-OpenCore",
+        GROUP_EFI,
+        "Dell Inspiron 7567 — OpenCore EFI и гайд",
+        "Dell Inspiron 7567 — OpenCore EFI and guide",
+        "i7-7700HQ, HM175, HD 630, GTX 1050 Ti отключена; OpenCore 1.0.8, "
+        "BIOS 1.15.0, проверено до macOS Tahoe 26.7.4",
+        "i7-7700HQ, HM175, HD 630, GTX 1050 Ti disabled; OpenCore 1.0.8, "
+        "BIOS 1.15.0, tested up to macOS Tahoe 26.7.4",
+    ),
+    "hp_elitebook_efi": Source(
+        "hp_elitebook_efi",
+        "https://github.com/ocboot/HP-EliteBook-Intel-Hackintosh-EFI",
+        GROUP_EFI,
+        "HP EliteBook Intel — OpenCore EFI",
+        "HP EliteBook Intel — OpenCore EFI",
+        "EliteBook 820/830/840/850 G1–G7, 8470p, Elite x2 1012 G2, x2 G4 Tablet "
+        "и x360 1030 G2/G3/G7 — архивы EFI и ссылки на карточки OCBoot",
+        "EliteBook 820/830/840/850 G1–G7, 8470p, Elite x2 1012 G2, x2 G4 Tablet "
+        "and x360 1030 G2/G3/G7 — EFI archives and OCBoot card links",
+    ),
+    "anti_hackintosh_guide": Source(
+        "anti_hackintosh_guide",
+        "https://dortania.github.io/Anti-Hackintosh-Buyers-Guide/",
+        GROUP_HARDWARE,
+        "Anti-Hackintosh Buyers Guide (Dortania)",
+        "Anti-Hackintosh Buyers Guide (Dortania)",
+        "Что не стоит покупать для Hackintosh: CPU, GPU, платы, накопители, "
+        "RAM, Ethernet и Wi‑Fi",
+        "What not to buy for a Hackintosh: CPUs, GPUs, boards, storage, RAM, "
+        "Ethernet and Wi‑Fi",
+    ),
+    "anti_hackintosh_motherboard": Source(
+        "anti_hackintosh_motherboard",
+        "https://dortania.github.io/Anti-Hackintosh-Buyers-Guide/Motherboard.html",
+        GROUP_HARDWARE,
+        "Anti-Hackintosh: материнские платы",
+        "Anti-Hackintosh: motherboards",
+        "Аудиоконтроллеры, Ethernet, USB, NVRAM, RTC/AWAC и ACPI — ограничения "
+        "конкретных плат и чипсетов",
+        "Audio controllers, Ethernet, USB, NVRAM, RTC/AWAC and ACPI caveats of "
+        "specific boards and chipsets",
+    ),
+    "github_topics_hackintosh": Source(
+        "github_topics_hackintosh",
+        "https://github.com/topics/hackintosh",
+        GROUP_COMMUNITY,
+        "GitHub Topics: hackintosh",
+        "GitHub Topics: hackintosh",
+        "Поиск репозиториев по теме Hackintosh, включая новые сборки",
+        "Search Hackintosh repositories, including new builds",
+    ),
+    "github_topics_opencore": Source(
+        "github_topics_opencore",
+        "https://github.com/topics/opencore-efi",
+        GROUP_COMMUNITY,
+        "GitHub Topics: opencore-efi",
+        "GitHub Topics: opencore-efi",
+        "Репозитории с готовыми EFI для OpenCore",
+        "Repositories with ready-made OpenCore EFIs",
+    ),
+    "github_topics_laptop": Source(
+        "github_topics_laptop",
+        "https://github.com/topics/hackintosh-laptop",
+        GROUP_COMMUNITY,
+        "GitHub Topics: hackintosh-laptop",
+        "GitHub Topics: hackintosh-laptop",
+        "Ноутбуки с OpenCore/Clover EFI",
+        "Laptops with OpenCore/Clover EFIs",
+    ),
+    "github_topics_desktop": Source(
+        "github_topics_desktop",
+        "https://github.com/topics/hackintosh-desktop",
+        GROUP_COMMUNITY,
+        "GitHub Topics: hackintosh-desktop",
+        "GitHub Topics: hackintosh-desktop",
+        "Настольные сборки и платы",
+        "Desktop builds and motherboards",
+    ),
+    "github_topics_amd": Source(
+        "github_topics_amd",
+        "https://github.com/topics/hackintosh-amd",
+        GROUP_COMMUNITY,
+        "GitHub Topics: hackintosh-amd",
+        "GitHub Topics: hackintosh-amd",
+        "Конфигурации на AMD Ryzen/Threadripper",
+        "AMD Ryzen/Threadripper configurations",
+    ),
+    "github_topics_nuc": Source(
+        "github_topics_nuc",
+        "https://github.com/topics/hackintosh-nuc",
+        GROUP_COMMUNITY,
+        "GitHub Topics: hackintosh-nuc",
+        "GitHub Topics: hackintosh-nuc",
+        "Intel NUC и компактные мини-ПК",
+        "Intel NUC and compact mini PCs",
+    ),
 }
 
 

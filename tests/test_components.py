@@ -179,8 +179,10 @@ class CommunityLinksTests(unittest.TestCase):
             self.assertFalse(logo.pixmap().isNull())
             stats = window.findChildren(QLabel, "aboutStat")
             self.assertGreaterEqual(len(stats), 4)
+            from hackiclab.knowledge.configs import CONFIGS
+
             text = " ".join(label.text() for label in stats)
-            self.assertIn("85", text)
+            self.assertIn(str(len(CONFIGS)), text)
             self.assertIn("718", text)
             for button in (window.settings_vk_btn, window.settings_tg_btn,
                            window.about_vk_btn, window.about_tg_btn):

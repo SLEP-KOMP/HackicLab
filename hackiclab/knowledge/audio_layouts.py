@@ -150,6 +150,7 @@ APPLEALC_WIKI = "https://github.com/acidanthera/AppleALC/wiki/Supported-codecs"
 #: Варианты записи одного и того же кодека → канонический ключ таблицы.
 ALIASES: dict[str, str] = {
     "ALC1220-VB": "ALC1220",
+    "ALC1220A": "ALCS1220A",
     "CX20751_2": "CX20751",
     "CX20753_4": "CX20753",
     "IDT92HD66C3_65": "IDT92HD66C3",

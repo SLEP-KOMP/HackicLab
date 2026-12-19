@@ -2132,6 +2132,777 @@ CONFIGS = (*CONFIGS,
         vendor="intel", generation=4, platform="workstation", dgpu="73FF",
         macos_min="Catalina", macos_max="Ventura",
     ),
+
+    # --- добавлено по итогам сверки с OCBoot, CharlesCCC и GitHub-каталогами ---
+    HwConfig(
+        "mini_asus_vc66_c2",
+        CAT_MINI,
+        "ASUS VC66-C2 · i5-10400 + UHD 630",
+        "ASUS VC66-C2 · i5-10400 + UHD 630",
+        cpu="Intel Core i5-10400 (Comet Lake, 6 ядер)",
+        gpu="UHD Graphics 630 (iGPU)",
+        macos="Catalina 10.15 – Tahoe 26",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("USB-карта обязательна", "Booter: ResizeAppleGpuBars=0"),
+        note="Мини-ПК из каталога OCBoot (OpenCore 1.0.8): ALC255, Intel i219-v, "
+             "BCM94360CD — Wi‑Fi, Bluetooth, AirDrop и Handoff работают штатно. "
+             "В карту USB не попали задний Type‑C и один USB 3, в BIOS нужен "
+             "XHCI Hand‑off. Вывод — DisplayPort, HDMI не проверялся.",
+        note_en="A mini PC from the OCBoot catalog (OpenCore 1.0.8): ALC255, "
+                "Intel i219-v, BCM94360CD — Wi-Fi, Bluetooth, AirDrop and Handoff "
+                "work natively. The USB map drops the rear Type-C port and one USB 3 "
+                "port; enable XHCI Hand-off in BIOS. DisplayPort output works, HDMI "
+                "was not tested.",
+        sources=("ocboot", "oc_guide", "gpu_intel", "applealc_codecs"),
+        url="https://ocboot.com/asus-vc66-c2-hackintosh-efi/",
+        vendor="intel", generation=10, platform="mini", igpu="9BC5",
+        macos_min="Catalina", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "mini_nuc9_extreme",
+        CAT_MINI,
+        "Intel NUC9 Extreme · i9-9980HK + UHD 630 / RX 6600 XT",
+        "Intel NUC9 Extreme · i9-9980HK + UHD 630 / RX 6600 XT",
+        cpu="Intel Core i9-9980HK (Coffee Lake-H Refresh, 8 ядер)",
+        gpu="UHD 630 (iGPU) + Radeon RX 6900 XT / RX 6600 XT",
+        macos="High Sierra 10.13 – Sequoia 15",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "AppleIGB"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("USB-карта обязательна", "DeviceProperties: ig-platform-id 0x3E9B0007"),
+        note="NUC9 Extreme (Ghost Canyon NUC9i9QNX/QNB и др.) по карточке OCBoot "
+             "(OpenCore 1.0.8): ALC256, Intel I210 + I219-V, AX210 (Wi‑Fi работает, "
+             "Bluetooth нестабилен), Thunderbolt с hot-plug. В комплекте два "
+             "config.plist — для iGPU и для dGPU; RX 6600 XT требует macOS 12.1+. "
+             "OCBoot заявляет и Tahoe, но 9-е поколение официально до Sequoia.",
+        note_en="NUC9 Extreme (Ghost Canyon NUC9i9QNX/QNB and others) from the "
+                "OCBoot card (OpenCore 1.0.8): ALC256, Intel I210 + I219-V, AX210 "
+                "(Wi-Fi works, Bluetooth is unstable), Thunderbolt with hot-plug. "
+                "Two config.plist files ship with it — iGPU-only and dGPU; the "
+                "RX 6600 XT needs macOS 12.1+. OCBoot also lists Tahoe, but 9th-gen "
+                "Intel is officially supported up to Sequoia.",
+        sources=("ocboot", "oc_guide", "gpu_amd", "itlwm_compat", "appleigb"),
+        url="https://ocboot.com/intel-nuc9-extreme-hackintosh-efi/",
+        vendor="intel", generation=9, platform="mini", igpu="3E9B", dgpu="73FF",
+        macos_min="High Sierra", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "mini_nuc8_hades_canyon",
+        CAT_MINI,
+        "Intel NUC8 Hades Canyon (NUC8i7HVK) · i7-8809G + Vega M GH",
+        "Intel NUC8 Hades Canyon (NUC8i7HVK) · i7-8809G + Vega M GH",
+        cpu="Intel Core i7-8809G (Kaby Lake-G, 4 ядра)",
+        gpu="Radeon RX Vega M GH + HD Graphics 630",
+        macos="High Sierra 10.13 – Sequoia 15",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("USB-карта обязательна",),
+        note="Компактный NUC8 с гибридной Vega M GH (NUC8i7HVK/HVB/HNK/HNB) по "
+             "карточке OCBoot (OpenCore 1.0.8): ALC700, I219-LM + I210-AT, "
+             "AC 8265. Работают dGPU, звук, USB Type‑C, Ethernet, частоты и "
+             "несколько дисплеев; Wi‑Fi и Bluetooth в списке «работает» не "
+             "указаны — заводите itlwm или меняйте карту.",
+        note_en="A compact NUC8 with a hybrid Vega M GH (NUC8i7HVK/HVB/HNK/HNB) "
+                "from the OCBoot card (OpenCore 1.0.8): ALC700, I219-LM + "
+                "I210-AT, AC 8265. The dGPU, audio, USB Type-C, Ethernet, "
+                "frequency scaling and multiple displays work; Wi-Fi and "
+                "Bluetooth are not listed as working — use itlwm or swap the card.",
+        sources=("ocboot", "oc_guide", "gpu_guide", "applealc_codecs"),
+        url="https://ocboot.com/intel-nuc8i7hvk-hackintosh-efi/",
+        vendor="intel", generation=8, platform="mini", igpu="3E9B",
+        macos_min="High Sierra", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "mini_elitedesk_800_g4",
+        CAT_MINI,
+        "HP EliteDesk 800 G4/G5 Desktop Mini · i3-8100 / i7-8700T + UHD 630",
+        "HP EliteDesk 800 G4/G5 Desktop Mini · i3-8100 / i7-8700T + UHD 630",
+        cpu="Intel Core i3-8100 / i7-8700T (Coffee Lake, 4/6 ядер)",
+        gpu="UHD Graphics 630 (iGPU)",
+        macos="Catalina 10.15 – Sonoma 14",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("DeviceProperties: ig-platform-id 0x3E9B0007",),
+        note="HP EliteDesk 800 G4/G5 Desktop Mini (HP 83E2/845A) по карточке "
+             "OCBoot (OpenCore 1.0.8): Conexant CX20632, I219-LM, AC 9560 или "
+             "Broadcom. В BIOS выставить DVMT Pre-Allocated = 128 MB и подключать "
+             "монитор напрямую по HDMI; Broadcom даёт AirDrop. По примечанию "
+             "OCBoot подтверждено до Sonoma 14.6.",
+        note_en="HP EliteDesk 800 G4/G5 Desktop Mini (HP 83E2/845A) from the "
+                "OCBoot card (OpenCore 1.0.8): Conexant CX20632, I219-LM, "
+                "AC 9560 or Broadcom. Set DVMT Pre-Allocated = 128 MB in BIOS "
+                "and connect the monitor directly via HDMI; Broadcom enables "
+                "AirDrop. OCBoot notes confirmed support up to Sonoma 14.6.",
+        sources=("ocboot", "oc_guide", "gpu_intel", "applealc_codecs"),
+        url="https://ocboot.com/hp-elitedesk-800-g4-g5-desktop-mini-hackintosh-efi/",
+        vendor="intel", generation=8, platform="mini", igpu="3E9B",
+        macos_min="Catalina", macos_max="Sonoma",
+    ),
+    HwConfig(
+        "mini_thinkcentre_m710q",
+        CAT_MINI,
+        "Lenovo ThinkCentre M710q / M910x / P320 Tiny · i9-10980HK + UHD 630",
+        "Lenovo ThinkCentre M710q / M910x / P320 Tiny · i9-10980HK + UHD 630",
+        cpu="Intel Core i9-10980HK / QQBZ (Comet Lake-H / Coffee Lake-H ES, 8 ядер)",
+        gpu="UHD Graphics 620 / 630 (iGPU)",
+        macos="Catalina 10.15 – Tahoe 26",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("DeviceProperties: ig-platform-id 0x3E9B0007",),
+        note="Tiny-корпус Lenovo (ThinkStation P320 Tiny, ThinkCentre M710q, "
+             "M910x, NEC7) по карточке OCBoot (OpenCore 1.0.8): ALC, I219-LM, "
+             "BCM94360. В BIOS Primary Video = IGD и DVMT 128 MB; HDMI и DP "
+             "работают, внутренний динамик тихий, а 3.5 мм и HDMI-звук в порядке.",
+        note_en="A Lenovo Tiny chassis (ThinkStation P320 Tiny, ThinkCentre "
+                "M710q, M910x, NEC7) from the OCBoot card (OpenCore 1.0.8): "
+                "ALC, I219-LM, BCM94360. Set Primary Video = IGD and DVMT "
+                "128 MB in BIOS; HDMI and DP work, the internal speaker is "
+                "quiet while the 3.5 mm jack and HDMI audio work.",
+        sources=("ocboot", "oc_guide", "gpu_intel", "applealc_codecs"),
+        url="https://ocboot.com/lenovo-thinkcentre-m710q-m910x-p320-tiny-hackintosh-efi/",
+        vendor="intel", generation=10, platform="mini", igpu="9BC4",
+        macos_min="Catalina", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "mini_beelink_gti12_ultra",
+        CAT_MINI,
+        "Beelink GTi12 Ultra · i9-12900HK + RX 6650 XT",
+        "Beelink GTi12 Ultra · i9-12900HK + RX 6650 XT",
+        cpu="Intel Core i9-12900HK (Alder Lake-P, 14 ядер)",
+        gpu="Radeon RX 6650 XT (Navi 23)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "AppleIGC", "CpuTopologyRebuild", "RestrictEvents", "itlwm"),
+        ssdts=("SSDT-PLUG-ALT", "SSDT-EC-USBX"),
+        quirks=("Kernel: ProvideCurrentCpuInfo", "Booter: ResizeAppleGpuBars=0"),
+        note="Мини-ПК OCBoot (OpenCore 1.0.8) с i9-12900HK и дискретной "
+             "RX 6650 XT: iGPU Alder Lake без драйвера, вывод только через dGPU. "
+             "Звук Conexant CX20632, сеть Intel I226-V (AppleIGC), Wi‑Fi AX200 "
+             "через itlwm (AirDrop нет; при замене на Broadcom — нативно), "
+             "нужны CpuTopologyRebuild и ProvideCurrentCpuInfo.",
+        note_en="An OCBoot mini PC (OpenCore 1.0.8) with an i9-12900HK and a "
+                "discrete RX 6650 XT: the Alder Lake iGPU has no driver, so "
+                "displays run from the dGPU only. Conexant CX20632 audio, Intel "
+                "I226-V Ethernet (AppleIGC), AX200 Wi-Fi via itlwm (no AirDrop; "
+                "native with a Broadcom swap), and CpuTopologyRebuild plus "
+                "ProvideCurrentCpuInfo are required.",
+        sources=("ocboot", "oc_guide", "gpu_amd", "appleigc", "itlwm_compat"),
+        url="https://ocboot.com/beelink-gti12-ultra-hackintosh-efi/",
+        vendor="intel", generation=12, platform="mini", dgpu="73EF",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "mini_minisforum_u820",
+        CAT_MINI,
+        "Minisforum U820 · i5-8279U + Iris Plus 655",
+        "Minisforum U820 · i5-8279U + Iris Plus 655",
+        cpu="Intel Core i5-8279U (Coffee Lake-U, 4 ядра)",
+        gpu="Iris Plus Graphics 655",
+        macos="Catalina 10.15 – Sequoia 15",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "AppleIGC", "RealtekRTL8111"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("DeviceProperties: ig-platform-id 0x3EA50009",),
+        note="Мини-ПК Minisforum U820 по карточке OCBoot (OpenCore 1.0.8): "
+             "ALC255, два Ethernet (i225-V и RTL8168), HDMI и DP работают. "
+             "В тестовой машине Wi‑Fi заменён на нативный Broadcom; "
+             "теоретически подходит и i5-8259U.",
+        note_en="Minisforum U820 from the OCBoot card (OpenCore 1.0.8): ALC255, "
+                "two Ethernet controllers (i225-V and RTL8168), both HDMI and "
+                "DP work. The tested unit had its Wi-Fi swapped for native "
+                "Broadcom; the i5-8259U variant should also work.",
+        sources=("ocboot", "oc_guide", "gpu_intel", "applealc_codecs"),
+        url="https://ocboot.com/minisforum-u820-hackintosh-efi/",
+        vendor="intel", generation=8, platform="mini", igpu="3EA5",
+        macos_min="Catalina", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "mini_minisforum_um560xt",
+        CAT_MINI,
+        "Minisforum UM560XT · Ryzen 5 5600H + Vega 7",
+        "Minisforum UM560XT · Ryzen 5 5600H + Vega 7",
+        cpu="AMD Ryzen 5 5600H (Cezanne, Zen 3, 6 ядер)",
+        gpu="Radeon Vega 7 (APU, NootedRed)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "NootedRed", "AppleALC", "AppleIGC"),
+        ssdts=("SSDT-CPUR", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="AMD-мини-ПК OCBoot (OpenCore 1.0.8): Ryzen 5 5600H, Vega 7 через "
+             "NootedRed, звук ALC269, сеть Intel I225-V (AppleIGC), Wi‑Fi "
+             "BCM94360Z3 (на Sonoma+ требуется OCLP). У APU нет аппаратного "
+             "декодирования видео; заявленные OCBoot версии выше Sonoma "
+             "проверяйте самостоятельно.",
+        note_en="An AMD mini PC from OCBoot (OpenCore 1.0.8): Ryzen 5 5600H, "
+                "Vega 7 via NootedRed, ALC269 audio, Intel I225-V Ethernet "
+                "(AppleIGC), BCM94360Z3 Wi-Fi (OCLP needed on Sonoma+). The APU "
+                "lacks hardware video decoding; verify OCBoot's newer macOS "
+                "claims on your own unit.",
+        sources=("ocboot", "oc_amd", "amd_osx", "gpu_guide"),
+        url="https://ocboot.com/minisforum-um560xt-hackintosh-efi/",
+        vendor="amd", generation=11, platform="mini", igpu="1638",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "mini_asrock_x300m_stx",
+        CAT_MINI,
+        "ASRock X300M-STX · Ryzen 7 5700G / PRO 4750GE + Vega",
+        "ASRock X300M-STX · Ryzen 7 5700G / PRO 4750GE + Vega",
+        cpu="AMD Ryzen 7 5700G / PRO 4750GE (Cezanne / Renoir, Zen 3 / Zen 2)",
+        gpu="Radeon Vega 8 / Vega 7 (APU, NootedRed)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "NootedRed", "AppleALC", "RealtekRTL8111",
+               "itlwm"),
+        ssdts=("SSDT-CPUR", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="STX-мини-ПК на ASRock X300M-STX по карточке OCBoot (OpenCore "
+             "1.0.8): ALC235/ALC887, RTL8168, Intel AX (itlwm). iGPU ускорен "
+             "через NootedRed, но аппаратного декодирования видео и микрофона "
+             "нет; BIOS обновить до 1.80F или новее.",
+        note_en="An STX mini PC on ASRock X300M-STX from the OCBoot card "
+                "(OpenCore 1.0.8): ALC235/ALC887, RTL8168, Intel AX (itlwm). "
+                "The iGPU is accelerated via NootedRed, but hardware video "
+                "decoding and the microphone do not work; update BIOS to 1.80F "
+                "or newer.",
+        sources=("ocboot", "oc_amd", "amd_osx", "gpu_guide"),
+        url="https://ocboot.com/asrock-x300m-stx-hackintosh-efi/",
+        vendor="amd", generation=11, platform="mini", igpu="1638",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "desktop_alienware_aurora_r7",
+        CAT_DESKTOP_INTEL,
+        "Alienware Aurora R7 · i7-8700K + UHD 630",
+        "Alienware Aurora R7 · i7-8700K + UHD 630",
+        cpu="Intel Core i7-8700K (Coffee Lake, 6 ядер)",
+        gpu="UHD Graphics 630 (iGPU) + GeForce GTX 1080 (не поддерживается)",
+        macos="High Sierra 10.13 – Sequoia 15",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "AtherosE2200Ethernet", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("USB-карта обязательна",),
+        note="Игровой ПК Alienware Aurora R7 (Z370, BIOS 1.0.21) из карточки "
+             "OCBoot (OpenCore 1.0.8) и коллекции RockJesus: ALC3861, Killer "
+             "E2500 (AtherosE2200Ethernet), Killer AC 1535 (Wi‑Fi не "
+             "поддерживается — замените на Intel/BCM). GTX 1080 работает только "
+             "на High Sierra с NVIDIA Web Driver; в новых macOS остаётся UHD 630. "
+             "Пометка «dGPU» в OCBoot относится к старой системе.",
+        note_en="The Alienware Aurora R7 gaming PC (Z370, BIOS 1.0.21) from the "
+                "OCBoot card (OpenCore 1.0.8) and the RockJesus collection: "
+                "ALC3861, Killer E2500 (AtherosE2200Ethernet), Killer AC 1535 "
+                "(unsupported Wi-Fi — swap for Intel/BCM). The GTX 1080 only "
+                "works on High Sierra with the NVIDIA Web Driver; newer macOS "
+                "releases use the UHD 630. OCBoot's dGPU mark refers to the "
+                "older system.",
+        sources=("ocboot", "github_rockjesus", "gpu_nvidia", "atheros_e2200"),
+        url="https://ocboot.com/alienware-aurora-r7-hackintosh-efi/",
+        vendor="intel", generation=8, platform="desktop", igpu="3E92",
+        macos_min="High Sierra", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "desktop_asrock_ab350m_hdv",
+        CAT_DESKTOP_AMD,
+        "ASRock AB350M-HDV · Ryzen 5 5500GT + Vega 7",
+        "ASRock AB350M-HDV · Ryzen 5 5500GT + Vega 7",
+        cpu="AMD Ryzen 5 5500GT (Cezanne, Zen 3, 6 ядер)",
+        gpu="Radeon Vega 7 (Cezanne iGPU, NootedRed)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "NootedRed", "AppleALC", "RealtekRTL8125",
+               "AppleMCEReporterDisabler", "itlwm"),
+        ssdts=("SSDT-CPUR", "SSDT-EC-USBX"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="Сборка OCBoot (OpenCore 1.0.8) только на APU Ryzen 5 5500GT: "
+             "звук ALC897, сеть Realtek RTL8125, Wi‑Fi AX200 через itlwm "
+             "(AirDrop нет). UEFI/BIOS настраивать строго по гайду из EFI, "
+             "иначе установщик не стартует; для Zen 3 на B350 нужна свежая "
+             "AGESA. Графика — NootedRed без аппаратного декодирования.",
+        note_en="An OCBoot build (OpenCore 1.0.8) using the Ryzen 5 5500GT APU "
+                "only: ALC897 audio, Realtek RTL8125 Ethernet, AX200 Wi-Fi via "
+                "itlwm (no AirDrop). Configure BIOS strictly per the guide "
+                "inside the EFI or the installer will not boot; Zen 3 on B350 "
+                "needs a recent AGESA. Graphics run through NootedRed without "
+                "hardware video decoding.",
+        sources=("ocboot", "oc_amd", "amd_osx", "gpu_guide"),
+        url="https://ocboot.com/asrock-ab350m-hdv-hackintosh-efi/",
+        vendor="amd", generation=11, platform="desktop", igpu="1638",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "ws_hp_z2_tower_g5",
+        CAT_WORKSTATION,
+        "HP Z2 Tower G5 · Xeon W-1250 + RX 5500 XT / Radeon VII",
+        "HP Z2 Tower G5 · Xeon W-1250 + RX 5500 XT / Radeon VII",
+        cpu="Intel Xeon W-1250 / W-1250P (Comet Lake, 6 ядер)",
+        gpu="Radeon RX 5500 XT / Radeon VII + UHD 630 (iGPU)",
+        macos="Catalina 10.15 – Sequoia 15",
+        status=STATUS_NATIVE,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Booter: ResizeAppleGpuBars=0",),
+        note="Рабочая станция HP Z2 Tower G5 (HP 8750, W480) по карточке "
+             "OCBoot (OpenCore 1.0.8): ALC, I219-LM, BCM94360CD/CS. Проверено "
+             "на Xeon W-1250P ES + Radeon VII под Ventura 13.6; по поведению "
+             "это обычный десктоп 10-го поколения, без сложностей C621/X299.",
+        note_en="The HP Z2 Tower G5 workstation (HP 8750, W480) from the OCBoot "
+                "card (OpenCore 1.0.8): ALC, I219-LM, BCM94360CD/CS. Verified on "
+                "a Xeon W-1250P ES with a Radeon VII under Ventura 13.6; it "
+                "behaves like a regular 10th-gen desktop without the C621/X299 "
+                "complexity.",
+        sources=("ocboot", "oc_guide", "gpu_amd", "applealc_codecs"),
+        url="https://ocboot.com/hp-z2-tower-g5-hackintosh-efi/",
+        vendor="intel", generation=10, platform="workstation", igpu="9BC5",
+        dgpu="7340", macos_min="Catalina", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "ws_lenovo_thinkstation_p310",
+        CAT_WORKSTATION,
+        "Lenovo ThinkStation P310 · Xeon E3-1230 v5 + RX 560",
+        "Lenovo ThinkStation P310 · Xeon E3-1230 v5 + RX 560",
+        cpu="Intel Xeon E3-1230 v5 (Skylake, 4 ядра)",
+        gpu="Radeon RX 560 (Polaris 11)",
+        macos="High Sierra 10.13 – Monterey 12",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="ThinkStation P310 (Lenovo 30C0) по карточке OCBoot (OpenCore "
+             "1.0.8): ALC662, I219-LM, Radeon RX 560. Платформа Xeon E3 v5 "
+             "(Skylake, X150/C236) без iGPU; без OCLP ограничена Monterey, "
+             "хотя OCBoot показывает более новые версии — считайте это "
+             "предположением.",
+        note_en="ThinkStation P310 (Lenovo 30C0) from the OCBoot card (OpenCore "
+                "1.0.8): ALC662, I219-LM, Radeon RX 560. The Xeon E3 v5 "
+                "platform (Skylake, X150/C236) has no iGPU; without OCLP it is "
+                "limited to Monterey, although OCBoot lists newer icons — treat "
+                "those as assumed.",
+        sources=("ocboot", "oc_guide", "gpu_guide"),
+        url="https://ocboot.com/lenovo-thinkstation-p310-hackintosh-efi/",
+        vendor="intel", generation=6, platform="workstation", dgpu="67FF",
+        macos_min="High Sierra", macos_max="Monterey",
+    ),
+    HwConfig(
+        "ws_dell_precision_3660",
+        CAT_WORKSTATION,
+        "Dell Precision 3660 · i5-12500 + RX 550",
+        "Dell Precision 3660 · i5-12500 + RX 550",
+        cpu="Intel Core i5-12500 (Alder Lake, 6P)",
+        gpu="Radeon RX 550 4GB (нужен spoof ID)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "CpuTopologyRebuild", "RestrictEvents"),
+        ssdts=("SSDT-PLUG-ALT", "SSDT-EC-USBX"),
+        quirks=("Kernel: ProvideCurrentCpuInfo", "DeviceProperties: spoof RX 550"),
+        note="Dell Precision 3660 (Dell 0N0992) по карточке OCBoot (OpenCore "
+             "1.0.8): i5-12500, RX 550 требует подмены device-id, I219-LM. "
+             "iGPU Alder Lake без драйвера, нужна дискретная AMD. OCBoot "
+             "предупреждает, что EFI не подходит для 13-го поколения.",
+        note_en="Dell Precision 3660 (Dell 0N0992) from the OCBoot card "
+                "(OpenCore 1.0.8): i5-12500, the RX 550 needs a spoofed "
+                "device-id, I219-LM. The Alder Lake iGPU has no driver, so a "
+                "discrete AMD card is required. OCBoot warns that this EFI does "
+                "not apply to 13th-gen CPUs.",
+        sources=("ocboot", "oc_guide", "gpu_amd", "alder_lake_guide"),
+        url="https://ocboot.com/dell-precision-3660-hackintosh-efi/",
+        vendor="intel", generation=12, platform="workstation",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "ws_supermicro_x11spl_f",
+        CAT_WORKSTATION,
+        "Supermicro X11SPL-F (C621) · Xeon Scalable + RX 6600",
+        "Supermicro X11SPL-F (C621) · Xeon Scalable + RX 6600",
+        cpu="Intel Xeon Scalable (Skylake-SP / Cascade Lake-SP, LGA3647)",
+        gpu="Radeon RX 6600 (iGPU нет)",
+        macos="Catalina 10.15 – Ventura 13",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "IntelMausi",
+               "CpuTscSync", "RestrictEvents"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+        quirks=("Kernel: AppleXcpmCfgLock", "boot-args: npci=0x2000"),
+        note="Плата указана в сводке CharlesCCC (OC-Hackintosh-Builds) для "
+             "Cascade Lake, но ссылки на проверенный EFI там нет: статус — "
+             "предполагаемая совместимость, а не проверенная сборка. C621 — "
+             "серверная платформа без iGPU; подтверждённых конфигураций мало, "
+             "нужны XCPM-патчи, дискретная AMD и USB-карта. Проверяйте на своей "
+             "плате.",
+        note_en="The board is listed in CharlesCCC's OC-Hackintosh-Builds for "
+                "Cascade Lake, but there is no link to a tested EFI there: this "
+                "is assumed compatibility, not a verified build. C621 is a "
+                "server platform without an iGPU; confirmed configurations are "
+                "rare and require XCPM patches, a discrete AMD card and a USB "
+                "map. Verify on your own board.",
+        sources=("github_charlesccc", "oc_guide", "anti_hackintosh_guide"),
+        url="https://github.com/CharlesCCC/OC-Hackintosh-Builds",
+        vendor="intel", generation=10, platform="workstation", dgpu="73FF",
+        macos_min="Catalina", macos_max="Ventura",
+    ),
+    HwConfig(
+        "laptop_x1c7",
+        CAT_LAPTOP,
+        "Lenovo ThinkPad X1 Carbon 7th · i7-8565U + UHD 620",
+        "Lenovo ThinkPad X1 Carbon 7th · i7-8565U + UHD 620",
+        cpu="Intel Core i7-8565U / i5-8265U / i7-10710U (Whiskey Lake / Comet Lake-U)",
+        gpu="UHD Graphics 620 / 630",
+        macos="Catalina 10.15 – Sequoia 15",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF", "SSDT-USB-Reset"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="X1 Carbon 7th по карточке OCBoot (OpenCore 1.0.8): ALC285, "
+             "I219-LM, Intel AC 9560 через itlwm; под Ventura Bluetooth может "
+             "не работать. В BIOS отключить Security Chip, Fingerprint, Secure "
+             "Boot и SGX, включить UEFI Only и CSM off. Поддерживаются "
+             "1080p и 4K панели; OCBoot заявляет и Tahoe, но Whiskey Lake "
+             "официально заканчивается на Sequoia.",
+        note_en="X1 Carbon 7th from the OCBoot card (OpenCore 1.0.8): ALC285, "
+                "I219-LM, Intel AC 9560 via itlwm; Bluetooth may not work "
+                "under Ventura. In BIOS disable Security Chip, Fingerprint, "
+                "Secure Boot and SGX, set UEFI Only and CSM off. 1080p and 4K "
+                "panels are supported; OCBoot also lists Tahoe, but Whiskey "
+                "Lake officially ends at Sequoia.",
+        sources=("ocboot", "laptop_guide", "itlwm_compat", "applealc_codecs"),
+        url="https://ocboot.com/thinkpad-x1-carbon-7th-hackintosh-efi/",
+        vendor="intel", generation=8, platform="laptop", igpu="3EA0",
+        macos_min="Catalina", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "laptop_lg_gram_z90n",
+        CAT_LAPTOP,
+        "LG gram 17Z90N · i7-1065G7 + Iris Plus",
+        "LG gram 17Z90N · i7-1065G7 + Iris Plus",
+        cpu="Intel Core i7-1065G7 (Ice Lake, 4 ядра)",
+        gpu="Iris Plus Graphics (Ice Lake, 17Z90N)",
+        macos="Catalina 10.15 – Monterey 12",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("USB-карта обязательна",),
+        note="LG gram 17Z90N (24 ГБ, 17″ 2K) по карточке OCBoot (OpenCore "
+             "1.0.8). Сам OCBoot прямо пишет: пригоден только для Monterey "
+             "(проверено на 12.6.8), новые версии в списке — предположение. "
+             "В BIOS нужно выставить DVMT Pre-Allocated = 160M (скрытые "
+             "настройки открываются Ctrl+Alt+F7); совместимые сборки — "
+             "17Z90N V.AA75A1 и V.AA77C.",
+        note_en="LG gram 17Z90N (24 GB, 17-inch 2K) from the OCBoot card "
+                "(OpenCore 1.0.8). OCBoot itself says it is only suitable for "
+                "Monterey (verified on 12.6.8); newer versions in the list are "
+                "assumed. Set DVMT Pre-Allocated = 160M in BIOS (hidden "
+                "settings open with Ctrl+Alt+F7); compatible units are "
+                "17Z90N V.AA75A1 and V.AA77C.",
+        sources=("ocboot", "laptop_guide", "itlwm_compat"),
+        url="https://ocboot.com/lg-gram-z90n-hackintosh-efi/",
+        vendor="intel", generation=10, platform="laptop", igpu="8A52",
+        macos_min="Catalina", macos_max="Monterey",
+    ),
+    HwConfig(
+        "laptop_hp_elitebook_g5",
+        CAT_LAPTOP,
+        "HP EliteBook 830/840/850 G5 · i5-8250U + UHD 620",
+        "HP EliteBook 830/840/850 G5 · i5-8250U + UHD 620",
+        cpu="Intel Core i5-7200U / i5-8250U (Kaby Lake / Kaby Lake-R)",
+        gpu="HD Graphics 620 / UHD 620",
+        macos="High Sierra 10.13 – Sequoia 15",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="Бизнес-ноутбуки HP EliteBook 830/840/850 G5 (HP 83B3) по "
+             "карточке OCBoot и репозиторию HP-EliteBook-Intel-Hackintosh-EFI "
+             "(OpenCore 1.0.8): I219-LM, Wi‑Fi Intel или Broadcom. В BIOS "
+             "DVMT 64 MB, Legacy Boot/CSM и Secure Boot выключить; HDMI и "
+             "Type‑C видео работают, тачпад периодически отваливается.",
+        note_en="HP EliteBook 830/840/850 G5 business laptops (HP 83B3) from "
+                "the OCBoot card and the HP-EliteBook-Intel-Hackintosh-EFI "
+                "repository (OpenCore 1.0.8): I219-LM, Intel or Broadcom "
+                "Wi-Fi. Set DVMT 64 MB in BIOS, disable Legacy Boot/CSM and "
+                "Secure Boot; HDMI and Type-C video work, the trackpad is "
+                "intermittent.",
+        sources=("ocboot", "hp_elitebook_efi", "laptop_guide"),
+        url="https://ocboot.com/hp-elitebook-830-840-850-g5-hackintosh-efi/",
+        vendor="intel", generation=8, platform="laptop", igpu="5916",
+        macos_min="High Sierra", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "laptop_huawei_matebook_d14_2020",
+        CAT_LAPTOP,
+        "HUAWEI MateBook D 14/15 2020 · i7-10510U + UHD 620",
+        "HUAWEI MateBook D 14/15 2020 · i7-10510U + UHD 620",
+        cpu="Intel Core i7-10510U / i5-10210U / i3-10110U (Comet Lake-U)",
+        gpu="UHD Graphics (Comet Lake-U)",
+        macos="Catalina 10.15 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="MateBook D 14/15 2020 (BOHB-WAX9, NBLB-WAX9N) по карточке "
+             "OCBoot (OpenCore 1.0.8): Wi‑Fi/Bluetooth Intel Wireless-AC 9560 "
+             "через itlwm, звук — Intel cAVS (проверьте layout из EFI). "
+             "Работают iGPU, звук, USB Type‑C, клавиатура, тачпад, яркость и "
+             "батарея; подходят i3-10110U, i5-10210U и i7-10510U.",
+        note_en="MateBook D 14/15 2020 (BOHB-WAX9, NBLB-WAX9N) from the OCBoot "
+                "card (OpenCore 1.0.8): Intel Wireless-AC 9560 Wi-Fi/Bluetooth "
+                "via itlwm, Intel cAVS audio (check the layout shipped with "
+                "the EFI). The iGPU, audio, USB Type-C, keyboard, trackpad, "
+                "brightness and battery work; i3-10110U, i5-10210U and "
+                "i7-10510U are supported.",
+        sources=("ocboot", "laptop_guide", "itlwm_compat"),
+        url="https://ocboot.com/huawei-matebook-d-14-15-2020-bohb-wax9-nblb-wax9n-hackintosh-efi/",
+        vendor="intel", generation=10, platform="laptop", igpu="9BC8",
+        macos_min="Catalina", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "laptop_dell_7567",
+        CAT_LAPTOP,
+        "Dell Inspiron 7567 · i7-7700HQ + HD 630",
+        "Dell Inspiron 7567 · i7-7700HQ + HD 630",
+        cpu="Intel Core i7-7700HQ (Kaby Lake-H, 4 ядра)",
+        gpu="HD Graphics 630 (iGPU), GTX 1050 Ti отключена",
+        macos="High Sierra 10.13 – Ventura 13",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm",
+               "RestrictEvents"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AppleXcpmCfgLock", "boot-args: -wegnoegpu"),
+        note="Inspiron 15 7000 Gaming (7567/7467) по репозиторию leandroprz и "
+             "карточке OCBoot (OpenCore 1.0.8, BIOS 1.15.0): HM175, ALC256, "
+             "RTL8111/8168, Intel AC 3165. GTX 1050 Ti не поддерживается и "
+             "отключается SSDT, HDMI подключён к dGPU и потому не работает; "
+             "сон не работает, Bluetooth частично. SMBIOS MacBookPro14,3; в "
+             "репозитории собрано до Tahoe 26.7.4 через RestrictEvents/OCLP, "
+             "официальный потолок Kaby Lake — Ventura.",
+        note_en="Inspiron 15 7000 Gaming (7567/7467) from the leandroprz "
+                "repository and OCBoot card (OpenCore 1.0.8, BIOS 1.15.0): "
+                "HM175, ALC256, RTL8111/8168, Intel AC 3165. The GTX 1050 Ti is "
+                "unsupported and disabled by SSDT; HDMI is wired to the dGPU "
+                "and does not work; sleep fails and Bluetooth is partial. SMBIOS "
+                "MacBookPro14,3; the repository reaches Tahoe 26.7.4 with "
+                "RestrictEvents/OCLP, while the official Kaby Lake ceiling is "
+                "Ventura.",
+        sources=("github_dell7567", "ocboot", "laptop_guide", "itlwm_compat"),
+        url="https://github.com/leandroprz/Dell-7567-Laptop-Hackintosh-OpenCore",
+        vendor="intel", generation=7, platform="laptop", igpu="591B",
+        macos_min="High Sierra", macos_max="Ventura",
+    ),
+    HwConfig(
+        "laptop_thinkpad_p1_gen2",
+        CAT_LAPTOP,
+        "Lenovo ThinkPad P1 Gen 2 / X1 Extreme Gen 2 · i7-9750H + UHD 630",
+        "Lenovo ThinkPad P1 Gen 2 / X1 Extreme Gen 2 · i7-9750H + UHD 630",
+        cpu="Intel Core i7-9750H (Coffee Lake-H Refresh, 6 ядер)",
+        gpu="UHD Graphics 630 (iGPU), Quadro T1000 отключена",
+        macos="Catalina 10.15 – Sequoia 15",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="ThinkPad P1 Gen 2 / X1 Extreme Gen 2 (HM370) по карточке OCBoot "
+             "(OpenCore 1.0.8): i7-9750H, UHD 630 + Quadro T1000 (NVIDIA не "
+             "поддерживается, работает iGPU), звук Conexant CX8070, I219, "
+             "AX200 через itlwm. EFI только для 1080p-панели — 4K-вариант "
+             "несовместим; проверено на Sonoma 14.6.",
+        note_en="ThinkPad P1 Gen 2 / X1 Extreme Gen 2 (HM370) from the OCBoot "
+                "card (OpenCore 1.0.8): i7-9750H, UHD 630 plus Quadro T1000 "
+                "(NVIDIA is unsupported, so the iGPU drives displays), Conexant "
+                "CX8070 audio, I219, AX200 via itlwm. The EFI is for the "
+                "1080p panel only — the 4K variant is incompatible; verified on "
+                "Sonoma 14.6.",
+        sources=("ocboot", "laptop_guide", "itlwm_compat", "applealc_codecs"),
+        url="https://ocboot.com/thinkpad-p1-gen-2-x1-extreme-gen-2-hackintosh-efi/",
+        vendor="intel", generation=9, platform="laptop", igpu="3E9B",
+        macos_min="Catalina", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "laptop_thinkpad_p52",
+        CAT_LAPTOP,
+        "Lenovo ThinkPad P52 · i7-8850H + UHD 630",
+        "Lenovo ThinkPad P52 · i7-8850H + UHD 630",
+        cpu="Intel Core i7-8850H (Coffee Lake-H, 6 ядер)",
+        gpu="UHD Graphics 630 (iGPU)",
+        macos="Catalina 10.15 – Sequoia 15",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="ThinkPad P52 (HM370, 4K-дисплей) по карточке OCBoot (OpenCore "
+             "1.0.8): ALC285, I219, Intel AC 9560 через itlwm; работает с "
+             "Samsung 970 PRO. Проверено на Sequoia 15.1; видеовыход идёт "
+             "через iGPU UHD 630.",
+        note_en="ThinkPad P52 (HM370, 4K display) from the OCBoot card "
+                "(OpenCore 1.0.8): ALC285, I219, Intel AC 9560 via itlwm; "
+                "works with a Samsung 970 PRO. Verified on Sequoia 15.1; video "
+                "runs through the UHD 630 iGPU.",
+        sources=("ocboot", "laptop_guide", "itlwm_compat"),
+        url="https://ocboot.com/thinkpad-p52-hackintosh-efi/",
+        vendor="intel", generation=8, platform="laptop", igpu="3E9B",
+        macos_min="Catalina", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "laptop_thinkpad_t14_gen1_amd",
+        CAT_LAPTOP,
+        "Lenovo ThinkPad T14 Gen 1 AMD · Ryzen 7 PRO 4750U + Vega 7",
+        "Lenovo ThinkPad T14 Gen 1 AMD · Ryzen 7 PRO 4750U + Vega 7",
+        cpu="AMD Ryzen 7 PRO 4750U (Renoir, Zen 2, 8 ядер)",
+        gpu="Radeon Vega 7 (APU, NootedRed)",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "NootedRed", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "RealtekRTL8111"),
+        ssdts=("SSDT-CPUR", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AMD Vanilla",),
+        note="ThinkPad T14 Gen 1 AMD (Ryzen 7 PRO 4750U) по карточке OCBoot "
+             "(OpenCore 1.0.8): ALC257, RTL8111/8168. Штатный MediaTek MT7921 "
+             "не заводится — в списке «работает» у OCBoot нет Wi‑Fi и "
+             "Bluetooth, нужна замена карты. Выпущен для Ventura 13.6.7, "
+             "обновлён под Sequoia 15.4.1; совместим с P14s Gen 1 AMD.",
+        note_en="ThinkPad T14 Gen 1 AMD (Ryzen 7 PRO 4750U) from the OCBoot card "
+                "(OpenCore 1.0.8): ALC257, RTL8111/8168. The stock MediaTek "
+                "MT7921 does not work — OCBoot's working list has no Wi-Fi or "
+                "Bluetooth, so the card must be replaced. Released for "
+                "Ventura 13.6.7 and updated for Sequoia 15.4.1; compatible with "
+                "the P14s Gen 1 AMD.",
+        sources=("ocboot", "oc_amd", "amd_osx", "laptop_guide"),
+        url="https://ocboot.com/thinkpad-t14-gen-1-r7-pro-hackintosh-efi/",
+        vendor="amd", generation=10, platform="laptop", igpu="1638",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "laptop_lenovo_legion_r7000_2021",
+        CAT_LAPTOP,
+        "Lenovo Legion R7000 2021 · Ryzen 7 5800H + Vega 8",
+        "Lenovo Legion R7000 2021 · Ryzen 7 5800H + Vega 8",
+        cpu="AMD Ryzen 7 5800H (Cezanne, Zen 3, 8 ядер)",
+        gpu="Radeon Vega 8 (APU), GeForce RTX 3050 отключена",
+        macos="Big Sur 11 – Tahoe 26",
+        status=STATUS_PATCHED,
+        kexts=("Lilu", "VirtualSMC", "NootedRed", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "RealtekRTL8111"),
+        ssdts=("SSDT-CPUR", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AMD Vanilla", "boot-args: -wegnoegpu"),
+        note="Legion R7000 2021 (Ryzen 7 5800H) по карточке OCBoot (OpenCore "
+             "1.0.8): ALC287, Realtek GbE, Wi‑Fi MediaTek MT7921 (драйвера "
+             "нет — замена карты). По умолчанию работает iGPU Vega 8 через "
+             "NootedRed (нет аппаратного декодирования видео), в BIOS нужен "
+             "режим Switchable/Hybrid. RTX 3050 с 2026 заводится отдельным "
+             "NullMoth-NVIDIA-Drivers и config-dgpu.plist.",
+        note_en="Legion R7000 2021 (Ryzen 7 5800H) from the OCBoot card "
+                "(OpenCore 1.0.8): ALC287, Realtek GbE, MediaTek MT7921 Wi-Fi "
+                "(no driver — swap the card). The Vega 8 iGPU runs via "
+                "NootedRed by default (no hardware video decoding), and BIOS "
+                "must be in Switchable/Hybrid mode. Since 2026 the RTX 3050 can "
+                "be enabled with NullMoth-NVIDIA-Drivers and config-dgpu.plist.",
+        sources=("ocboot", "oc_amd", "amd_osx", "laptop_guide"),
+        url="https://ocboot.com/lenovo-legion-r7000-2021-hackintosh-efi/",
+        vendor="amd", generation=11, platform="laptop", igpu="1638",
+        macos_min="Big Sur", macos_max="Tahoe",
+    ),
+    HwConfig(
+        "laptop_microsoft_surface_laptop_3",
+        CAT_LAPTOP,
+        "Microsoft Surface Laptop 3 13.5″ · i7-1065G7 + Iris Plus",
+        "Microsoft Surface Laptop 3 13.5″ · i7-1065G7 + Iris Plus",
+        cpu="Intel Core i7-1065G7 (Ice Lake, 4 ядра)",
+        gpu="Iris Plus Graphics (Ice Lake, Surface Laptop 3)",
+        macos="Catalina 10.15 – Sequoia 15",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC", "BigSurface",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AppleXcpmCfgLock",),
+        note="Surface Laptop 3 (13.5″) по карточке OCBoot (OpenCore 1.0.8): "
+             "Ice Lake, Iris Plus, Wi‑Fi AX201 через itlwm, BIOS Secure Boot = "
+             "NONE. Для клавиатуры и тачпада Surface нужен BigSurface; OCBoot "
+             "теоретически допускает Tahoe, но рекомендует Sequoia 15.",
+        note_en="Surface Laptop 3 (13.5-inch) from the OCBoot card (OpenCore "
+                "1.0.8): Ice Lake, Iris Plus, AX201 Wi-Fi via itlwm, BIOS "
+                "Secure Boot = NONE. The Surface keyboard and trackpad need "
+                "BigSurface; OCBoot theoretically allows Tahoe but recommends "
+                "Sequoia 15.",
+        sources=("ocboot", "laptop_guide", "itlwm_compat"),
+        url="https://ocboot.com/microsoft-surface-laptop-3-hackintosh-efi/",
+        vendor="intel", generation=10, platform="laptop", igpu="8A52",
+        macos_min="Catalina", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "laptop_razer_blade_15_2019",
+        CAT_LAPTOP,
+        "Razer Blade 15 Advanced 2019 · i7-9750H + UHD 630",
+        "Razer Blade 15 Advanced 2019 · i7-9750H + UHD 630",
+        cpu="Intel Core i7-9750H (Coffee Lake-H Refresh, 6 ядер)",
+        gpu="UHD Graphics 630 (iGPU), RTX 2070/2080 отключена",
+        macos="Catalina 10.15 – Sequoia 15",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AppleXcpmCfgLock", "boot-args: -wegnoegpu"),
+        note="Razer Blade 15 Advanced 2019 (RZ09-0301x, HM370) по карточке "
+             "OCBoot (OpenCore 1.0.8): ALC298, AX200 через itlwm, 4K-панель. "
+             "Для 240-Гц панели нужна правка DVMT, а на Ventura 13 Wi‑Fi и "
+             "батарея не завелись — ей рекомендуют Monterey; на 4K OLED "
+             "дисплей не просыпается; Thunderbolt с монитором не проверен. "
+             "RTX 2070/2080 не поддерживаются.",
+        note_en="Razer Blade 15 Advanced 2019 (RZ09-0301x, HM370) from the "
+                "OCBoot card (OpenCore 1.0.8): ALC298, AX200 via itlwm, 4K "
+                "panel. The 240 Hz panel needs a DVMT edit, and on Ventura 13 "
+                "Wi-Fi and battery failed — Monterey is recommended for it; on "
+                "the 4K OLED the display does not wake from sleep; Thunderbolt "
+                "with an external monitor is untested. RTX 2070/2080 are "
+                "unsupported.",
+        sources=("ocboot", "laptop_guide", "itlwm_compat", "applealc_codecs"),
+        url="https://ocboot.com/razer-blade-15-advanced-2019-rz09-0301x-hackintosh-efi/",
+        vendor="intel", generation=9, platform="laptop", igpu="3E9B",
+        macos_min="Catalina", macos_max="Sequoia",
+    ),
+    HwConfig(
+        "laptop_alienware_15_r4",
+        CAT_LAPTOP,
+        "Alienware 15 R4 · i9-8950HK + UHD 630",
+        "Alienware 15 R4 · i9-8950HK + UHD 630",
+        cpu="Intel Core i9-8950HK (Coffee Lake-H, 6 ядер)",
+        gpu="UHD Graphics 630 (iGPU), GTX 1080 Max-Q отключена",
+        macos="Catalina 10.15 – Sequoia 15",
+        status=STATUS_LIMITED,
+        kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+               "VoodooPS2Controller", "SMCBatteryManager",
+               "AtherosE2200Ethernet", "itlwm"),
+        ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+        quirks=("Kernel: AppleXcpmCfgLock", "boot-args: -wegnoegpu"),
+        note="Alienware 15 R4 (CM246) по карточке OCBoot (OpenCore 1.0.8) и "
+             "коллекции RockJesus: ALC3266, Killer E2500 "
+             "(AtherosE2200Ethernet), Killer AC 1550 (Intel-база, через itlwm). "
+             "GTX 1080 Max-Q не поддерживается и отключается; в OCBoot Wi‑Fi "
+             "и Bluetooth отмечены как работающие, 1080p-панель.",
+        note_en="Alienware 15 R4 (CM246) from the OCBoot card (OpenCore 1.0.8) "
+                "and the RockJesus collection: ALC3266, Killer E2500 "
+                "(AtherosE2200Ethernet), Killer AC 1550 (Intel-based, via "
+                "itlwm). The GTX 1080 Max-Q is unsupported and disabled; OCBoot "
+                "marks Wi-Fi and Bluetooth as working, 1080p panel.",
+        sources=("ocboot", "github_rockjesus", "laptop_guide", "atheros_e2200"),
+        url="https://ocboot.com/alienware-15-r4-hackintosh-efi/",
+        vendor="intel", generation=8, platform="laptop", igpu="3E9B",
+        macos_min="Catalina", macos_max="Sequoia",
+    ),
 )
 
 
