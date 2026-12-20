@@ -1144,6 +1144,7 @@ class WizardMixin:
                 except Exception as exc:
                     self.wiz_log.appendPlainText(f"[warn] backup: {exc}")
         plan = BuildPlan(profile=profile, options=opts)
+        self._last_build_profile = profile
         self._last_build_options = opts
         self._last_build_smbios = plan.smbios
         self.wiz_log.clear()
@@ -1167,6 +1168,11 @@ class WizardMixin:
         self.wiz_progress.setValue(percent)
     def _wiz_done(self, res):
         self._last_build_result = res
+        if hasattr(self, "_diag_refresh"):
+            try:
+                self._diag_refresh(silent=True)
+            except Exception:
+                pass
         self.wiz_build_btn.setEnabled(True)
         self.wiz_progress.setValue(100)
         ok = bool(getattr(res, "ok", False))

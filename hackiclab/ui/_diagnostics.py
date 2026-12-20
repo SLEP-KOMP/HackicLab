@@ -8,7 +8,9 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication
@@ -133,21 +135,108 @@ class DiagnosticsMixin:
 
     # ── данные ────────────────────────────────────────────────────────────
 
+    def _diag_profile(self):
+        """Профиль для отчёта: последняя сборка, скан или ручная форма.
+
+        Ручная сборка не требует сканирования и может описывать железо,
+        которого нет в каталоге, поэтому отчёт не должен зависеть только от
+        ``self.profile``.
+        """
+        for attr in ("_last_build_profile", "profile", "manual_profile"):
+            value = getattr(self, attr, None)
+            if value is not None:
+                return value
+        return None
+
+    def _diag_options(self, profile):
+        """Опции отчёта: последняя сборка или выбранная цель macOS.
+
+        Для ручного профиля берём селектор вкладки сборки, для остальных —
+        цель мастера, если она выбрана.
+        """
+        options = getattr(self, "_last_build_options", None)
+        if options is not None:
+            return options
+        target = ""
+        try:
+            manual_only = (
+                profile is not None
+                and profile is getattr(self, "manual_profile", None)
+                and profile is not getattr(self, "profile", None)
+                and profile is not getattr(self, "_last_build_profile", None)
+            )
+            if manual_only and hasattr(self, "_manual_target"):
+                target = str(self._manual_target() or "")
+            elif hasattr(self, "_wizard_macos"):
+                target = str(self._wizard_macos() or "")
+            elif hasattr(self, "macos_combo"):
+                target = str(self.macos_combo.currentData() or "")
+        except Exception:
+            target = ""
+        if target:
+            return SimpleNamespace(target_macos=target)
+        return None
+
+    def _diag_kexts(self, profile, options, result):
+        """Кексты последней сборки или текущего плана — если их можно получить."""
+        stats = getattr(result, "stats", None) if result is not None else None
+        if isinstance(stats, dict):
+            placed = stats.get("kexts_placed") or stats.get("kexts")
+            if isinstance(placed, (list, tuple)) and placed:
+                return [str(item) for item in placed]
+        if profile is None:
+            return None
+        try:
+            from ..knowledge.kexts import select_kexts
+
+            target = str(getattr(options, "target_macos", "") or "") \
+                if options is not None else ""
+            mode = "itlwm"
+            if hasattr(self, "_wifi_kext_mode"):
+                try:
+                    mode = self._wifi_kext_mode(profile) or "itlwm"
+                except Exception:
+                    pass
+            return [entry.name for entry in select_kexts(
+                profile, mode, target_macos=target)]
+        except Exception:
+            return None
+
+    def _diag_with_smbios(self, profile):
+        """Подставляет SMBIOS последней сборки или выбранный вручную."""
+        model = ""
+        if profile is getattr(self, "_last_build_profile", None):
+            smbios = getattr(self, "_last_build_smbios", None)
+            model = str(getattr(smbios, "model", "") or smbios or "")
+        if not model and profile is getattr(self, "manual_profile", None):
+            combo = getattr(self, "manual_smbios", None)
+            if combo is not None:
+                model = str(combo.currentData() or "")
+        if model and not str(getattr(profile, "smbios_model", "") or ""):
+            try:
+                return replace(profile, smbios_model=model)
+            except Exception:
+                pass
+        return profile
+
     def _diag_collect(self) -> dict:
         """Собирает отчёт заново: профиль, опции и результат последней сборки."""
-        profile = getattr(self, "profile", None)
-        options = getattr(self, "_last_build_options", None)
+        profile = self._diag_profile()
+        if profile is not None:
+            profile = self._diag_with_smbios(profile)
+        options = self._diag_options(profile)
         result = getattr(self, "_last_build_result", None)
+        kexts = self._diag_kexts(profile, options, result)
         feature = "build" if result is not None else "scan"
         return telemetry.collect(profile, options=options, result=result,
-                                 feature=feature)
+                                 kexts=kexts, feature=feature)
 
     def _diag_refresh(self, silent: bool = False) -> None:
         """Пересобирает превью; молча — при открытии страницы и сборке окна."""
         report = self._diag_collect()
         self._diag_report = report
         self.diag_preview.setPlainText(telemetry.to_preview(report))
-        has_profile = getattr(self, "profile", None) is not None
+        has_profile = self._diag_profile() is not None
         # Отчёт есть всегда: без профиля он пустее, но сохранить и скопировать
         # его можно — иначе кнопки выглядят «сломанными» до первого скана.
         has_report = bool(report)
@@ -266,7 +355,7 @@ class DiagnosticsMixin:
         if not getattr(self, "_diag_report", None):
             self._diag_refresh(silent=True)
         report = getattr(self, "_diag_report", None)
-        if not report or getattr(self, "profile", None) is None:
+        if not report or self._diag_profile() is None:
             self.diag_status.setText(tr.t("diag.empty"))
             return
         QDesktopServices.openUrl(QUrl(telemetry.issue_url(report)))

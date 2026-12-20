@@ -238,6 +238,45 @@ class SaveTests(unittest.TestCase):
         self.assertNotIn("C:\\Users", text)
 
 
+class CatalogCoverageTests(unittest.TestCase):
+    """Отчёт строится для любой сборки из базы и для железа вне неё."""
+
+    def test_every_catalog_config_has_valid_report(self):
+        from hackiclab.knowledge.configs import all_configs
+        from hackiclab.knowledge.support import _profile_for
+
+        configs = all_configs()
+        self.assertGreaterEqual(len(configs), 800)
+        for cfg in configs:
+            report = telemetry.collect(_profile_for(cfg), feature="build")
+            with self.subTest(config=cfg.key):
+                self.assertEqual(telemetry.validate(report), [])
+                text = telemetry.to_preview(report)
+                self.assertIn("cpu:", text)
+                self.assertTrue(report["hardware"]["cpu"]["name"])
+                self.assertTrue(report["anon"]["hardware_key"])
+
+    def test_unknown_hardware_has_valid_report(self):
+        p = HardwareProfile(platform="laptop", board_vendor="Unknown",
+                            board_name="Prototype X")
+        p.cpu = CPUInfo(name="Unknown RISC-V CPU", vendor="unknown",
+                        generation=0, codename="Custom", family="laptop",
+                        core_count=8, thread_count=8)
+        p.dgpu = GPUInfo(name="Mystery GPU 9000", vendor="unknown",
+                         device_id="ffff")
+        p.audio = AudioInfo(name="Unknown Codec", codec="XYZ999")
+        p.net = NetInfo(eth_chipset="unknown-eth",
+                        wifi_chipset="unknown-wifi")
+        report = telemetry.collect(p, result=Result(ok=True), feature="build")
+        self.assertEqual(telemetry.validate(report), [])
+        text = telemetry.to_preview(report)
+        self.assertIn("Unknown RISC-V CPU", text)
+        self.assertIn("Mystery GPU 9000", text)
+        self.assertIn("XYZ999", text)
+        self.assertIn("result: ok", text)
+        self.assertTrue(report["anon"]["hardware_key"])
+
+
 class DiagnosticsUiTests(unittest.TestCase):
     """Блок «Диагностика» в настройках: превью следует за профилем железа."""
 
@@ -344,6 +383,87 @@ class DiagnosticsUiTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_preview_uses_manual_build_without_scan(self):
+        from hackiclab.knowledge import manual_hw
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            window.profile = None
+            window._last_build_profile = None
+            self.assertIsNotNone(window.manual_profile)
+            combos = {
+                "manual_cpu": "amd-zen4d",
+                "manual_gpu": manual_hw.GPU_OPTIONS[0].key,
+                "manual_eth": "rtl8111",
+            }
+            for name, data in combos.items():
+                combo = getattr(window, name)
+                index = combo.findData(data)
+                self.assertGreaterEqual(index, 0, name)
+                combo.setCurrentIndex(index)
+            window.manual_audio.setText("XYZ999")
+            macos = window.macos_combo
+            idx = macos.findData("macOS Sonoma")
+            self.assertGreaterEqual(idx, 0)
+            macos.setCurrentIndex(idx)
+            window._manual_refresh()
+            window._diag_refresh()
+            text = window.diag_preview.toPlainText()
+            self.assertIn("AMD Ryzen", text)
+            self.assertIn("Zen 4", text)
+            self.assertIn("XYZ999", text)
+            self.assertIn("macOS Sonoma", text)
+            report = window._diag_report
+            self.assertEqual(telemetry.validate(report), [])
+            self.assertGreater(report["target"]["kext_count"], 0)
+            self.assertTrue(report["anon"]["hardware_key"])
+            self.assertTrue(window.diag_issue_btn.isEnabled())
+        finally:
+            window.close()
+            window.deleteLater()
+
+    def test_preview_uses_last_build_over_scan(self):
+        from types import SimpleNamespace
+
+        from hackiclab.knowledge import manual_hw
+        from hackiclab.knowledge.configs import all_configs
+        from hackiclab.knowledge.support import _profile_for
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            window.profile = profile()
+            cfg = next(c for c in all_configs() if c.platform == "laptop")
+            built = _profile_for(cfg)
+            window._last_build_profile = built
+            window._last_build_options = SimpleNamespace(target_macos="macOS Sequoia")
+            window._last_build_result = Result(ok=True)
+            window._last_build_smbios = "MacBookPro15,2"
+            window._diag_refresh()
+            text = window.diag_preview.toPlainText()
+            self.assertNotIn("i5-8350U", text)
+            self.assertIn(str(cfg.cpu), text)
+            self.assertIn("macOS Sequoia", text)
+            self.assertIn("result: ok", text)
+            self.assertEqual(window._diag_report["target"]["smbios"],
+                             "MacBookPro15,2")
+
+            sel = manual_hw.ManualSelection(cpu="intel-13d", gpu="67df",
+                                            audio_codec="ALC1220",
+                                            ethernet="rtl8111", wifi="intel")
+            window._last_build_profile = manual_hw.build_profile(sel)
+            window._last_build_options = None
+            window._last_build_result = None
+            window._last_build_smbios = None
+            window._diag_refresh()
+            text = window.diag_preview.toPlainText()
+            self.assertIn("Raptor Lake", text)
+            self.assertIn("AMD Radeon", text)
+        finally:
+            window.close()
+            window.deleteLater()
+
     def test_open_issue_without_profile_shows_hint(self):
         from hackiclab.i18n import tr
         from hackiclab.ui.main_window import MainWindow
@@ -351,6 +471,8 @@ class DiagnosticsUiTests(unittest.TestCase):
         window = MainWindow()
         try:
             window.profile = None
+            window._last_build_profile = None
+            window.manual_profile = None
             window._diag_refresh()
             window._diag_open_issue()
             self.assertEqual(window.diag_status.text(), tr.t("diag.empty"))

@@ -364,6 +364,11 @@ class BuildPageMixin:
         self.statusBar().showMessage(message, 4000)
     def _build_done(self, res):
         self._last_build_result = res
+        if hasattr(self, "_diag_refresh"):
+            try:
+                self._diag_refresh(silent=True)
+            except Exception:
+                pass
         self.build_progress.setValue(100)
         self.build_progress.setVisible(False)
         self.last_build_dir = Path(res.root) if res and res.root else None
