@@ -182,8 +182,11 @@ class Rx550LexaPatchTests(unittest.TestCase):
 
 class KextSourceRowsTests(unittest.TestCase):
     def test_sources_dialog_shows_updated_rtl812xlucy_and_kinds(self):
+        from hackiclab.knowledge.kexts import KEXT_DB
         from hackiclab.ui._diagnostics import _kext_source_rows
-        rows = {name: (kind, link) for name, kind, link in _kext_source_rows()}
+        rows_list = _kext_source_rows()
+        rows = {name: (kind, link) for name, kind, link in rows_list}
+        self.assertEqual(len(rows_list), len(KEXT_DB) + 1)
         self.assertIn("RTL812xLucy", rows)
         self.assertNotIn("RealtekRTL8125", rows)
         self.assertEqual(rows["RTL812xLucy"][1], "https://github.com/Mieze/RTL812xLucy")
@@ -191,6 +194,7 @@ class KextSourceRowsTests(unittest.TestCase):
         self.assertEqual(rows["AppleMCEReporterDisabler"][0], "diag.kind_direct")
         self.assertEqual(rows["RealtekRTL8100"][0], "diag.kind_manual")
         self.assertEqual(rows["NootRX"][0], "diag.kind_manual")
+        self.assertEqual(rows["UTBMap"][0], "diag.kind_generated")
         self.assertEqual(rows["AppleALC"][0], "diag.kind_release")
 
 

@@ -58,6 +58,12 @@ def _kext_source_rows() -> list[tuple[str, str, str]]:
             kind = "diag.kind_release"
         link = url or f"https://github.com/{entry.repo}"
         rows.append((display, kind, link))
+        if name == "USBToolBox":
+            # UTBMap не скачивается: сборщик создаёт его из карты USB-портов.
+            rows.append((
+                "UTBMap", "diag.kind_generated",
+                "https://github.com/USBToolBox/kext",
+            ))
     return rows
 
 
