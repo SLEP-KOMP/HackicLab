@@ -23,6 +23,7 @@ LAYOUTS: dict[str, tuple[int, ...]] = {
     "ALC1150": (1, 2, 3, 5, 7, 99,),
     "ALC1200": (1, 2, 3, 4, 5, 7, 11, 27, 28, 29,),
     "ALC1220": (1, 2, 3, 5, 7, 11, 13, 15, 16, 17, 18, 20, 21, 25, 27, 28, 29, 30, 34, 35, 69, 98, 99, 100,),
+    "ALC1220P": (88,),
     "ALC215": (18,),
     "ALC221": (11, 15, 88,),
     "ALC222": (11, 12,),
@@ -151,6 +152,8 @@ APPLEALC_WIKI = "https://github.com/acidanthera/AppleALC/wiki/Supported-codecs"
 ALIASES: dict[str, str] = {
     "ALC1220-VB": "ALC1220",
     "ALC1220A": "ALCS1220A",
+    "ALC1220P-VB2": "ALC1220P",
+    "ALC269VB": "ALC269",
     "CX20751_2": "CX20751",
     "CX20753_4": "CX20753",
     "IDT92HD66C3_65": "IDT92HD66C3",

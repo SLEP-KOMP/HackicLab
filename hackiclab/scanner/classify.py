@@ -69,20 +69,54 @@ def parse_intel_model(name: str) -> tuple[int, str]:
     low = re.sub(r"\((?:tm|r)\)|[®™]", "", name.lower())
     low = re.sub(r"\s+", " ", low).strip()
 
-    if "core ultra" in low:
+    if "core ultra" in low or "ultra 200" in low or "ultra series 2" in low:
         # Meteor Lake (Core Ultra 1xx) и Arrow Lake (Core Ultra 2xx).
-        m = re.search(r"core ultra\s+[3579]\s+(\d{3,4})", low)
+        m = re.search(r"ultra\s+(?:[3579]\s+)?(\d{3,4})", low)
         num = int(m.group(1)) if m else 0
-        if num >= 200:
+        if num >= 200 or "ultra 200" in low or "series 2" in low:
             return 15, "Arrow Lake"
         return 12, "Meteor Lake"
 
-    if "xeon" in low:
+    # Core M / Core m3/m5/m7 (Y-серия Broadwell, Skylake, Kaby Lake, Amber Lake):
+    # Windows отдаёт «Core(TM) m3-7Y30», «Core m5-6Y54», «Core M-5Y70».
+    if "core" in low and "m" in low:
+        m = re.search(r"\bcore\s+m-?([357])\s*y\s*\d{2,3}\b", low)
+        if m:
+            gen = int(m.group(1))
+            return gen, _CODENAMES.get(gen, "")
+        m = re.search(r"\bm([357])-([0-9])[a-z]\d{2,3}\b", low)
+        if m:
+            gen = int(m.group(2))
+            return gen, _CODENAMES.get(gen, "")
+        m = re.search(r"\bm([357])-(\d{4})\b", low)
+        if m:
+            gen = int(m.group(2)[0])
+            return gen, _CODENAMES.get(gen, "")
+
+    # Core i*-7Yxx / i*-5Yxx (Kaby Lake / Broadwell Y): i5-7Y54, i7-7Y75.
+    m = re.search(r"\bi[3579]-(\d)y\d{2}\b", low)
+    if m:
+        gen = int(m.group(1))
+        return gen, _CODENAMES.get(gen, "")
+
+    if "xeon" in low or re.search(r"\be[357]-\d{4}\b", low):
         m = re.search(r"\bv(\d)\b", low)
         if m:
             gen = {2: 3, 3: 4, 4: 5, 5: 6, 6: 7}.get(int(m.group(1)), 0)
         elif re.search(r"\be[357]-\d{4}\b", low):
             gen = 2
+        elif re.search(r"\be-21\d{2}m?\b", low):
+            gen = 8      # Xeon E-21xx, Coffee Lake
+        elif re.search(r"\be-22\d{2}m?\b", low):
+            gen = 9      # Xeon E-22xx, Coffee Lake Refresh
+        elif re.search(r"\be-23\d{2}m?\b", low):
+            gen = 11     # Xeon E-23xx, Rocket Lake
+        elif re.search(r"\be-24\d{2}m?\b", low):
+            gen = 13     # Xeon E-24xx, Raptor Lake
+        elif re.search(r"\bw[- ]?12\d{2}(?![0-9])", low):
+            gen = 10     # Xeon W-12xx, Comet Lake
+        elif re.search(r"\bw[- ]?13\d{2}(?![0-9])", low):
+            gen = 11     # Xeon W-13xx, Rocket Lake
         elif re.search(r"\bw[- ]?(21|22|24|31|32)\d{2}(?![0-9])", low):
             gen = 6      # Skylake-X / Cascade Lake
         elif re.search(r"\bw[- ]?(25|33|34|35)\d{2}(?![0-9])", low):
@@ -152,40 +186,87 @@ def infer_intel_gen(name: str) -> tuple[int, str, str]:
 
 
 def detect_amd_gen(name: str) -> tuple[int, str, str]:
-    """Определение Zen-поколения AMD. Возвращает (fam, codename, oc_platform)."""
+    """Определение Zen-поколения AMD. Возвращает (fam, codename, oc_platform).
+
+    Поколения согласованы с ручными ключами: 8 = Zen, 9 = Zen+, 10 = Zen 2,
+    11 = Zen 3 / Zen 3+, 12 = Zen 4, 13 = Zen 5. Важно не путать мобильные
+    4xxx (Renoir, Zen 2) с Zen+ и 7030 (Barcelo-R, Zen 3) с 7035 (Rembrandt-R,
+    Zen 3+): от этого зависят ключи CPU и потолки APU.
+    """
     n = name.lower()
     if "ryzen ai" in n:
-        return 12, "Zen 5", "Ryzen"
-    if "ryzen" in n or "threadripper" in n:
-        m = re.search(r'ryzen\s+(?:threadripper\s+)?\d*\s*(?:pro\s+)?(\d{4})', n) or re.search(r'(\d{4})', n)
-        if m:
-            model = int(m.group(1))
-            sfx = re.search(rf'{model}([a-z]+)', n.replace(" ", ""))
-            u_series = bool(sfx) and sfx.group(1).startswith("u")
-            g_series = bool(sfx) and sfx.group(1).startswith("g")
-            if model >= 9000:
-                return 12, "Zen 5", "Ryzen"
-            if model >= 8000:
+        return 13, "Zen 5", "Ryzen"
+    if "threadripper" in n:
+        model = _amd_model_number(n)
+        if "pro" in n:
+            if 5000 <= model < 6000:
+                return 11, "Zen 3", "Ryzen"
+            return 10, "Zen 2", "Ryzen"
+        if model >= 5000:
+            return 11, "Zen 3", "Ryzen"
+        if model >= 3000:
+            return 10, "Zen 2", "Ryzen"
+        if model >= 2000:
+            return 9, "Zen+", "Ryzen"
+        return 8, "Zen", "Ryzen"
+    if "ryzen" in n or "athlon" in n or "embedded r" in n:
+        model = _amd_model_number(n)
+        compact = n.replace(" ", "")
+        sfx_m = re.search(rf"{model}([a-z]+)", compact) if model else None
+        suffix = sfx_m.group(1) if sfx_m else ""
+        is_mobile = bool(re.search(r"[uhs](?:x|s)?$", suffix)) and not suffix.startswith("hx")
+        if model >= 9000:
+            return 13, "Zen 5", "Ryzen"
+        if model >= 8000:
+            if model in (8040, 8045, 8840, 8845, 8940, 8945):
                 return 12, "Zen 4", "Ryzen"
-            if model >= 7000:
-                if (model // 10) % 10 == 2:
-                    return 10, "Zen 2", "Ryzen"
-                if (model // 10) % 10 == 3:
-                    return 11, "Zen 3", "Ryzen"
-                return 12, "Zen 4", "Ryzen"
-            if model >= 6000:
-                return 11, "Zen 3+", "Ryzen"
-            if model >= 5000:
-                return (10, "Zen 2", "Ryzen") if (u_series and (model // 100) % 10 in (3, 5, 7)) else (11, "Zen 3", "Ryzen")
-            if model >= 3000:
-                return (8, "Zen+", "Ryzen") if (g_series or u_series) else (10, "Zen 2", "Ryzen")
-            if model >= 2000:
-                return (8, "Zen", "Ryzen") if g_series else (8, "Zen+", "Ryzen")
-            return 8, "Zen", "Ryzen"
-        return 8, "Zen (Ryzen)", "Ryzen"
-    if "athlon" in n and ("200" in n or "300" in n):
-        return 8, "Zen (Athlon)", "Ryzen"
+            return 12, "Zen 4", "Ryzen"
+        if model >= 7000:
+            if model in (7020, 7520):
+                return 10, "Zen 2", "Ryzen"       # Mendocino
+            if model in (7035, 7335, 7535):
+                return 11, "Zen 3+", "Ryzen"      # Rembrandt-R
+            if model in (7030, 7330, 7430, 7530, 7730):
+                return 11, "Zen 3", "Ryzen"       # Barcelo-R
+            return 12, "Zen 4", "Ryzen"
+        if model >= 6000:
+            return 11, "Zen 3+", "Ryzen"          # Rembrandt
+        if model >= 5000:
+            # Мобильные 5300U/5500U/5700U — Zen 2 (Lucienne); остальные 5xxx — Zen 3.
+            if is_mobile and model in (5300, 5500, 5700):
+                return 10, "Zen 2", "Ryzen"
+            if model in (5500, 5700) and not is_mobile:
+                # Ryzen 5 5500 / Ryzen 7 5700 (desktop, Cezanne) — Zen 3.
+                return 11, "Zen 3", "Ryzen"
+            return 11, "Zen 3", "Ryzen"
+        if model >= 4000:
+            return 10, "Zen 2", "Ryzen"           # Renoir (включая 4xxxU/4xxxG)
+        if model >= 3000:
+            if model in (3200, 3400):
+                return 9, "Zen+", "Ryzen"
+            if is_mobile:
+                return 9, "Zen+", "Ryzen"         # Picasso 3500U/3700U/3550H
+            return 10, "Zen 2", "Ryzen"           # Matisse 3600/3700X/3900X
+        if model >= 2000:
+            if model in (2200, 2400):
+                return 8, "Zen", "Ryzen"          # Raven Ridge G/GE
+            if is_mobile:
+                return 8, "Zen", "Ryzen"          # 2300U/2500U/2700U
+            return 9, "Zen+", "Ryzen"             # Pinnacle Ridge 2600/2700
+        if "athlon" in n and ("200" in n or "300" in n):
+            return 9 if "300" in n else 8, "Zen (Athlon)", "Ryzen"
+        return 8, "Zen", "Ryzen"
     return 0, "Pre-Zen / unknown", ""
+
+
+def _amd_model_number(n: str) -> int:
+    """Четырёхзначный номер модели Ryzen/Threadripper из строки."""
+    m = re.search(r"(?:ryzen|threadripper)\s+(?:threadripper\s+)?"
+                  r"(?:[3579]\s+)?(?:pro\s+)?(?:embedded\s+)?r?(\d{4})", n)
+    if m:
+        return int(m.group(1))
+    m = re.search(r"\b(\d{4})(?:[a-z]{1,4})?\b", n)
+    return int(m.group(1)) if m else 0
 
 
 def cpu_brand(name: str) -> str:
@@ -204,32 +285,47 @@ def eth_chipset_from_name(name: str) -> str:
     """Чипсет Ethernet по имени адаптера Windows.
 
     Порядок важен: I211/I210 идут до общего «intel», иначе AppleIGB не
-    выберется и для I211 подставится IntelMausi.
+    выберется и для I211 подставится IntelMausi. У Killer новые E2600/E3000/
+    E3100 — это Realtek RTL8111/RTL8125 и Intel I225 соответственно.
     """
     el = (name or "").lower()
-    if "i219" in el:
+    compact = re.sub(r"\s+", "", el)
+    if "killer" in el or any(x in el for x in ("e2200", "e2400", "e2500")):
+        if "e2600" in el:
+            return "rtl8111"
+        if "e3000" in el:
+            return "rtl8125"
+        if "e3100" in el:
+            return "i225"
+        if any(x in el for x in ("e2200", "e2400", "e2500")):
+            return "killer"
+    if any(x in compact for x in ("i219",)):
         return "i219"
-    if "i218" in el:
+    if any(x in compact for x in ("i218",)):
         return "i218"
-    if "i217" in el:
+    if any(x in compact for x in ("i217",)):
         return "i217"
-    if "i211" in el:
+    if any(x in compact for x in ("i211",)):
         return "i211"
-    if "i210" in el:
+    if any(x in compact for x in ("i210",)):
         return "i210"
-    if "i350" in el:
+    if any(x in compact for x in ("i350",)):
         return "i350"
-    if "i225" in el:
+    if any(x in compact for x in ("i225",)):
         return "i225"
-    if "i226" in el:
+    if any(x in compact for x in ("i226",)):
         return "i226"
-    if "rtl8125" in el or "2.5gbe" in el:
+    if any(x in compact for x in ("ar816", "ar817", "ar8161", "ar8162", "ar8171")):
+        return "killer"
+    if any(x in compact for x in ("82579", "82578", "82577")):
+        return "intel-legacy"
+    if "rtl8125" in compact or "2.5gbe" in compact or "2.5gb" in compact:
         return "rtl8125"
-    if "rtl8100" in el or "pcie fe" in el:
+    if "rtl810" in compact or "pciefe" in compact or "8139" in compact:
         return "rtl8100"
-    if "rtl8111" in el or "rtl8168" in el or "pcie gbe" in el:
+    if "rtl8111" in compact or "rtl8168" in compact or "pciegbe" in compact:
         return "rtl8111"
-    if any(token in el for token in ("x520", "x540", "x550", "82599")):
+    if any(token in compact for token in ("x520", "x540", "x550", "82599")):
         return "intel-10g"
     if "realtek" in el:
         return "realtek"

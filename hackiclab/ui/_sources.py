@@ -237,8 +237,14 @@ class SourcesMixin:
         found = search_configs(query, cat or "")
         if found:
             lay.addWidget(_h2(page, tr.t("sources.configs")))
-            for cfg in found:
+            shown_cards = found[:30]
+            for cfg in shown_cards:
                 lay.addWidget(self._config_card(page, cfg))
+            if len(found) > len(shown_cards):
+                more = _muted(page, tr.t("sources.more").format(
+                    shown=len(shown_cards), total=len(found)))
+                more.setWordWrap(True)
+                lay.addWidget(more)
 
         q = (query or "").strip().lower()
         groups = ((GROUP_HARDWARE, "sources.hardware"),

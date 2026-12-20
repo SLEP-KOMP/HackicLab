@@ -119,7 +119,7 @@ CPU_OPTIONS: tuple[CpuOption, ...] = (
     # AMD Desktop
     _amd("amd-zen1d", "amd_desktop", 8, "Zen",
          "AMD Ryzen 3/5/7 1xxx — Zen", cores=6),
-    _amd("amd-zenpd", "amd_desktop", 8, "Zen+",
+    _amd("amd-zenpd", "amd_desktop", 9, "Zen+",
          "AMD Ryzen 3/5/7 2xxx — Zen+", cores=6),
     _amd("amd-zen2d", "amd_desktop", 10, "Zen 2",
          "AMD Ryzen 5/7/9 3xxx — Zen 2", cores=6),
@@ -127,7 +127,7 @@ CPU_OPTIONS: tuple[CpuOption, ...] = (
          "AMD Ryzen 5/7/9 5xxx — Zen 3", cores=8),
     _amd("amd-zen4d", "amd_desktop", 12, "Zen 4",
          "AMD Ryzen 5/7/9 7xxx — Zen 4 (AM5)", cores=8),
-    _amd("amd-zen5d", "amd_desktop", 12, "Zen 5",
+    _amd("amd-zen5d", "amd_desktop", 13, "Zen 5",
          "AMD Ryzen 5/7/9 9xxx — Zen 5 (AM5)", cores=8),
     # AMD Threadripper
     _amd("amd-tr1", "amd_hedt", 8, "Zen",
@@ -145,7 +145,7 @@ CPU_OPTIONS: tuple[CpuOption, ...] = (
     _amd("amd-zen1m", "amd_laptop", 8, "Zen",
          "AMD Ryzen 3/5/7 2xxx U — Zen (APU)", platform="laptop",
          family="laptop", cores=4),
-    _amd("amd-zenpm", "amd_laptop", 8, "Zen+",
+    _amd("amd-zenpm", "amd_laptop", 9, "Zen+",
          "AMD Ryzen 3/5/7 3xxx U — Zen+ (APU)", platform="laptop",
          family="laptop", cores=4),
     _amd("amd-zen2m", "amd_laptop", 10, "Zen 2",
@@ -160,7 +160,7 @@ CPU_OPTIONS: tuple[CpuOption, ...] = (
     _amd("amd-zen4m", "amd_laptop", 12, "Zen 4",
          "AMD Ryzen 7xxx / AI 3xx — Zen 4 (APU)", platform="laptop",
          family="laptop", cores=8),
-    _amd("amd-zen5m", "amd_laptop", 12, "Zen 5",
+    _amd("amd-zen5m", "amd_laptop", 13, "Zen 5",
          "AMD Ryzen AI 3xx / 9xxx — Zen 5 (APU)", platform="laptop",
          family="laptop", cores=8),
 )
@@ -198,6 +198,79 @@ def intel_option_key(generation: int, laptop: bool = False) -> str:
     if gen in table:
         return table[gen]
     return "intel-15m" if laptop else "intel-15d"
+
+
+def cpu_option_key_for(cpu, laptop: bool = False) -> str:
+    """Ключ ручного CPU-варианта по профилю процессора из сканера.
+
+    Учитывает то, что поколение не всегда однозначно: у AMD есть Zen+ (9),
+    Zen 3+ (11) и Zen 5 (13), а у Intel 8-го поколения ноутбуков — Kaby Lake-R,
+    Whiskey Lake и Coffee Lake-H; у 10-го — Comet Lake и Ice Lake.
+    """
+    vendor = str(getattr(cpu, "vendor", "") or "").lower()
+    gen = int(getattr(cpu, "generation", 0) or 0)
+    name = str(getattr(cpu, "name", "") or "").lower()
+    codename = str(getattr(cpu, "codename", "") or "").lower()
+    if vendor == "amd":
+        if "threadripper" in name:
+            if "pro" in name:
+                return "amd-trpro"
+            if gen >= 11:
+                return "amd-tr5"
+            if gen >= 10:
+                return "amd-tr3"
+            if gen >= 9:
+                return "amd-tr2"
+            return "amd-tr1"
+        if laptop:
+            if gen >= 13 or "zen 5" in codename:
+                return "amd-zen5m"
+            if gen >= 12:
+                return "amd-zen4m"
+            if gen >= 11:
+                if ("zen 3+" in codename
+                        or any(x in name for x in ("6000", "6600", "6800", "6900",
+                                                   "7035", "7335", "7535"))):
+                    return "amd-zen3pm"
+                return "amd-zen3m"
+            if gen >= 10:
+                return "amd-zen2m"
+            if gen >= 9:
+                return "amd-zenpm"
+            if any(x in name for x in ("3500u", "3700u", "3200u", "3550h", "3750h")):
+                return "amd-zenpm"
+            return "amd-zen1m"
+        if gen >= 13 or "zen 5" in codename:
+            return "amd-zen5d"
+        if gen >= 12:
+            return "amd-zen4d"
+        if gen >= 11:
+            return "amd-zen3d"
+        if gen >= 10:
+            return "amd-zen2d"
+        if gen >= 9:
+            return "amd-zenpd"
+        if any(x in name for x in ("2200g", "2400g", "2200ge", "2400ge")):
+            return "amd-zen1d"
+        if any(x in name for x in ("2600", "2700", "3200g", "3400g")):
+            return "amd-zenpd"
+        return "amd-zen1d"
+    if vendor == "intel" and laptop:
+        if gen == 8:
+            if any(x in name for x in ("8300h", "8750h", "8850h", "8950hk",
+                                       "e-2176m", "e-2186m")) or "coffee lake-h" in codename:
+                return "intel-8cl"
+            if any(x in name for x in ("8265u", "8565u", "8665u", "8365u",
+                                       "8145u", "8150u")) or "whiskey" in codename:
+                return "intel-8wl"
+            return "intel-8kr"
+        if gen == 10:
+            if (any(x in name for x in ("1005g1", "1035g1", "1035g4", "1038ng7",
+                                        "1065g7", "1068ng7"))
+                    or "ice lake" in codename):
+                return "intel-10il"
+            return "intel-10cm"
+    return intel_option_key(gen, laptop=laptop)
 CPU_GROUPS = (
     ("intel_desktop", "CPU — Intel, настольный"),
     ("intel_laptop", "CPU — Intel, ноутбук"),
@@ -279,6 +352,9 @@ GPU_OPTIONS: tuple[GpuOption, ...] = (
               "Нативно. Вариант 2048SP (6FDF) — только прошивка VBIOS"),
     GpuOption("67ff", "AMD Radeon RX 550 / 560 (Polaris 11, Baffin)", "amd", "67FF",
               False, "Нативно (Baffin); Lexa-варианты требуют спуф на Baffin"),
+    GpuOption("699f", "AMD Radeon RX 550 (Lexa) — подмена device-id на 67FF", "amd",
+              "699F", False,
+              "Lexa без драйвера: авто-патч device-id 699F → 67FF (Baffin)"),
     GpuOption("67c4", "AMD Radeon Pro WX 7100 (Polaris 10)", "amd", "67C4", False,
               "Нативно"),
     GpuOption("67c7", "AMD Radeon Pro WX 5100 (Polaris 10)", "amd", "67C7", False,
@@ -328,6 +404,7 @@ ETHERNET_OPTIONS = (
     ("rtl8125", "Realtek RTL8125 (2.5G)"),
     ("rtl8100", "Realtek RTL8100 (Fast Ethernet)"),
     ("i219", "Intel I219-V / I219-LM"),
+    ("intel-legacy", "Intel 82579 / 82578 / 82577 (IntelMausi)"),
     ("i210", "Intel I210-AT"),
     ("i211", "Intel I211-AT"),
     ("i350", "Intel I350"),
@@ -371,6 +448,16 @@ WIFI_MODELS: tuple[WifiOption, ...] = (
     WifiOption("intel-ax411", "intel", "Intel AX411 (CNVio2 — нужен Intel PCH)",
                "Intel AX411", bt="intel", en="Intel AX411 (CNVio2 — Intel PCH required)"),
     WifiOption("intel-ax101", "intel", "Intel AX101", "Intel AX101", bt="intel"),
+    WifiOption("intel-ax1650", "intel",
+               "Killer AX1650 / AX1650x / AX1650w (Intel AX200)",
+               "Killer Wi-Fi 6 AX1650", bt="intel"),
+    WifiOption("intel-ax1650i", "intel",
+               "Killer AX1650i / AX1650s (Intel AX201, CNVio2)",
+               "Killer AX1650i", bt="intel",
+               en="Killer AX1650i / AX1650s (Intel AX201, CNVio2)"),
+    WifiOption("intel-killer-1550", "intel",
+               "Killer Wireless-AC 1550 (Intel)", "Killer Wireless-AC 1550",
+               bt="intel"),
     WifiOption("intel-9560", "intel", "Intel Wireless-AC 9560", "Intel 9560", bt="intel"),
     WifiOption("intel-9260", "intel", "Intel Wireless-AC 9260", "Intel 9260", bt="intel"),
     WifiOption("intel-9462", "intel", "Intel Wireless-AC 9462", "Intel 9462", bt="intel"),
@@ -386,6 +473,14 @@ WIFI_MODELS: tuple[WifiOption, ...] = (
     WifiOption("intel-centrino", "intel", "Intel Centrino / WiFi Link 1000–6300",
                "Intel Centrino 2230", bt=""),
     # --- Broadcom (Dortania Wireless Buyers Guide) ---
+    WifiOption("bcm43602", "broadcom",
+               "Broadcom BCM43602 / Dell DW1830 (AirPortBrcmNIC, до Ventura)",
+               "Broadcom BCM43602", bt="broadcom", max_macos="Ventura",
+               en="Broadcom BCM43602 / Dell DW1830 (AirPortBrcmNIC, up to Ventura)"),
+    WifiOption("bcm4350", "broadcom",
+               "Broadcom BCM4350 (14e4:43a3, до Ventura)",
+               "Broadcom BCM4350", bt="broadcom", max_macos="Ventura",
+               en="Broadcom BCM4350 (14e4:43a3, up to Ventura)"),
     WifiOption("bcm4360", "broadcom", "Broadcom BCM4360 (PCI 14e4:43a0)",
                "Broadcom BCM4360", bt="native"),
     WifiOption("bcm94360cd", "broadcom", "BCM94360CD (Apple, BT 20702B0)",
@@ -461,6 +556,12 @@ def _wifi_tokens(option: WifiOption) -> tuple[str, ...]:
         suffix = key.split("-", 1)[1]
         if suffix == "centrino":
             return ("centrino", "wifi link", "advanced-n")
+        if suffix == "ax1650":
+            return ("ax1650", "killer 1650")
+        if suffix == "ax1650i":
+            return ("ax1650i", "ax1650s", "1650i", "1650s")
+        if suffix == "killer-1550":
+            return ("killer 1550", "1550")
         return (suffix,)
     if key == "fenvi-t919":
         return ("fv-t919", "fv-hb1200")
@@ -510,7 +611,8 @@ def wifi_option_for_profile(net) -> WifiOption | None:
     key = adapter.key if adapter is not None else ""
     # PCI-чип, у которого имя Windows общее, даёт точный ключ базы.
     mapped = {"bcm4360": "bcm4360", "bcm94352": "bcm94352",
-              "bcm94350": "bcm94350"}.get(key, "")
+              "bcm94350": "bcm94350", "bcm43602": "bcm43602",
+              "bcm4350": "bcm4350"}.get(key, "")
     if mapped:
         return WIFI_MODEL_BY_KEY.get(mapped)
     if key == "bcm94360":

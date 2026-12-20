@@ -484,7 +484,7 @@ CONFIGS = (*CONFIGS,
              "AirDrop не будет. Звук ALC1200 — AppleALC, layout-id из набора "
              "1,2,3,4,5,7,11,27,28,29 (начните с alcid=11); в macOS 26 AppleHDA "
              "вырезан, аналоговый звук не заведётся. Сеть — Realtek 2.5G через "
-             "LucyRTL8125Ethernet. Нужны CpuTopologyRebuild + ProvideCurrentCpuInfo, "
+             "RTL812xLucy. Нужны CpuTopologyRebuild + ProvideCurrentCpuInfo, "
              "SMBIOS MacPro7,1 (на Tahoe — iMac20,1 или MacPro7,1).",
         note_en="The platform has no usable GPU of its own: the RTX 5060 Ti (Blackwell) "
                 "has no driver in any macOS, and the UHD 770 is Xe-based with no driver, "
@@ -493,7 +493,7 @@ CONFIGS = (*CONFIGS,
                 "with an OCLP patch, and AirDrop is unavailable. ALC1200 audio uses "
                 "AppleALC layouts 1,2,3,4,5,7,11,27,28,29 (start with alcid=11); macOS "
                 "26 dropped AppleHDA, so analog audio will not work there. Networking "
-                "is Realtek 2.5G via LucyRTL8125Ethernet. CpuTopologyRebuild plus "
+                "is Realtek 2.5G via RTL812xLucy. CpuTopologyRebuild plus "
                 "ProvideCurrentCpuInfo are required; SMBIOS MacPro7,1 (iMac20,1 or "
                 "MacPro7,1 on Tahoe).",
         sources=("oc_guide", "gpu_guide", "itlwm_compat", "applealc_codecs",
@@ -682,11 +682,11 @@ CONFIGS = (*CONFIGS,
         ssdts=("SSDT-CPUR", "SSDT-EC-USBX"),
         quirks=("Kernel: AMD Vanilla",),
         note="Классика AM4: AMD-патчи ядра обязательны, иначе система не "
-             "стартует. Сеть 2.5G — LucyRTL8125Ethernet, звук ALC1200 — AppleALC "
+             "стартует. Сеть 2.5G — RTL812xLucy, звук ALC1200 — AppleALC "
              "(alcid=11). BCM94360CD нативный до Ventura, на Sonoma и новее нужен "
              "OCLP. SMBIOS MacPro7,1.",
         note_en="AM4 classic: AMD kernel patches are mandatory or the system will "
-                "not boot. 2.5G networking uses LucyRTL8125Ethernet, ALC1200 audio "
+                "not boot. 2.5G networking uses RTL812xLucy, ALC1200 audio "
                 "uses AppleALC (alcid=11). BCM94360CD is native up to Ventura and "
                 "needs OCLP on Sonoma and newer. SMBIOS MacPro7,1.",
         sources=("oc_amd", "amd_osx", "itlwm_compat", "applealc_codecs"),
@@ -2904,6 +2904,14 @@ CONFIGS = (*CONFIGS,
         macos_min="Catalina", macos_max="Sequoia",
     ),
 )
+
+
+# Каталог OCBoot: отсутствующие в основном списке карточки (генерируется
+# build/ocboot_catalog_gen.py). Импорт внизу, после определения HwConfig и
+# CONFIGS, чтобы не было циклической зависимости.
+from .ocboot_catalog import build_configs as _build_ocboot_configs  # noqa: E402
+
+CONFIGS = (*CONFIGS, *_build_ocboot_configs(HwConfig))
 
 
 def all_configs() -> tuple[HwConfig, ...]:

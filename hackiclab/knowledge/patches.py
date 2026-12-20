@@ -87,6 +87,22 @@ P_GPU_RX580_VBIOS = Patch(
     source="Kemerd/rx580-2048sp-mac-egpu, Olarila guide",
 )
 
+#: Подмена device-id для RX 550 на Lexa (699F → 67FF, Baffin).
+P_GPU_RX550_SPOOF = Patch(
+    "gpu_rx550_spoof", "gpu", "efi",
+    "RX 550 (Lexa): подмена device-id на 67FF",
+    "RX 550 (Lexa): spoof device-id to 67FF",
+    "RX 550 на ядре Lexa (699F) не имеет драйвера; Baffin-вариант (67FF) "
+    "поддерживается нативно. Инжект device-id=0x67FF заставляет macOS видеть "
+    "Baffin; по карточкам OCBoot и гайдам это штатный способ для Lexa-плат "
+    "RX 550 (часть карт работает и без подмены).",
+    "Lexa-based RX 550 (699F) has no driver, while the Baffin variant (67FF) "
+    "is native. Injecting device-id=0x67FF makes macOS see Baffin; OCBoot cards "
+    "and guides use this for Lexa RX 550 boards (some cards work without it).",
+    auto=True,
+    source="OCBoot (MSI B550M Mortar, Dell Precision 3660), Dortania GPU Buyers Guide",
+)
+
 #: Набор кекстов OCLP для Broadcom: без него Wi-Fi не поднимется на 14+.
 P_WIFI_BCM_EFI = Patch(
     "wifi_broadcom_efi", "wifi", "efi",
@@ -241,7 +257,7 @@ P_OCLP_AMFI = Patch(
 )
 
 CATALOG: tuple[Patch, ...] = (
-    P_AMD_KERNEL, P_GPU_RX580_SPOOF, P_GPU_RX580_VBIOS,
+    P_AMD_KERNEL, P_GPU_RX580_SPOOF, P_GPU_RX580_VBIOS, P_GPU_RX550_SPOOF,
     P_WIFI_BCM_EFI, P_WIFI_BCM_ROOT, P_AUDIO_ALCID,
     P_GPU_NAVI_AGDP, P_SECURITY_FOR_ROOT, P_OCLP_AMFI,
     P_AUDIO_TAHOE, P_BT_INTEL_26, P_OTA_REVPATCH, P_WIFI_BCM_COMPANION,
@@ -266,6 +282,17 @@ def _is_rx580_2048sp(profile) -> bool:
         return dev == "6fdf"
     name = (gpu.name or "").lower().replace(" ", "")
     return "2048sp" in name
+
+
+def _is_rx550_lexa(profile) -> bool:
+    gpu = getattr(profile, "dgpu", None)
+    if gpu is None or (gpu.vendor or "").lower() != "amd":
+        return False
+    dev = _dev(profile)
+    if dev:
+        return dev == "699f"
+    name = (gpu.name or "").lower()
+    return "lexa" in name
 
 
 def _is_broadcom(profile) -> bool:
@@ -342,6 +369,8 @@ def plan(profile, target_macos: str = "") -> list[Patch]:
         out.append(P_AMD_KERNEL)
     if _is_rx580_2048sp(profile):
         out += [P_GPU_RX580_SPOOF, P_GPU_RX580_VBIOS]
+    if _is_rx550_lexa(profile):
+        out.append(P_GPU_RX550_SPOOF)
     if _is_broadcom(profile) and major >= 14:
         if major >= 26:
             # На Tahoe OCLP-набор драйвер не возвращает: кексты не кладём,

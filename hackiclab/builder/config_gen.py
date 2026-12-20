@@ -300,6 +300,10 @@ def generate_config_plist(profile: HardwareProfile, options: BuildOptions) -> by
         # но и не навредит, а на типичной плате подмена заработает.
         path = gpu_path or DEFAULT_DGPU_PATH
         dp["Add"].setdefault(path, {})["device-id"] = bytes([0xDF, 0x67, 0x00, 0x00])
+    is_rx550_lexa = dev == "699f" or "lexa" in gpu_name
+    if _patch_on(options, "gpu_rx550_spoof", profile) and is_rx550_lexa:
+        path = gpu_path or DEFAULT_DGPU_PATH
+        dp["Add"].setdefault(path, {})["device-id"] = bytes([0xFF, 0x67, 0x00, 0x00])
 
     # Аудио: layout-id по UEFI-пути контроллера (AppleALC читает его раньше,
     # чем boot-args, и работает без alcid в обоих режимах).

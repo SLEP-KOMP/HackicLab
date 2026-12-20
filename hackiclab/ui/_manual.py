@@ -97,26 +97,13 @@ class ManualBuildMixin:
             self.statusBar().showMessage(tr.t("manual.need_scan"), 6000)
             return
         cpu = getattr(profile, "cpu", None)
-        vendor = (getattr(cpu, "vendor", "") or "").lower()
-        generation = int(getattr(cpu, "generation", 0) or 0)
         laptop = profile.platform == "laptop"
         self.manual_laptop.blockSignals(True)
         self.manual_laptop.setChecked(laptop)
         self.manual_laptop.blockSignals(False)
         self.manual_touchpad.setEnabled(laptop)
         self.manual_cores.setValue(max(2, min(64, int(getattr(cpu, "core_count", 0) or getattr(cpu, "cores", 4) or 4))))
-        key = ""
-        if vendor == "amd":
-            key = f"amd-zen{generation - 8 if generation > 8 else 1}d"
-            if generation == 10:
-                key = "amd-zen2d"
-            elif generation == 11:
-                key = "amd-zen3d"
-            elif generation == 12:
-                key = "amd-zen4d"
-            key = key.replace("d", "m") if laptop else key
-        elif vendor == "intel":
-            key = manual_hw.intel_option_key(generation, laptop)
+        key = manual_hw.cpu_option_key_for(cpu, laptop=laptop) if cpu is not None else ""
         self._manual_fill_cpus(laptop, key)
         self._manual_fill_gpus(laptop)
 

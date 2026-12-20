@@ -84,9 +84,9 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(registry.load(), {})
 
     def test_catalog_matching_requires_close_generation(self):
-        # Intel Broadwell (5-е поколение) в настольном каталоге отсутствует —
+        # Intel Nehalem (1-е поколение) в каталоге отсутствует —
         # «известной» такую плату не считаем.
-        rec = registry.register(profile("Intel Core i7-5775C", "intel", 5))
+        rec = registry.register(profile("Intel Core i7-920", "intel", 1))
         self.assertEqual(rec["matched"], "")
 
     def test_match_respects_platform_class(self):

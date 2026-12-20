@@ -102,7 +102,10 @@ _reg({
                           "Intel I210/I211/I350 на Monterey+ (сборки форка — под Tahoe 26+)",
                           bundle_name="AppleIGB", os_min="monterey"),
     "RealtekRTL8111": KextEntry("RealtekRTL8111", "Mieze/RTL8111_driver_for_OS_X", "RealtekRTL8111-", "Realtek RTL8111/RTL8168"),
-    "RealtekRTL8125": KextEntry("LucyRTL8125Ethernet", "Mieze/LucyRTL8125Ethernet", "LucyRTL8125Ethernet-", "Realtek RTL8125 2.5GbE"),
+    "RealtekRTL8125": KextEntry(
+        "RTL812xLucy", "Mieze/RTL812xLucy", "RTL812xLucy-",
+        "Realtek RTL8125 2.5GbE / RTL8126 5GbE (актуальная замена LucyRTL8125)",
+        bundle_name="RTL812xLucy"),
     "AtherosE2200Ethernet": KextEntry(
         "AtherosE2200Ethernet", "Mieze/AtherosE2200Ethernet",
         "AtherosE2200Ethernet-", "Killer/Atheros E2200/E2400/E2500, AR816x/817x"),
@@ -252,8 +255,8 @@ _reg({
         manual_url="https://github.com/Mieze/RealtekRTL8100"),
     "SimpleHDA": KextEntry(
         "SimpleHDA", "laobamac/SimpleHDA", "SimpleHDA",
-        "Звук без AppleALC: layout не нужен, только для новых кодеков",
-        os_min="sequoia"),
+        "Восстановление AppleHDA на Tahoe (26+), в т.ч. без layout (-shdavd)",
+        os_min="tahoe"),
     "SimpleBCM": KextEntry(
         "SimpleBCM", "laobamac/SimpleBCM", "SimpleBCM",
         "Broadcom Wi-Fi на Tahoe без OCLP-набора",
@@ -626,7 +629,8 @@ def _audio_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
 
 #: Подстроки в имени Ethernet-устройства -> кекст. Проверяются по порядку.
 _ETHERNET_RULES = (
-    (("i219", "i218", "i217"), "IntelMausiEthernet"),
+    (("i219", "i218", "i217", "intel-legacy", "82579", "82578", "82577"),
+     "IntelMausiEthernet"),
     (("i225", "i226"), "AppleIGC"),
     (("rtl8125",), "RealtekRTL8125"),
     (("killer", "e2200", "e2400", "e2500", "ar816", "ar817", "atheros"),

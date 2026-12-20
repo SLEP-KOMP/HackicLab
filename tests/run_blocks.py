@@ -22,6 +22,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_configs.py",
         "test_support.py",
         "test_manual_hw.py",
+        "test_ocboot_hw.py",
         "test_config_gen.py",
         "test_ssdt_reset.py",
         "test_ocvalidate.py",
@@ -56,6 +57,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_classify.py",
         "test_pci_paths.py",
         "test_pci_paths_mac.py",
+        "test_ocboot_hw.py",
     ],
     "builder": [
         "test_amd_patches.py",

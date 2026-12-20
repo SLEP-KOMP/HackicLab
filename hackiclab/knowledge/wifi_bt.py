@@ -361,7 +361,7 @@ UNSUPPORTED_CHIPSETS = frozenset({"mediatek", "realtek", "qualcomm"})
 
 #: Intel CNVio2: драйвер itlwm есть, но карта работает только с подходящим
 #: Intel PCH — на AMD и в обычном M.2/PCIe-переходнике не заводится.
-CNVIO2_PATTERNS = ("ax201", "ax211", "ax411")
+CNVIO2_PATTERNS = ("ax201", "ax211", "ax411", "ax1650i", "ax1650s")
 
 
 def needs_intel_cnvi(name: str = "") -> bool:
