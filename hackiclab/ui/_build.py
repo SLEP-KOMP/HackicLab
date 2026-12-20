@@ -390,6 +390,17 @@ class BuildPageMixin:
             if kexts_missing:
                 log += "\n" + tr.t("build.log_kexts_missing").format(
                     list=", ".join(kexts_missing))
+                try:
+                    from ..knowledge.kexts import KEXT_DB
+
+                    for name in kexts_missing:
+                        entry = KEXT_DB.get(name)
+                        url = str(getattr(entry, "manual_url", "") or "")
+                        if url:
+                            log += "\n" + tr.t("wizard.build.kext_manual").format(
+                                name=name, url=url)
+                except Exception:
+                    pass
             log += f"\nSSDT: {', '.join(res.stats.get('ssdt_placed', []) or [])}"
             log += f"\nSMBIOS: {res.stats.get('smbios', '')}"
             # ocvalidate
@@ -416,6 +427,12 @@ class BuildPageMixin:
         # статус
         missing = (res.stats or {}).get("kexts_missing", []) or []
         if missing:
+            if result is not None:
+                result.setText(tr.t("wizard.build.warn_missing").format(
+                    list=", ".join(missing)))
+                result.setProperty("tone", "warn")
+                result.style().unpolish(result)
+                result.style().polish(result)
             self.statusBar().showMessage(
                 tr.t("build.done_missing").format(list=", ".join(missing)), 8000)
         elif res.stats and res.stats.get("ocvalidate_ok") is False:

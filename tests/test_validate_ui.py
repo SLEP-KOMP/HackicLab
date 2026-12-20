@@ -199,3 +199,22 @@ class ValidateTilesTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_manual_build_warns_about_manual_kexts(self):
+        from types import SimpleNamespace
+
+        from hackiclab.ui.main_window import MainWindow
+
+        window = MainWindow()
+        try:
+            window.profile = None
+            window._build_done(SimpleNamespace(
+                ok=True, root=None, errors=[], log=[],
+                stats={"kexts_missing": ["NootRX"]}))
+            log = window.build_log.toPlainText()
+            self.assertIn("NootRX", log)
+            self.assertIn("chefkiss.dev", log)
+            self.assertEqual(window.manual_result.property("tone"), "warn")
+        finally:
+            window.close()
+            window.deleteLater()
+

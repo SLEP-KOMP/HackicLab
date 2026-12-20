@@ -199,9 +199,26 @@ class AdminMixin:
         """Сохраняет форму в состояние и обновляет сводку."""
         if not hasattr(self, "adm_enable"):
             return
+        proto = str(self.adm_protocol.currentData() or "both")
+        if proto == "pxe":
+            # В режиме только PXE поля HTTP(S) отключены — иначе HTTPS/URI/
+            # сертификат оставались бы в состоянии и проверка ругалась бы на
+            # то, что пользователь не может исправить в форме.
+            if self.adm_https.isChecked():
+                self.adm_https.blockSignals(True)
+                self.adm_https.setChecked(False)
+                self.adm_https.blockSignals(False)
+            if self.adm_uri.text().strip():
+                self.adm_uri.blockSignals(True)
+                self.adm_uri.clear()
+                self.adm_uri.blockSignals(False)
+            if uistate.get("netboot_cert"):
+                uistate.save(netboot_cert="")
+                if hasattr(self, "adm_cert_state"):
+                    self.adm_cert_state.setText(self._admin_cert_text(""))
         uistate.save(
             netboot_enabled=bool(self.adm_enable.isChecked()),
-            netboot_protocol=str(self.adm_protocol.currentData() or "both"),
+            netboot_protocol=proto,
             netboot_https_only=bool(self.adm_https.isChecked()),
             netboot_ipv6=bool(self.adm_ipv6.isChecked()),
             netboot_uri=self.adm_uri.text().strip(),
@@ -213,6 +230,14 @@ class AdminMixin:
             netboot_aux=bool(self.adm_aux.isChecked()),
         )
         self._admin_refresh()
+
+    def _admin_set_summary(self, text: str, tone: str = "muted"):
+        """Текст сводки с переприменением стиля после смены objectName."""
+        self.adm_summary.setText(text)
+        if self.adm_summary.objectName() != tone:
+            self.adm_summary.setObjectName(tone)
+            self.adm_summary.style().unpolish(self.adm_summary)
+            self.adm_summary.style().polish(self.adm_summary)
 
     def _admin_refresh(self):
         """Включает нужные поля и пересказывает текущую настройку словами."""
@@ -230,17 +255,15 @@ class AdminMixin:
         self.adm_cert_btn.setEnabled(on and http)
         self.adm_cert_btn_clear.setEnabled(on and http)
         if not on:
-            self.adm_summary.setText(tr.t("admin.summary_off"))
-            self.adm_summary.setObjectName("muted")
+            self._admin_set_summary(tr.t("admin.summary_off"))
             return
         mode = {"both": tr.t("admin.protocol_both"),
                 "pxe": tr.t("admin.protocol_pxe"),
                 "http": tr.t("admin.protocol_http")}.get(cfg.protocol, "")
         if cfg.https_only:
             mode += " · " + tr.t("admin.https_only")
-        self.adm_summary.setText(tr.t("admin.summary_on").format(
+        self._admin_set_summary(tr.t("admin.summary_on").format(
             mode=mode, drivers=len(netboot.drivers(cfg))))
-        self.adm_summary.setObjectName("muted")
 
     def _admin_cert_text(self, pem: str) -> str:
         if not pem.strip():

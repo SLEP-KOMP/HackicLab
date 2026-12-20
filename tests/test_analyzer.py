@@ -157,6 +157,55 @@ class AnalyzerWifiVendorTests(unittest.TestCase):
         self.assertIn("wifi_intel", codes)
 
 
+class OCLogTests(unittest.TestCase):
+    """Проверка лога OpenCore и включение файлового лога (вкладка «Валидация»)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_known_error_is_recognised(self):
+        from hackiclab.analyzer.oc_log import parse_log_text
+
+        findings = parse_log_text("OCABC: MMIO not supported\nLilu.kext not found")
+        keys = {f.key for f in findings}
+        self.assertTrue(keys)
+        self.assertTrue(all(f.severity == "error" for f in findings))
+        self.assertIn("oclog.hint.mmio_stall", keys)
+        self.assertIn("oclog.hint.lilu_missing", keys)
+
+    def test_clean_log_is_info(self):
+        from hackiclab.analyzer.oc_log import parse_log_text
+
+        findings = parse_log_text("OC: Starting OpenCore...\nOC: Done")
+        self.assertEqual([f.key for f in findings], ["oclog.clean"])
+        self.assertEqual(findings[0].severity, "info")
+
+    def test_missing_log_file_reports_error(self):
+        from hackiclab.analyzer.oc_log import parse_log_file
+
+        findings = parse_log_file(self.root / "nope.txt")
+        self.assertEqual(findings[0].key, "oclog.read_error")
+
+    def test_enable_logging_updates_debug_and_makes_backup(self):
+        import plistlib
+
+        from hackiclab.analyzer.oc_log import enable_logging
+
+        cfg_path = self.root / "config.plist"
+        cfg_path.write_bytes(plistlib.dumps({"Misc": {"Debug": {"Target": 0}}}))
+        self.assertTrue(enable_logging(cfg_path))
+        data = plistlib.loads(cfg_path.read_bytes())
+        debug = data["Misc"]["Debug"]
+        self.assertTrue(debug["AppleDebug"])
+        self.assertTrue(debug["DisableWatchDog"])
+        self.assertEqual(debug["Target"], 67)
+        self.assertTrue((self.root / "config.plist.bak").is_file())
+        self.assertEqual(plistlib.loads((self.root / "config.plist.bak").read_bytes())
+                         ["Misc"]["Debug"]["Target"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
 

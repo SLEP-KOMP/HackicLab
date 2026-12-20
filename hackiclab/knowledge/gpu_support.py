@@ -10,9 +10,19 @@ AMD_PREFIXES: tuple[tuple[str, str, bool, str, str], ...] = (
     ("6f", "Polaris", True, "Polaris: нативно.", "Polaris: native."),
     ("731", "Navi 10/14", True, "Navi 1x: нужен agdpmod=pikera.", "Navi 1x: needs agdpmod=pikera."),
     ("73b", "Navi 21", True, "Navi 21: macOS 12.1+.", "Navi 21: macOS 12.1+."),
-    ("73d", "Navi 22", True, "Navi 22: macOS 12.1+.", "Navi 22: macOS 12.1+."),
-    ("73e", "Navi 23", True, "Navi 23: NootRX вместо WhateverGreen.", "Navi 23: NootRX instead of WhateverGreen."),
-    ("73f", "Navi 23", True, "Navi 23: NootRX вместо WhateverGreen.", "Navi 23: NootRX instead of WhateverGreen."),
+    ("73d", "Navi 22", True,
+     "Navi 22 (RX 6700/6750): нативной поддержки нет, нужен NootRX.",
+     "Navi 22 (RX 6700/6750): no native support, NootRX required."),
+    ("73e", "Navi 23", True,
+     "Navi 23: нативно с Monterey 12.1 (WhateverGreen + agdpmod=pikera), "
+     "на Tahoe нужен NootRX.",
+     "Navi 23: native from Monterey 12.1 (WhateverGreen + agdpmod=pikera), "
+     "NootRX on Tahoe."),
+    ("73f", "Navi 23", True,
+     "Navi 23: нативно с Monterey 12.1 (WhateverGreen + agdpmod=pikera), "
+     "на Tahoe нужен NootRX.",
+     "Navi 23: native from Monterey 12.1 (WhateverGreen + agdpmod=pikera), "
+     "NootRX on Tahoe."),
     ("687", "Vega", True, "Vega: нативно, нужен SMBIOS iMacPro1,1.", "Vega: native, use iMacPro1,1."),
     ("686", "Vega", True, "Vega (WX 8200/9100): нативно, SMBIOS iMacPro1,1.", "Vega (WX 8200/9100): native, use iMacPro1,1."),
     ("69a", "Vega", True, "Vega: нативно.", "Vega: native."),

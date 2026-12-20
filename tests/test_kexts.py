@@ -526,6 +526,23 @@ class AmdNaviKextTests(unittest.TestCase):
         self.assertIn("NootRX", names)
         self.assertNotIn("WhateverGreen", names)
 
+    def test_navi23_uses_whatevergreen_before_tahoe(self):
+        """Navi 23 (RX 6600/6650) нативна до Sequoia: NootRX не требуется."""
+        for target in ("Monterey", "Ventura", "Sonoma", "Sequoia"):
+            with self.subTest(target=target):
+                names = [e.name for e in select_kexts(
+                    self._profile("AMD Radeon RX 6600", "73FF"),
+                    target_macos=target)]
+                self.assertIn("WhateverGreen", names, target)
+                self.assertNotIn("NootRX", names, target)
+
+    def test_navi22_still_takes_nootrx_before_tahoe(self):
+        names = [e.name for e in select_kexts(
+            self._profile("AMD Radeon RX 6750 XT", "73DF"),
+            target_macos="Sequoia")]
+        self.assertIn("NootRX", names)
+        self.assertNotIn("WhateverGreen", names)
+
     def test_polaris_still_takes_whatevergreen(self):
         names = [e.name for e in select_kexts(
             self._profile("AMD Radeon RX 580", "67DF"), target_macos="Sonoma")]

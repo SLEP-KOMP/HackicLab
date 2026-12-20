@@ -165,8 +165,8 @@ _reg({
     # подхватывает его из «Загрузок».
     "NootRX": KextEntry(
         "NootRX", "ChefKissInc/NootRX", "NootRX-",
-        "RDNA2 Navi 22/23 (RX 6600–6750) вместо WhateverGreen; вместе с "
-        "WhateverGreen не ставится",
+        "RDNA2 Navi 22 (RX 6700/6750), а для Navi 23 (RX 6600) — на Tahoe; "
+        "вместо WhateverGreen, вместе с ним не ставится",
         manual_url="https://chefkiss.dev/applehax/nootrx/",
     ),
     "NootedRed": KextEntry(
@@ -489,20 +489,29 @@ def asset_variant(entry: KextEntry, target_macos: str = "") -> str:
     return best
 
 
-def _is_navi2x(gpu) -> bool:
-    """NootRX нужен Navi 22/23 (RX 6600–6750), не Navi 21 и не Polaris.
+def _is_navi2x(gpu, target_macos: str = "") -> bool:
+    """NootRX нужен Navi 22 (RX 6700/6750) и Navi 23 на macOS 26+.
 
-    Navi 21 (RX 6800/6900) в macOS нативная: ей хватает WhateverGreen и
-    agdpmod=pikera, а NootRX на 21-й серии только мешает. Navi 24
-    (RX 6400/6500) не заводится ни так, ни так.
+    Dortania (GPU Buyers Guide, 12/2025): Navi 23 (RX 6600/6600 XT/6650 XT)
+    заводится нативно с WhateverGreen + agdpmod=pikera с Monterey 12.1 и до
+    Sequoia 15. NootRX для Navi 23 нужен на Tahoe 26, где нативный драйвер
+    падает в WindowServer (подтверждено сборками Tahoe-on-Ryzen). Navi 22
+    (RX 6700/6750) нативной поддержки не имеет — NootRX нужен всегда.
+    Navi 21 (RX 6800/6900) нативная: WhateverGreen + agdpmod=pikera, а NootRX
+    на 21-й серии только мешает. Navi 24 (RX 6400/6500) не заводится вообще.
     """
     name = (getattr(gpu, "name", "") or "").lower()
     dev = (getattr(gpu, "device_id", "") or "").lower().replace("0x", "")
-    # 73DF/73EF — Navi 22, 73FF/73E3 — Navi 23. По имени ловим карты,
-    # у которых сканер не отдал device-id.
-    if dev in {"73df", "73ef", "73ff", "73e3", "73e1"}:
+    navi22 = dev in {"73df", "73ef", "73e1"} or any(x in name for x in ("6700", "6750"))
+    navi23 = dev in {"73ff", "73e3"} or any(x in name for x in ("6600", "6650"))
+    if navi22:
         return True
-    return any(x in name for x in ("6600", "6650", "6700", "6750"))
+    if navi23:
+        if not target_macos:
+            # Цель не задана — считаем максимальную (Tahoe), где NootRX нужен.
+            return True
+        return _macos_idx(target_macos) >= _macos_idx("Tahoe")
+    return False
 
 
 #: Device-id Navi 10/14/21/22/23 — Dortania: agdpmod=pikera нужен всем Navi.
@@ -570,13 +579,21 @@ def _storage_kexts(chosen: _KextList, profile: HardwareProfile, target_macos: st
         chosen.add("NVMeFix")
 
 
-def _gpu_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
+def _gpu_kexts(chosen: _KextList, profile: HardwareProfile,
+               target_macos: str = "") -> None:
     gpu = profile.dgpu or profile.igpu or None
     if gpu is None:
         return
     # NootRX конфликтует с WhateverGreen (так пишут его авторы), поэтому при
     # Navi 22/23 WhateverGreen не ставится даже ради Intel iGPU в связке.
-    navi = gpu.vendor == "amd" and _is_navi2x(gpu)
+    target = target_macos
+    if not target:
+        try:
+            from .mac_range import mac_range
+            target = mac_range(profile).recommended
+        except Exception:
+            target = ""
+    navi = gpu.vendor == "amd" and _is_navi2x(gpu, target)
     # APU без дискретки: ускорение даёт отдельный кекст под семейство iGPU.
     from .gpu_support import apu_kext
     apu = (profile.igpu is not None and profile.igpu.vendor == "amd"
@@ -732,7 +749,7 @@ def select_kexts(profile: HardwareProfile, wifi_kext_mode: str = "itlwm",
 
     _cpu_kexts(chosen, profile)
     _storage_kexts(chosen, profile, target_macos)
-    _gpu_kexts(chosen, profile)
+    _gpu_kexts(chosen, profile, target_macos)
     _audio_kexts(chosen, profile)
     _ethernet_kexts(chosen, profile, target_macos)
 

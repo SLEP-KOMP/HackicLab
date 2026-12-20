@@ -25,7 +25,7 @@ class LogFinding:
 _RULES: tuple[tuple[str, str], ...] = (
     ("root_hash", r"root_?hash[^\n]*Err\(|Err\(0xE\)[^\n]*root_?hash"),
     ("eb_ld", r"Err\(0xE\)[^\n]*EB\.LD|Cannot open EB\.LD"),
-    ("mmio_stall", r"OCABC[^\n]*MMIO[^\n]*stall|MMIO[^\n]*(?:not|un)supported"),
+    ("mmio_stall", r"OCABC[^\n]*MMIO[^\n]*stall|MMIO[^\n]*(?:not\s+supported|unsupported)"),
     ("panic_init", r"panic[^\n]*(?:prior to|before)[^\n]*init"),
     ("lilu_missing", r"(?:requires|needs) Lilu|Lilu(?:\.kext)?[^\n]*(?:absent|not (?:found|loaded))"),
     ("kext_load", r"Could not load[^\n]*\.kext"),

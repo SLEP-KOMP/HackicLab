@@ -131,5 +131,169 @@ class AdminPageTests(unittest.TestCase):
         self.assertIn("netboot=netboot_options()", wizard)
 
 
+class AdminPageWidgetTests(unittest.TestCase):
+    """Реальное взаимодействие с вкладкой «Админ» (PySide6, без сети)."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from PySide6.QtWidgets import QApplication
+
+            from hackiclab.ui.main_window import MainWindow
+        except Exception as exc:  # pragma: no cover
+            raise unittest.SkipTest(f"PySide6 недоступен: {exc}") from None
+        cls.app = QApplication.instance() or QApplication([])
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.ui_path = Path(cls.tmp.name) / "ui.json"
+        cls.patch = mock.patch("hackiclab.uistate._file", return_value=cls.ui_path)
+        cls.patch.start()
+        cls.win = MainWindow()
+        cls.addClassCleanup(cls._cleanup_class)
+
+    @classmethod
+    def _cleanup_class(cls):
+        try:
+            cls.win.close()
+            cls.win.deleteLater()
+        except Exception:
+            pass
+        try:
+            cls.patch.stop()
+        finally:
+            cls.tmp.cleanup()
+
+    def setUp(self):
+        self.tmp = type(self).tmp
+        self._reset_admin()
+
+    def _reset_admin(self):
+        w = self.win
+        w.adm_enable.setChecked(False)
+        w.adm_protocol.setCurrentIndex(w.adm_protocol.findData("both"))
+        w.adm_https.setChecked(False)
+        w.adm_ipv6.setChecked(True)
+        w.adm_uri.setText("")
+        w.adm_aux.setChecked(False)
+        w.adm_mac.setText("")
+        w.adm_ip.setText("")
+        w.adm_mask.setText("255.255.255.0")
+        w.adm_gw.setText("")
+        w.adm_dns.setText("")
+        w._admin_clear_cert()
+
+    def _open_admin(self):
+        idx = self.win._pages.index(self.win.page_admin)
+        self.win._go_page(idx)
+        current = self.win.stack.currentWidget()
+        shell = current.widget()
+        self.assertTrue(shell is self.win.page_admin or
+                        shell.isAncestorOf(self.win.page_admin))
+
+    def test_defaults_off_and_page_opens(self):
+        from hackiclab.i18n import tr
+
+        self._open_admin()
+        self.assertFalse(self.win.adm_enable.isChecked())
+        self.assertFalse(self.win.adm_protocol.isEnabled())
+        self.assertFalse(self.win.adm_uri.isEnabled())
+        self.assertEqual(self.win.adm_summary.text(), tr.t("admin.summary_off"))
+        self.assertIsNone(netboot_options())
+
+    def test_enable_persists_and_netboot_options_returns_config(self):
+        self.win.adm_enable.setChecked(True)
+        self.assertTrue(self.win.adm_protocol.isEnabled())
+        self.assertTrue(self.win.adm_uri.isEnabled())
+        cfg = netboot_options()
+        self.assertIsNotNone(cfg)
+        self.assertTrue(cfg.enabled)
+        self.assertTrue(self.win.adm_summary.text())
+
+        self.win.adm_protocol.setCurrentIndex(self.win.adm_protocol.findData("http"))
+        self.win.adm_https.setChecked(True)
+        self.win.adm_uri.setText("https://pxe.lan/r.dmg")
+        self.win.adm_aux.setChecked(True)
+        self.win.adm_mac.setText("AA:BB:CC:DD:EE:FF")
+        self.win.adm_ip.setText("10.0.0.5")
+        self.win.adm_mask.setText("255.255.255.0")
+        self.win.adm_gw.setText("10.0.0.1")
+        self.win.adm_dns.setText("10.0.0.1")
+        cfg = netboot_options()
+        self.assertEqual(cfg.protocol, "http")
+        self.assertTrue(cfg.https_only)
+        self.assertEqual(cfg.uri, "https://pxe.lan/r.dmg")
+        self.assertTrue(cfg.aux)
+        self.assertEqual(netboot.validate(cfg), [])
+
+    def test_switch_to_pxe_clears_http_only_fields(self):
+        self.win.adm_enable.setChecked(True)
+        self.win.adm_protocol.setCurrentIndex(self.win.adm_protocol.findData("http"))
+        self.win.adm_https.setChecked(True)
+        self.win.adm_uri.setText("https://pxe.lan/r.dmg")
+        pem = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"
+        cert_file = Path(self.tmp.name) / "ca.pem"
+        cert_file.write_text(pem, encoding="utf-8")
+        with mock.patch("hackiclab.ui._admin.QFileDialog.getOpenFileName",
+                        return_value=(str(cert_file), "")):
+            self.win._admin_pick_cert()
+        self.assertIn("BEGIN CERTIFICATE", str(netboot_options().cert_pem))
+
+        self.win.adm_protocol.setCurrentIndex(self.win.adm_protocol.findData("pxe"))
+        self.assertFalse(self.win.adm_https.isChecked())
+        self.assertEqual(self.win.adm_uri.text(), "")
+        cfg = netboot_options()
+        self.assertEqual(cfg.protocol, "pxe")
+        self.assertFalse(cfg.https_only)
+        self.assertEqual(cfg.uri, "")
+        self.assertEqual(cfg.cert_pem, "")
+        self.assertEqual(netboot.validate(cfg), [])
+        self.assertFalse(self.win.adm_uri.isEnabled())
+        self.assertFalse(self.win.adm_https.isEnabled())
+
+    def test_check_button_reports_bad_then_good_config(self):
+        self.win.adm_enable.setChecked(True)
+        self.win.adm_protocol.setCurrentIndex(self.win.adm_protocol.findData("http"))
+        self.win.adm_uri.setText("pxe.lan/r.dmg")  # схема не http(s)
+        with mock.patch("hackiclab.ui._admin.QMessageBox.warning") as warn, \
+                mock.patch("hackiclab.ui._admin.QMessageBox.information") as info:
+            self.win._admin_check()
+            self.assertTrue(warn.called)
+            self.assertFalse(info.called)
+            self.win.adm_uri.setText("https://pxe.lan/r.dmg")
+            self.win._admin_check()
+            self.assertTrue(info.called)
+
+    def test_save_doc_writes_instructions(self):
+        self.win.adm_enable.setChecked(True)
+        self.win.adm_protocol.setCurrentIndex(self.win.adm_protocol.findData("http"))
+        self.win.adm_uri.setText("https://pxe.lan/r.dmg")
+        out = Path(self.tmp.name) / "netboot.txt"
+        with mock.patch("hackiclab.ui._admin.QFileDialog.getSaveFileName",
+                        return_value=(str(out), "")):
+            self.win._admin_save_doc()
+        self.assertTrue(out.is_file())
+        text = out.read_text(encoding="utf-8")
+        self.assertIn("OpenNetworkBoot", text)
+        self.assertIn("https://pxe.lan/r.dmg", text)
+
+    def test_state_restored_on_new_window(self):
+        from hackiclab.ui.main_window import MainWindow
+
+        self.win.adm_enable.setChecked(True)
+        self.win.adm_protocol.setCurrentIndex(self.win.adm_protocol.findData("both"))
+        self.win.adm_uri.setText("http://pxe.lan/img.dmg")
+        self.win.adm_ipv6.setChecked(False)
+        other = MainWindow()
+        try:
+            self.assertTrue(other.adm_enable.isChecked())
+            self.assertEqual(other.adm_protocol.currentData(), "both")
+            self.assertEqual(other.adm_uri.text(), "http://pxe.lan/img.dmg")
+            self.assertFalse(other.adm_ipv6.isChecked())
+            cfg = netboot_options()
+            self.assertEqual(cfg.uri, "http://pxe.lan/img.dmg")
+        finally:
+            other.close()
+            other.deleteLater()
+
+
 if __name__ == "__main__":
     unittest.main()
