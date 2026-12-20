@@ -180,6 +180,20 @@ class Rx550LexaPatchTests(unittest.TestCase):
                             for v in props.values()))
 
 
+class KextSourceRowsTests(unittest.TestCase):
+    def test_sources_dialog_shows_updated_rtl812xlucy_and_kinds(self):
+        from hackiclab.ui._diagnostics import _kext_source_rows
+        rows = {name: (kind, link) for name, kind, link in _kext_source_rows()}
+        self.assertIn("RTL812xLucy", rows)
+        self.assertNotIn("RealtekRTL8125", rows)
+        self.assertEqual(rows["RTL812xLucy"][1], "https://github.com/Mieze/RTL812xLucy")
+        self.assertEqual(rows["AMFIPass"][0], "diag.kind_direct")
+        self.assertEqual(rows["AppleMCEReporterDisabler"][0], "diag.kind_direct")
+        self.assertEqual(rows["RealtekRTL8100"][0], "diag.kind_manual")
+        self.assertEqual(rows["NootRX"][0], "diag.kind_manual")
+        self.assertEqual(rows["AppleALC"][0], "diag.kind_release")
+
+
 class OcbootCatalogTests(unittest.TestCase):
     """Сгенерированный каталог OCBoot должен быть влит в CONFIGS без дублей."""
 

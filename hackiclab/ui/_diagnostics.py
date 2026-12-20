@@ -29,6 +29,12 @@ from .. import telemetry
 from ..i18n import tr
 from ._common import FlowRow, _muted
 
+#: Кексты без GitHub-релизов: их кладут в «Загрузки» вручную.
+_MANUAL_KEXTS = {
+    "NootRX", "AppleIntelE1000e", "RealtekRTL8100",
+    "SATA-unsupported", "Sinetek-rtsx", "VoodooTSCSync",
+}
+
 
 def _kext_source_rows() -> list[tuple[str, str, str]]:
     """Строки таблицы «кекст → как получить → ссылка» — без сети."""
@@ -37,14 +43,21 @@ def _kext_source_rows() -> list[tuple[str, str, str]]:
     rows: list[tuple[str, str, str]] = []
     for name, entry in sorted(KEXT_DB.items()):
         url = entry.manual_url or entry.url
-        if "chefkiss" in url:
+        display = entry.name or name
+        direct_markers = ("/raw/", "/releases/download/", "/blob/",
+                          "raw.githubusercontent.com")
+        if ("chefkiss" in url or "chefkiss" in (entry.repo or "")
+                or name in _MANUAL_KEXTS or display in _MANUAL_KEXTS):
             kind = "diag.kind_manual"
-        elif url and not url.startswith("https://github.com"):
+        elif entry.url and (
+                any(m in entry.url for m in direct_markers)
+                or entry.url.lower().endswith((".zip", ".kext.zip"))
+                or "github.com" not in entry.url):
             kind = "diag.kind_direct"
         else:
             kind = "diag.kind_release"
         link = url or f"https://github.com/{entry.repo}"
-        rows.append((name, kind, link))
+        rows.append((display, kind, link))
     return rows
 
 
