@@ -754,7 +754,7 @@ class UsbMixin:
             self.usb_verify_status.setText(tr.t("usb.verify_need_device"))
             return
         letter = (getattr(self, "_usb_last_letter", "")
-                  or getattr(dev, "letter", "") or "")
+                  or getattr(dev, "letter", "") or "").strip().rstrip(":\\").upper()
         root = Path(f"{letter}:\\EFI") if letter and letter != "RAW" else None
         if root is None or not (root / "OC" / "config.plist").is_file():
             self.usb_verify_status.setText(tr.t("usb.verify_no_efi"))
@@ -792,19 +792,24 @@ class UsbMixin:
         self.usb_log.appendPlainText(msg)
     def _usb_done(self, res):
         self.usb_progress.setVisible(False)
-        self._usb_finish(res.ok, res.target_letter, res.error)
+        self._usb_finish(res.ok, res.target_letter, res.error,
+                         getattr(res, "recovery_note", ""))
     def _usb_failed(self, err):
         self.usb_progress.setVisible(False)
         self.usb_log.appendPlainText(f"ERROR: {err}")
         QMessageBox.critical(self, tr.t("usb.failed"), str(err))
-    def _usb_finish(self, ok: bool, target_letter: str, error: str):
+    def _usb_finish(self, ok: bool, target_letter: str, error: str,
+                    recovery_note: str = ""):
         if not ok:
             QMessageBox.critical(self, tr.t("usb.failed"), error or "?")
             return
-        self.statusBar().showMessage(
-            f"{tr.t('usb.done')} → {target_letter}", 5000)
+        letter = (target_letter or "").strip().rstrip(":\\").upper()
+        shown = f"{letter}:"
+        if recovery_note:
+            shown += f" | {recovery_note}"
+        self.statusBar().showMessage(f"{tr.t('usb.done')} → {shown}", 5000)
         # буква после записи нужна «Проверить флешку»: у RAW-флешки её ещё нет
-        self._usb_last_letter = (target_letter or "").rstrip(":")
+        self._usb_last_letter = letter
         # BIOS-чеклист
         self._usb_bios_dialog()
     def _usb_bios_dialog(self):

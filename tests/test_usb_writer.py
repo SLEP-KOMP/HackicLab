@@ -238,9 +238,9 @@ class RecoveryBestEffortTests(unittest.TestCase):
             res = uw.write_efi_to_usb(Path("efi"), "3", recovery_macos="macOS Sonoma",
                                       log=log.append)
         self.assertTrue(res.ok)
-        self.assertEqual(res.target_letter.split(" | ")[0], "Q:")
-        self.assertIn("recovery не установлен", res.target_letter)
-        self.assertIn("нет сети", res.target_letter)
+        self.assertEqual(res.target_letter, "Q:")
+        self.assertIn("recovery не установлен", res.recovery_note)
+        self.assertIn("нет сети", res.recovery_note)
 
 class RecoveryLogThrottleTests(unittest.TestCase):
     def test_progress_lines_are_throttled(self):

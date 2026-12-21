@@ -163,8 +163,8 @@ def issue_url(report: dict, repo: str = REPO) -> str:
     поэтому при выходе за предел тело укорачивается бинарным подбором, а
     вместо полного JSON остаётся короткая запись с ``hardware_key``.
     """
-    body = "\n".join((
-        to_preview(report),
+    preview = to_preview(report)
+    json_block = "\n".join((
         "",
         "```json",
         to_json(report),
@@ -172,17 +172,23 @@ def issue_url(report: dict, repo: str = REPO) -> str:
         "",
         "_Отчёт обезличен: без имени компьютера, серийников, MAC-адресов и путей._",
     ))
-    body = body[:BODY_LIMIT]
+    body = preview + json_block
+    if len(body) > BODY_LIMIT:
+        room = BODY_LIMIT - len(json_block)
+        body = (preview[:room].rstrip() + json_block) if room >= 200 \
+            else preview[:BODY_LIMIT]
     url = _issue_url(report, body, repo)
     if len(url) > URL_LIMIT:
+        # Короткая форма: обрезаем только текст превью (без markdown-блоков),
+        # а полный JSON заменяем маленьким валидным блоком с hardware_key.
         short = report.get("anon", {}).get("hardware_key", "")
-        tail = (f"\n\n```json\n{{\"schema\": {report.get('schema')}, "
+        tail = (f"\n\n```json\n{{\"schema\": {json.dumps(report.get('schema'))}, "
                 f"\"anon\": {{\"hardware_key\": \"{short}\"}}}}\n```")
-        low, high = 0, len(body)
+        low, high = 0, len(preview)
         best = tail
         while low < high:
             middle = (low + high + 1) // 2
-            candidate = body[:middle] + tail
+            candidate = preview[:middle].rstrip() + tail
             if len(_issue_url(report, candidate, repo)) <= URL_LIMIT:
                 low = middle
                 best = candidate

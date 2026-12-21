@@ -44,6 +44,7 @@ class USBWriteResult:
     error: str = ""
     target_letter: str = ""
     backup_path: str = ""
+    recovery_note: str = ""
     log: list = field(default_factory=list)
 
 
@@ -767,9 +768,8 @@ def write_efi_to_usb(source_efi: Path, device: str, skip_format: bool = False,
             log("Готово. Флешка записана — отключите её через «Безопасное извлечение».")
         res.ok = True
         res.target_letter = target_letter
+        res.recovery_note = recovery_msg
         res.log = log if log else []
-        if recovery_msg:
-            res.target_letter += f" | {recovery_msg}"
         return res
     except Exception as e:
         res.error = str(e)
