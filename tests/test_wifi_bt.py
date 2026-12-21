@@ -21,6 +21,20 @@ class AdapterDbTests(unittest.TestCase):
         ):
             self.assertFalse(wifi_bt.is_unsupported("", name), name)
 
+    def test_qca61x4a_is_qca6174_and_skips_ath9kfixup(self):
+        name = "Qualcomm Atheros QCA61x4A Wireless Network Adapter"
+        self.assertEqual(wifi_bt.find_adapter(name).key, "qca6174")
+        self.assertEqual(wifi_bt.adapter_by_pci("168c-003e").key, "qca6174")
+        self.assertTrue(wifi_bt.is_unsupported("atheros", name))
+        from hackiclab.knowledge.kexts import select_kexts
+        from hackiclab.scanner.models import CPUInfo, HardwareProfile, NetInfo
+        p = HardwareProfile(platform="laptop")
+        p.cpu = CPUInfo(name="AMD Ryzen 7 4800H", vendor="amd", generation=10)
+        p.net = NetInfo(wifi_chipset="atheros", wifi_name=name,
+                        wifi_pci_id="168c-003e", has_bt=True)
+        names = {e.name for e in select_kexts(p, target_macos="Sonoma")}
+        self.assertNotIn("ATH9KFixup", names)
+
     def test_unsupported_models(self):
         for name in (
             "MediaTek Wi-Fi 7 MT7925 Wireless LAN Card",

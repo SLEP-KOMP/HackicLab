@@ -597,16 +597,22 @@ def _gpu_kexts(chosen: _KextList, profile: HardwareProfile,
         except Exception:
             target = ""
     navi = gpu.vendor == "amd" and _is_navi2x(gpu, target)
-    # APU без дискретки: ускорение даёт отдельный кекст под семейство iGPU.
+    # APU без дискретки или с неподдерживаемой NVIDIA: ускорение даёт
+    # отдельный кекст под семейство iGPU. NVIDIA в macOS не работает, поэтому
+    # её наличие не должно отключать NootedRed у AMD-ноутбука.
     from .gpu_support import apu_kext
+    nvidia_dgpu = bool(profile.dgpu
+                       and (profile.dgpu.vendor or "").lower() == "nvidia")
     apu = (profile.igpu is not None and profile.igpu.vendor == "amd"
-           and not profile.dgpu)
+           and (not profile.dgpu or nvidia_dgpu))
     apu_name = apu_kext(profile.cpu.name, getattr(profile.igpu, "device_id", ""),
                         getattr(profile.igpu, "name", "")) if apu else ""
     if (not navi and not apu
             and (gpu.vendor == "intel"
                  or (profile.igpu and profile.igpu.vendor == "intel"))):
         chosen.add("WhateverGreen")
+    if nvidia_dgpu and apu_name:
+        chosen.add(apu_name, "RadeonSensor", "SMCRadeonGPU")
     if gpu.vendor == "amd":
         if navi:
             chosen.add("NootRX", "RadeonSensor", "SMCRadeonGPU")
@@ -704,9 +710,9 @@ def _wifi_kexts(chosen: _KextList, profile: HardwareProfile, mode: str,
         ad = adapter_for(getattr(profile.net, "wifi_name", "") or "", "atheros",
                          getattr(profile.net, "wifi_pci_id", "") or "")
         # ATH9KFixup нужен только младшим моделям (AR9462/9485/9565) и для
-        # неизвестного Atheros; старые AR92xx работают нативно до High Sierra
-        # и в современных системах этот кекст им не помогает.
-        if ad is None or ad.key != "ath9k-native":
+        # неизвестного Atheros; старые AR92xx работают нативно до High Sierra,
+        # а QCA6174/9377 (QCA61x4A) — другой чип, которому ATH9KFixup не помогает.
+        if ad is None or ad.key in ("ath9k-fixup", "family-atheros"):
             chosen.add("ATH9KFixup")
 
 
@@ -722,6 +728,10 @@ def _bluetooth_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
 
 
 def _input_kexts(chosen: _KextList, profile: HardwareProfile) -> None:
+    # Встроенная клавиатура ноутбука — PS/2 даже при I2C-тачпаде, поэтому
+    # VoodooPS2Controller нужен всем ноутбукам, а VoodooI2C — дополнением.
+    if profile.platform == "laptop":
+        chosen.add("VoodooPS2Controller", "VoodooInput")
     if not profile.has_touchpad:
         return
     if profile.touchpad_type == "i2c":

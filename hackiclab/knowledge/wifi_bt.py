@@ -227,8 +227,8 @@ ADAPTERS: tuple[Adapter, ...] = (
     ),
     Adapter(
         "qca6174", "Qualcomm Atheros",
-        "QCA6174 (168c:003e), QCA9377 (168c:0042)",
-        ("qca6174", "qca9377", "003e", "0042"),
+        "QCA6174 / QCA61x4A (168c:003e), QCA9377 (168c:0042)",
+        ("qca6174", "qca61x4", "qca9377", "003e", "0042"),
         "только экспериментальный Ath10kMac",
         "штатно не поддерживается",
         "Ath10k — тоже Wi-Fi-стек (IOEthernet), не нативный AirPort: нет "
@@ -410,6 +410,8 @@ _PCI_ADAPTERS = {
     "14e4-43a3": "bcm4350",
     "14e4-43b1": "bcm94352",
     "14e4-43ba": "bcm43602",
+    "168c-003e": "qca6174",
+    "168c-0042": "qca6174",
 }
 _BY_KEY = {adapter.key: adapter for adapter in ADAPTERS}
 

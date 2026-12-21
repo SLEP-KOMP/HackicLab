@@ -149,7 +149,7 @@ CPU_OPTIONS: tuple[CpuOption, ...] = (
          "AMD Ryzen 3/5/7 3xxx U — Zen+ (APU)", platform="laptop",
          family="laptop", cores=4),
     _amd("amd-zen2m", "amd_laptop", 10, "Zen 2",
-         "AMD Ryzen 4xxx/5xxx U — Zen 2 (APU)", platform="laptop",
+         "AMD Ryzen 4xxx/5xxx H/U — Zen 2 (APU)", platform="laptop",
          family="laptop", cores=6),
     _amd("amd-zen3m", "amd_laptop", 11, "Zen 3",
          "AMD Ryzen 5xxx / PRO 5xxx — Zen 3 (APU)", platform="laptop",

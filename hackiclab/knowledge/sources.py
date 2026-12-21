@@ -840,6 +840,31 @@ SOURCES: dict[str, Source] = {
         "Ускоритель для Vega APU (Ryzen 2000–5000 мобильные)",
         "Accelerator for Vega APUs (Ryzen 2000–5000 mobile)",
     ),
+
+    # --- конкретные ноутбуки ---
+    "psref_ideapad_gaming3_15arh05": Source(
+        "psref_ideapad_gaming3_15arh05",
+        "https://psref.lenovo.com/syspool/Sys/PDF/IdeaPad/"
+        "IdeaPad_Gaming_3_15ARH05/IdeaPad_Gaming_3_15ARH05_Spec.html",
+        GROUP_HARDWARE,
+        "Lenovo PSREF: IdeaPad Gaming 3 15ARH05",
+        "Lenovo PSREF: IdeaPad Gaming 3 15ARH05",
+        "Официальная спецификация: Ryzen 5 4600H / 7 4800H, GTX 1650 / 1650 Ti, "
+        "ALC и 802.11ac 2x2 + BT 5.0",
+        "Official spec sheet: Ryzen 5 4600H / 7 4800H, GTX 1650 / 1650 Ti, "
+        "audio and 802.11ac 2x2 + BT 5.0",
+    ),
+    "efi_ideapad_gaming3_15arh05": Source(
+        "efi_ideapad_gaming3_15arh05",
+        "https://github.com/aman71711/Lenovo-IdeaPad-Gaming-3-15ARH05-Hackintosh-EFI-",
+        GROUP_EFI,
+        "EFI: Lenovo IdeaPad Gaming 3 15ARH05 (Ryzen)",
+        "EFI: Lenovo IdeaPad Gaming 3 15ARH05 (Ryzen)",
+        "Рабочая сборка сообщества под Sequoia: NootedRed, AppleALC (ALC257), "
+        "VoodooI2C, dGPU NVIDIA отключена; Wi-Fi/BT не работают",
+        "Community Sequoia build: NootedRed, AppleALC (ALC257), VoodooI2C, "
+        "NVIDIA dGPU disabled; Wi-Fi/BT unsupported",
+    ),
 }
 
 

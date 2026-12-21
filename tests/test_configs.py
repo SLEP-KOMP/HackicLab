@@ -60,6 +60,16 @@ class CatalogIntegrityTests(unittest.TestCase):
                   for c in cfg.all_configs()]
         self.assertEqual(len(combos), len(set(combos)))
 
+    def test_ideapad_gaming3_15arh05_is_in_catalog(self):
+        found = [c for c in cfg.all_configs()
+                 if c.key == "laptop_ideapad_gaming3_15arh05"]
+        self.assertEqual(len(found), 1)
+        laptop = found[0]
+        self.assertEqual(laptop.platform, "laptop")
+        self.assertEqual(laptop.vendor, "amd")
+        self.assertEqual(laptop.igpu.lower(), "1636")
+        self.assertEqual(laptop.dgpu.lower(), "1f95")
+
     def test_workstation_and_desktop_urls_point_to_matching_guides(self):
         by_key = {c.key: c for c in cfg.all_configs()}
         self.assertIn("coffee-lake", by_key["intel_coffee_lake"].url)

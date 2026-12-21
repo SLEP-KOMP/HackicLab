@@ -2906,6 +2906,48 @@ CONFIGS = (*CONFIGS,
 )
 
 
+# Конкретные ноутбуки, сверенные с официальными спецификациями и сообществом.
+CONFIGS = (*CONFIGS, HwConfig(
+    "laptop_ideapad_gaming3_15arh05",
+    CAT_LAPTOP,
+    "Lenovo IdeaPad Gaming 3 15ARH05 · Ryzen 7 4800H + Vega 7",
+    "Lenovo IdeaPad Gaming 3 15ARH05 · Ryzen 7 4800H + Vega 7",
+    cpu="AMD Ryzen 7 4800H (Renoir, Zen 2, 8 ядер / 16 потоков)",
+    gpu="Radeon Vega 7 (APU) + NVIDIA GeForce GTX 1650 Ti (не поддерживается)",
+    macos="Big Sur 11 – Tahoe 26",
+    status=STATUS_PATCHED,
+    kexts=("Lilu", "VirtualSMC", "NootedRed", "RadeonSensor", "SMCRadeonGPU",
+           "AppleALC", "RealtekRTL8111", "USBToolBox", "XHCI-unsupported",
+           "ECEnabler", "SMCBatteryManager", "SMCAMDProcessor", "CryptexFixup",
+           "RestrictEvents", "AppleMCEReporterDisabler", "NVMeFix",
+           "VoodooPS2Controller", "VoodooInput", "VoodooI2C", "VoodooI2CHID"),
+    ssdts=("SSDT-CPUR", "SSDT-EC-USBX", "SSDT-PNLF", "SSDT-GPRW",
+           "SSDT-XOSI", "SSDT-GPI0", "SSDT-USB-Reset", "SSDT-HPET"),
+    quirks=("Kernel: AMD Vanilla, ProvideCurrentCpuInfo",
+            "Booter: RebuildAppleMemoryMap, SetupVirtualMap",
+            "boot-args: npci=0x3000, alcid=11"),
+    note="Игровой ноутбук на Renoir: iGPU Vega 7 ускоряется через NootedRed "
+         "(Big Sur – Tahoe; сообщество проверяло Ventura – Sequoia), NVIDIA "
+         "GTX 1650 Ti в macOS не работает и остаётся отключённой. Звук ALC257 "
+         "через AppleALC (layout 11), Ethernet Realtek RTL8111, тачпад I2C "
+         "через VoodooI2C, клавиатура — VoodooPS2Controller. Штатный Wi-Fi "
+         "QCA61x4A (168c:003e) и Bluetooth не поддерживаются: нужна замена на "
+         "Broadcom/Intel или USB-адаптер. SMBIOS MacBookPro16,3.",
+    note_en="A Renoir gaming laptop: the Vega 7 iGPU is accelerated by "
+            "NootedRed (Big Sur – Tahoe; community-verified on Ventura – "
+            "Sequoia), the NVIDIA GTX 1650 Ti is unsupported and stays "
+            "disabled. ALC257 audio via AppleALC (layout 11), Realtek RTL8111 "
+            "Ethernet, I2C touchpad via VoodooI2C and keyboard via "
+            "VoodooPS2Controller. The stock QCA61x4A Wi-Fi (168c:003e) and "
+            "Bluetooth are unsupported: replace with Broadcom/Intel or use a "
+            "USB adapter. SMBIOS MacBookPro16,3.",
+    sources=("oc_amd", "amd_osx", "laptop_guide", "psref_ideapad_gaming3_15arh05",
+             "efi_ideapad_gaming3_15arh05"),
+    url="https://github.com/aman71711/Lenovo-IdeaPad-Gaming-3-15ARH05-Hackintosh-EFI-",
+    vendor="amd", generation=10, platform="laptop", igpu="1636", dgpu="1F95",
+    macos_min="Big Sur", macos_max="Tahoe",
+))
+
 # Каталог OCBoot: отсутствующие в основном списке карточки (генерируется
 # build/ocboot_catalog_gen.py). Импорт внизу, после определения HwConfig и
 # CONFIGS, чтобы не было циклической зависимости.

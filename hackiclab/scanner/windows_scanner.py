@@ -731,12 +731,33 @@ class WindowsScanner:
             p.has_touchpad = False
             p.touchpad_type = "none"
         else:
-            i2c = ps.run("(Get-PnpDevice | Where-Object { $_.Class -eq 'HIDClass' -and $_.InstanceId -match 'I2C' } | Measure-Object).Count")
+            i2c = ps.run(
+                "(Get-PnpDevice -PresentOnly -Status OK | Where-Object { "
+                "$_.Class -eq 'HIDClass' -and ($_.InstanceId -match 'I2C' -or "
+                "$_.FriendlyName -match 'I2C HID') } | Measure-Object).Count")
+            # I2C HID (Precision TouchPad) в Windows виден на ACPI-устройстве
+            # с _CID PNP0C50, даже если в InstanceId нет слова I2C.
+            pnp0c50 = ps.run(
+                "(Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\ACPI' "
+                "-ErrorAction SilentlyContinue | Where-Object { "
+                "(Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).CompatibleIDs "
+                "-contains 'PNP0C50' } | Measure-Object).Count")
             try:
-                p.has_touchpad = int(i2c.strip() or 0) > 0
-                p.touchpad_type = "i2c" if p.has_touchpad else "ps2"
+                has_i2c = (int(i2c.strip() or 0) > 0
+                           or int(pnp0c50.strip() or 0) > 0)
             except Exception:
-                pass
+                has_i2c = False
+            if has_i2c:
+                p.has_touchpad = True
+                p.touchpad_type = "i2c"
+            elif p.platform == "laptop":
+                # Тачпад ноутбука обычно есть, даже если Windows не показал
+                # его как I2C HID; без него не подберётся VoodooPS2Controller.
+                p.has_touchpad = True
+                p.touchpad_type = "ps2"
+            else:
+                p.has_touchpad = False
+                p.touchpad_type = "none"
 
     def _detect_thunderbolt(self, p: HardwareProfile):
         """Контроллер Thunderbolt и его модель по PCI ID (база knowledge)."""

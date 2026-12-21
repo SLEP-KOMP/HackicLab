@@ -139,6 +139,8 @@ class ReleaseFileTests(unittest.TestCase):
         names = [e.name for e in select_kexts(profile, target_macos="Sonoma")]
         self.assertIn("VoodooI2C", names)
         self.assertIn("VoodooI2CHID", names)
+        # Встроенная клавиатура ноутбука остаётся PS/2 даже при I2C-тачпаде.
+        self.assertIn("VoodooPS2Controller", names)
 
     def test_checksum_asset_is_not_picked_over_zip(self):
         picked = dl_mod.pick_release_asset([
@@ -491,6 +493,19 @@ class AmdApuKextTests(unittest.TestCase):
         profile.dgpu = GPUInfo(name="Radeon RX 580", vendor="amd", device_id="67DF")
         names = [e.name for e in select_kexts(profile, target_macos="Sonoma")]
         self.assertNotIn("NootedRed", names)
+
+    def test_laptop_apu_with_nvidia_dgpu_gets_nootedred(self):
+        """IdeaPad Gaming 3: NVIDIA dGPU не поддерживается, iGPU Vega должен работать."""
+        profile = HardwareProfile(platform="laptop")
+        profile.cpu = CPUInfo(name="AMD Ryzen 7 4800H with Radeon Graphics",
+                              vendor="amd", generation=10, codename="Zen 2")
+        profile.igpu = GPUInfo(name="AMD Radeon(TM) Graphics", vendor="amd",
+                               device_id="1636", is_integrated=True)
+        profile.dgpu = GPUInfo(name="NVIDIA GeForce GTX 1650 Ti", vendor="nvidia",
+                               device_id="1f95")
+        names = [e.name for e in select_kexts(profile, target_macos="Sequoia")]
+        self.assertIn("NootedRed", names)
+        self.assertNotIn("WhateverGreen", names)
 
     def test_apu_skips_whatevergreen(self):
         """NootedRed конфликтует с WhateverGreen — на APU остаётся только он."""
