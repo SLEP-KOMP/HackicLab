@@ -841,7 +841,7 @@ def select_kexts(profile: HardwareProfile, wifi_kext_mode: str = "itlwm",
         if not use_fakesmc:
             chosen.add("SMCBatteryManager")
         chosen.add("ECEnabler")
-    return chosen.items
+    return _resolve_dependencies(chosen.items)
 
 
 def kext_sources_ok() -> dict[str, bool]:
@@ -958,6 +958,57 @@ def efi_component_names(entry: KextEntry) -> list[str]:
     return [c.name for c in (entry.components or ())
             if getattr(c, "install_target", "efi") == "efi"
             and getattr(c, "required", True)]
+
+
+def _load_after_order(items, root: str = "Lilu") -> list:
+    """Топосортировка записей по load_after; цикл и корень остаются первыми.
+
+    Порядок нужен только для загрузки: Lilu и VirtualSMC идут раньше
+    потребителей, а несвязанные записи сохраняют исходный порядок.
+    """
+    by_name = {getattr(item, "name", item): item for item in items}
+    names = list(by_name)
+    edges: dict[str, set[str]] = {n: set() for n in names}
+    for name in names:
+        entry = by_name[name]
+        for dep in (getattr(entry, "load_after", ()) or ()):
+            if dep in by_name and dep != name:
+                edges[name].add(dep)
+
+    def resolve(name: str, seen: tuple[str, ...]) -> list[str]:
+        if name in seen:
+            return []
+        out: list[str] = []
+        for dep in sorted(edges[name]):
+            out.extend(resolve(dep, (*seen, name)))
+        out.append(name)
+        return out
+
+    ordered: list[str] = []
+    for name in names:
+        for item_name in resolve(name, ()):
+            if item_name not in ordered:
+                ordered.append(item_name)
+    if root in ordered:
+        ordered.remove(root)
+        ordered.insert(0, root)
+    return [by_name[n] for n in ordered]
+
+
+def _resolve_dependencies(items) -> list:
+    """Добавляет обязательные зависимости (например, Lilu) и сохраняет порядок."""
+    seen = {getattr(item, "name", "") for item in items}
+    result = list(items)
+    for item in items:
+        for dep in (getattr(item, "dependencies", ()) or ()):
+            if dep in seen:
+                continue
+            entry = KEXT_DB.get(dep)
+            if entry is not None:
+                result.append(entry)
+                seen.add(dep)
+    # Порядок загрузки: зависимости раньше потребителей.
+    return _load_after_order(result)
 
 
 _LILU_DEPENDENTS = (

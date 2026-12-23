@@ -110,7 +110,7 @@ class EFILayout:
             bundle_path = raw if raw.endswith(".kext") else f"{raw}.kext"
             bundle = bundle_path[: -len(".kext")]
             executable = self.oc / "Kexts" / bundle_path / "Contents" / "MacOS" / bundle
-            entries.append({
+            entry = {
                 "Arch": "Any" if bundle in _KEXT_ORDER else "x86_64",
                 "BundlePath": bundle_path,
                 "Enabled": True,
@@ -119,7 +119,20 @@ class EFILayout:
                 "MinKernel": "",
                 "PlistPath": "Contents/Info.plist",
                 "Comment": "",
-            })
+            }
+            # Darwin-диапазон записи KEXT_DB v2 → MinKernel/MaxKernel.
+            try:
+                from ..knowledge.kexts import KEXT_DB
+
+                kd = KEXT_DB.get(bundle) or next(
+                    (e for e in KEXT_DB.values()
+                     if (e.bundle_name or e.name) == bundle), None)
+                if kd is not None:
+                    entry["MinKernel"] = kd.darwin_min or ""
+                    entry["MaxKernel"] = kd.darwin_max or ""
+            except Exception:
+                pass
+            entries.append(entry)
         return entries
 
     def _driver_entries(self, driver_names: list | None,
