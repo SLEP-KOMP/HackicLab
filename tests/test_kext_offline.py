@@ -79,8 +79,16 @@ class BundledPackTests(unittest.TestCase):
                 self.assertTrue(entry.get("source"))
                 self.assertTrue(entry.get("license"))
                 self.assertTrue(entry.get("version"))
+                self.assertTrue(entry.get("license_id"))
+                self.assertTrue(entry.get("release_tag"))
+                self.assertEqual(entry.get("redistribution_policy"),
+                                 "allowed_with_notices")
+                self.assertTrue(entry.get("license_files"))
                 for notice in entry.get("notices", []):
                     self.assertTrue((root / notice).is_file(), f"нет {notice}")
+                for lic_file in entry.get("license_files", []):
+                    self.assertTrue((root / lic_file).is_file(),
+                                    f"нет {lic_file}")
 
     def test_bundled_entries_are_known_kexts(self):
         from hackiclab.knowledge.kexts import KEXT_DB

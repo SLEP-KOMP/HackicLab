@@ -5,7 +5,15 @@
     "version": "1.7.2",
     "source": "https://github.com/acidanthera/Lilu/releases/tag/1.7.2",
     "license": "BSD-3-Clause (Lilu-LICENSE.txt)",
-    "notices": ["Lilu-LICENSE.txt"]
+    "notices": [
+      "Lilu-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "Lilu-LICENSE.txt"
+    ],
+    "release_tag": "1.7.2"
   },
   "VirtualSMC": {
     "file": "VirtualSMC-1.3.8-RELEASE.zip",
@@ -13,7 +21,15 @@
     "version": "1.3.8",
     "source": "https://github.com/acidanthera/VirtualSMC/releases/tag/1.3.8",
     "license": "BSD-3-Clause (VirtualSMC-LICENSE.txt)",
-    "notices": ["VirtualSMC-LICENSE.txt"]
+    "notices": [
+      "VirtualSMC-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "VirtualSMC-LICENSE.txt"
+    ],
+    "release_tag": "1.3.8"
   },
   "WhateverGreen": {
     "file": "WhateverGreen-1.7.1-RELEASE.zip",
@@ -21,7 +37,15 @@
     "version": "1.7.1",
     "source": "https://github.com/acidanthera/WhateverGreen/releases/tag/1.7.1",
     "license": "BSD-3-Clause (WhateverGreen-LICENSE.txt)",
-    "notices": ["WhateverGreen-LICENSE.txt"]
+    "notices": [
+      "WhateverGreen-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "WhateverGreen-LICENSE.txt"
+    ],
+    "release_tag": "1.7.1"
   },
   "AppleALC": {
     "file": "AppleALC-1.9.8-RELEASE.zip",
@@ -29,7 +53,15 @@
     "version": "1.9.8",
     "source": "https://github.com/acidanthera/AppleALC/releases/tag/1.9.8",
     "license": "BSD-3-Clause (AppleALC-LICENSE.txt)",
-    "notices": ["AppleALC-LICENSE.txt"]
+    "notices": [
+      "AppleALC-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "AppleALC-LICENSE.txt"
+    ],
+    "release_tag": "1.9.8"
   },
   "Radeonized": {
     "file": "Radeonized-0.1.1.zip",
@@ -37,7 +69,15 @@
     "version": "0.1.1",
     "source": "https://github.com/FranciumOS-org/Radeonized/releases/tag/v0.1.1",
     "license": "MIT (Radeonized-LICENSE.txt); AMD amdgpu microcode — LICENSE.amdgpu внутри архива",
-    "notices": ["Radeonized-LICENSE.txt"]
+    "notices": [
+      "Radeonized-LICENSE.txt"
+    ],
+    "license_id": "MIT",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "Radeonized-LICENSE.txt"
+    ],
+    "release_tag": "v0.1.1"
   },
   "NullArc": {
     "file": "NullArc-PhxBringup-0.4.0-alpha.zip",
@@ -45,7 +85,17 @@
     "version": "0.4.0-alpha",
     "source": "https://github.com/luuumi-dev/nullarc/releases/tag/v0.4.0-alpha",
     "license": "MIT (src/phxbringup; также доступна GPL-2.0-only)",
-    "notices": ["NullArc-LICENSE-MIT.txt", "NullArc-NOTICE.txt"]
+    "notices": [
+      "NullArc-LICENSE-MIT.txt",
+      "NullArc-NOTICE.txt"
+    ],
+    "license_id": "MIT",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "NullArc-LICENSE-MIT.txt",
+      "NullArc-NOTICE.txt"
+    ],
+    "release_tag": "v0.4.0-alpha"
   },
   "WhateverXe": {
     "file": "WhateverXe-0.9.0-RELEASE.zip",
@@ -53,7 +103,15 @@
     "version": "0.9.0",
     "source": "https://github.com/b00t0x/WhateverXe/releases/tag/0.9.0",
     "license": "BSD-3-Clause (WhateverXe-LICENSE.txt)",
-    "notices": ["WhateverXe-LICENSE.txt"]
+    "notices": [
+      "WhateverXe-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "WhateverXe-LICENSE.txt"
+    ],
+    "release_tag": "0.9.0"
   },
   "NVMeFix": {
     "file": "NVMeFix-1.1.3-RELEASE.zip",
@@ -61,7 +119,15 @@
     "version": "1.1.3",
     "source": "https://github.com/acidanthera/NVMeFix/releases/tag/1.1.3",
     "license": "BSD-3-Clause (NVMeFix-LICENSE.txt)",
-    "notices": ["NVMeFix-LICENSE.txt"]
+    "notices": [
+      "NVMeFix-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "NVMeFix-LICENSE.txt"
+    ],
+    "release_tag": "1.1.3"
   },
   "RestrictEvents": {
     "file": "RestrictEvents-1.1.6-RELEASE.zip",
@@ -69,7 +135,15 @@
     "version": "1.1.6",
     "source": "https://github.com/acidanthera/RestrictEvents/releases/tag/1.1.6",
     "license": "BSD-3-Clause (RestrictEvents-LICENSE.txt)",
-    "notices": ["RestrictEvents-LICENSE.txt"]
+    "notices": [
+      "RestrictEvents-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "RestrictEvents-LICENSE.txt"
+    ],
+    "release_tag": "1.1.6"
   },
   "AirportBrcmFixup": {
     "file": "AirportBrcmFixup-2.2.1-RELEASE.zip",
@@ -77,7 +151,15 @@
     "version": "2.2.1",
     "source": "https://github.com/acidanthera/AirportBrcmFixup/releases/tag/2.2.1",
     "license": "BSD-3-Clause (AirportBrcmFixup-LICENSE.txt)",
-    "notices": ["AirportBrcmFixup-LICENSE.txt"]
+    "notices": [
+      "AirportBrcmFixup-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "AirportBrcmFixup-LICENSE.txt"
+    ],
+    "release_tag": "2.2.1"
   },
   "CPUFriend": {
     "file": "CPUFriend-1.3.0-RELEASE.zip",
@@ -85,7 +167,15 @@
     "version": "1.3.0",
     "source": "https://github.com/acidanthera/CPUFriend/releases/tag/1.3.0",
     "license": "BSD-3-Clause (CPUFriend-LICENSE.txt)",
-    "notices": ["CPUFriend-LICENSE.txt"]
+    "notices": [
+      "CPUFriend-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "CPUFriend-LICENSE.txt"
+    ],
+    "release_tag": "1.3.0"
   },
   "HibernationFixup": {
     "file": "HibernationFixup-1.5.4-RELEASE.zip",
@@ -93,7 +183,15 @@
     "version": "1.5.4",
     "source": "https://github.com/acidanthera/HibernationFixup/releases/tag/1.5.4",
     "license": "BSD-3-Clause (HibernationFixup-LICENSE.txt)",
-    "notices": ["HibernationFixup-LICENSE.txt"]
+    "notices": [
+      "HibernationFixup-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "HibernationFixup-LICENSE.txt"
+    ],
+    "release_tag": "1.5.4"
   },
   "FeatureUnlock": {
     "file": "FeatureUnlock-1.1.8-RELEASE.zip",
@@ -101,7 +199,15 @@
     "version": "1.1.8",
     "source": "https://github.com/acidanthera/FeatureUnlock/releases/tag/1.1.8",
     "license": "BSD-3-Clause (FeatureUnlock-LICENSE.txt)",
-    "notices": ["FeatureUnlock-LICENSE.txt"]
+    "notices": [
+      "FeatureUnlock-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "FeatureUnlock-LICENSE.txt"
+    ],
+    "release_tag": "1.1.8"
   },
   "BrightnessKeys": {
     "file": "BrightnessKeys-1.0.3-RELEASE.zip",
@@ -109,7 +215,15 @@
     "version": "1.0.3",
     "source": "https://github.com/acidanthera/BrightnessKeys/releases/tag/1.0.3",
     "license": "BSD-3-Clause (BrightnessKeys-LICENSE.txt)",
-    "notices": ["BrightnessKeys-LICENSE.txt"]
+    "notices": [
+      "BrightnessKeys-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "BrightnessKeys-LICENSE.txt"
+    ],
+    "release_tag": "1.0.3"
   },
   "RTCMemoryFixup": {
     "file": "RTCMemoryFixup-1.0.7-RELEASE.zip",
@@ -117,6 +231,14 @@
     "version": "1.0.7",
     "source": "https://github.com/acidanthera/RTCMemoryFixup/releases/tag/1.0.7",
     "license": "BSD-3-Clause (RTCMemoryFixup-LICENSE.txt)",
-    "notices": ["RTCMemoryFixup-LICENSE.txt"]
+    "notices": [
+      "RTCMemoryFixup-LICENSE.txt"
+    ],
+    "license_id": "BSD-3-Clause",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "RTCMemoryFixup-LICENSE.txt"
+    ],
+    "release_tag": "1.0.7"
   }
 }

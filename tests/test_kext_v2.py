@@ -82,6 +82,29 @@ class KextV2Tests(unittest.TestCase):
         self.assertEqual(KEXT_DB["NullArc"].darwin_min, "25.0.0")
         self.assertEqual(KEXT_DB["NullArc"].darwin_max, "")
 
+    def test_license_model_fields(self):
+        allowed = ("allowed_with_notices", "source_required", "verbatim_only",
+                   "manual_only", "blocked", "unknown")
+        rad = KEXT_DB["Radeonized"]
+        self.assertEqual(rad.license_id, "MIT")
+        self.assertEqual(rad.redistribution_policy, "allowed_with_notices")
+        self.assertEqual(rad.third_party_licenses, ("AMD-amdgpu-microcode",))
+        self.assertEqual(rad.license_files, ("Radeonized-LICENSE.txt",))
+        # Смешанный пакет: лицензия хранится и на уровне компонента.
+        comp = KEXT_DB["NullArc"].components[0]
+        self.assertEqual(comp.name, "PhxBringup.kext")
+        self.assertEqual(comp.license_id, "MIT-or-GPL-2.0-only")
+        self.assertEqual(comp.redistribution_policy, "allowed_with_notices")
+        self.assertEqual(KEXT_DB["NootRX"].redistribution_policy, "blocked")
+        self.assertEqual(KEXT_DB["NootRX"].license_id,
+                         "ChefKiss-Open-Knowledge-License")
+        self.assertEqual(KEXT_DB["FakePCIID"].redistribution_policy, "manual_only")
+        self.assertEqual(KEXT_DB["AppleIntelE1000e"].redistribution_policy,
+                         "unknown")
+        for name, entry in KEXT_DB.items():
+            with self.subTest(name=name):
+                self.assertIn(entry.redistribution_policy, allowed)
+
 
 if __name__ == "__main__":
     unittest.main()

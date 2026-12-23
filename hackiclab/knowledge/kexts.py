@@ -24,6 +24,10 @@ class KextComponent:
     bundle_id: str = ""                        # ожидаемый CFBundleIdentifier
     load_after: tuple = ()
     dependencies: tuple = ()
+    # Лицензия на уровне компонента: нужна для смешанных пакетов.
+    license_id: str = ""
+    # redistribution_policy компонента (см. значения у KextEntry).
+    redistribution_policy: str = ""
 
 
 @dataclass
@@ -50,6 +54,15 @@ class KextEntry:
     license_spdx: str = ""
     license_url: str = ""
     redistribution: str = ""
+    # --- лицензионная модель: условия поставки и обязательства ---
+    license_id: str = ""                       # идентификатор лицензии (SPDX или имя проекта)
+    license_files: tuple = ()                  # файлы лицензий рядом с пакетом
+    third_party_licenses: tuple = ()           # сторонние компоненты с отдельной лицензией
+    # redistribution_policy: allowed_with_notices / source_required /
+    # verbatim_only / manual_only / blocked / unknown
+    redistribution_policy: str = ""
+    source_archive_url: str = ""               # исходники для GPL/APSL-поставки
+    source_archive_sha256: str = ""
     # --- KEXT_DB v2: описание компонента и правил выбора ---
     # source_type: github_release / direct_url / offline_bundle / manual /
     # generated / bundled_component
@@ -891,6 +904,14 @@ _KEXT_LICENSES = {
 }
 
 
+_POLICY_BY_REDISTRIBUTION = {
+    "allowed": "allowed_with_notices",
+    "conditional": "source_required",
+    "blocked": "blocked",
+    "unverified": "unknown",
+}
+
+
 def _apply_licenses() -> None:
     for name, (spdx, url, status) in _KEXT_LICENSES.items():
         entry = KEXT_DB.get(name)
@@ -898,6 +919,14 @@ def _apply_licenses() -> None:
             entry.license_spdx = spdx
             entry.license_url = url
             entry.redistribution = status
+            if spdx and not entry.license_id:
+                entry.license_id = spdx
+            if not entry.redistribution_policy:
+                if status == "conditional" and entry.manual_url:
+                    entry.redistribution_policy = "manual_only"
+                else:
+                    entry.redistribution_policy = _POLICY_BY_REDISTRIBUTION.get(
+                        status, "unknown")
 
 
 _apply_licenses()
@@ -1064,16 +1093,23 @@ _KEXT_V2 = {
                                   "AirPortBrcmNIC-Tahoe"),
                       "stability": "beta", "verification_status": "unverified"},
     "NootRX": {"conflicts": ("WhateverGreen",), "stability": "experimental",
-                    "verification_status": "unverified"},
+                    "verification_status": "unverified",
+                    "license_id": "ChefKiss-Open-Knowledge-License",
+                    "redistribution_policy": "blocked"},
     "NootedRed": {"conflicts": ("WhateverGreen",), "stability": "stable",
-                      "verification_status": "unverified"},
+                      "verification_status": "unverified",
+                      "license_id": "ChefKiss-Open-Knowledge-License",
+                      "redistribution_policy": "blocked"},
     "WhateverXe": {"conflicts": ("WhateverGreen",), "stability": "experimental",
                        "verified_version": "0.9.0", "verification_status": "verified",
-                       "source_type": "github_release"},
+                       "source_type": "github_release",
+                       "license_files": ("WhateverXe-LICENSE.txt",)},
     "Radeonized": {
         "conflicts": ("WhateverGreen",), "stability": "experimental",
         "verified_version": "0.1.1", "verification_status": "verified",
         "source_type": "github_release",
+        "third_party_licenses": ("AMD-amdgpu-microcode",),
+        "license_files": ("Radeonized-LICENSE.txt",),
         "components": (
             KextComponent("RembrandtGPU.kext", "efi"),
             KextComponent("RBAMDFramebuffer.kext", "library_extensions",
@@ -1083,7 +1119,12 @@ _KEXT_V2 = {
         "conflicts": ("WhateverGreen",), "stability": "alpha",
         "verified_version": "0.4.0-alpha", "verification_status": "verified",
         "source_type": "github_release",
-        "components": (KextComponent("PhxBringup.kext", "efi"),)},
+        "license_files": ("NullArc-LICENSE-MIT.txt", "NullArc-NOTICE.txt"),
+        "components": (
+            KextComponent("PhxBringup.kext", "efi",
+                          license_id="MIT-or-GPL-2.0-only",
+                          redistribution_policy="allowed_with_notices"),
+        )},
     "VoodooHDA": {"conflicts": ("AppleALC",), "stability": "legacy",
                       "verification_status": "unverified"},
     "AirportItlwm": {"conflicts": ("itlwm", "ForbiddenItlwm"),
@@ -1168,6 +1209,11 @@ def _apply_v2() -> None:
             entry.darwin_max = darwin_for_macos(entry.os_max)
         if not entry.stability:
             entry.stability = "stable"
+        if not entry.license_id:
+            entry.license_id = entry.license_spdx
+        if not entry.redistribution_policy:
+            entry.redistribution_policy = _POLICY_BY_REDISTRIBUTION.get(
+                entry.redistribution, "unknown")
 
 
 _apply_v2()
