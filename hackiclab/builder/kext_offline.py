@@ -6,27 +6,27 @@
 ``manifest.json`` хранит SHA-256, версию, источник и лицензию. Сборщик
 берёт их из набора раньше сети, с обязательной сверкой контрольной суммы.
 
-В набор входят только кексты с разрешающей лицензией и реальным спросом
-базы:
+В набор входят только ручные кексы, которые нельзя скачать напрямую
+из GitHub-релизов (у проекта нет бинарного релиза или файл нужно брать
+вручную). Остальные кексы (``Lilu``, ``VirtualSMC``, ``WhateverGreen``,
+``AppleALC`` и т.д.) программа скачивает из официальных источников,
+поэтому в набор они не входят.
 
-- Acidanthera (BSD-3-Clause): ``Lilu``, ``VirtualSMC``, ``WhateverGreen``,
-  ``AppleALC``, ``NVMeFix``, ``RestrictEvents``, ``AirportBrcmFixup``,
-  ``CPUFriend``, ``HibernationFixup``, ``FeatureUnlock``, ``BrightnessKeys``,
-  ``RTCMemoryFixup``;
-- ``IntelMausiEthernet`` — GPL-2.0, рядом лежат лицензия и исходники;
-- ``VoodooI2C`` — GPL-3.0, рядом лежат лицензия и исходники;
-- ``VoodooPS2Controller`` — APSL-2.0 (в PlugIns входит ``VoodooInput.kext``),
-  рядом лежат лицензия и исходники;
-- ``WhateverXe`` — BSD-3-Clause;
-- ``Radeonized`` (RembrandtGPU.kext) — MIT + AMD microcode (LICENSE.amdgpu);
-- ``NullArc`` (PhxBringup.kext) — MIT/GPL-2.0.
+В наборе:
 
-``NootRX`` (автор против зеркал) и ``RealtekRTL8100`` (лицензия не
-указана) сюда не входят — они остаются ручной загрузкой. ``USBToolBox``
-не входит: у репозитория кекста нет подтверждённой лицензии (MIT только у
-утилиты ``USBToolBox/Tool``). ``itlwm`` и ``AirportItlwm`` (GPL-2.0 +
-отдельная лицензия Intel iwlwifi firmware) остаются сетевыми: релизы
-версионные, по архиву ~15 МБ на macOS.
+- ``ACPIBatteryManager`` 1.90.1 — APSL-2.0, с исходниками;
+- ``AppleIntelE1000e`` 3.3.7 — GPL-2.0, с исходниками;
+- ``FakePCIID`` 1.3.15 — GPL-2.0, с исходниками;
+- ``NootRX`` 1.0.0 — ChefKiss Open Knowledge License (только неизменённая копия);
+- ``RealtekRTL8100`` 2.0.1 — GPL-2.0-or-later, с исходниками;
+- ``SATA-unsupported`` 1.0.2 — CC-BY-NC-SA-4.0 (bundle ``AMD-SATA-unsupported.kext``);
+- ``Sinetek-rtsx`` 1.0 — ISC по заголовкам исходников, с исходниками;
+- ``VoodooTSCSync`` 2.0 — GPL-2.0, с исходниками.
+
+Не входят: ``USBToolBox`` (в репозитории кекста нет файла лицензии, MIT
+только у утилиты ``USBToolBox/Tool``) и ``itlwm``/``AirportItlwm``
+(GPL-2.0 + отдельная лицензия Intel iwlwifi firmware, версионные архивы
+~15 МБ на macOS) — они скачиваются из сети.
 """
 
 from __future__ import annotations

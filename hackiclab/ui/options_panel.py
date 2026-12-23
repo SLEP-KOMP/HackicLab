@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..i18n import tr
-from ._common import FlowRow, _h2, _muted
+from ._common import _h2, _muted
 from .theme_cards import ThemeCards
 from .usb_picker import UsbMapPanel
 
@@ -34,7 +34,7 @@ def manual_download_kexts() -> list[str]:
     """Кексты ручной загрузки, которых нет ни в релизах, ни в офлайн-наборе.
 
     Так список кнопок «Скачать …» всегда совпадает с тем, что реально
-    осталось вручную: Radeonized и NullArc уже встроены в программу.
+    осталось вручную: попавшие в офлайн-набор кексты кнопок не получают.
     """
     from ..builder import kext_offline
     from ..knowledge.kexts import KEXT_DB
@@ -187,36 +187,6 @@ class OptionsPanel(QWidget):
         dgpu_hint.setWordWrap(True)
         ev.addWidget(dgpu_hint)
         v.addWidget(extras)
-
-        # --- кексты, которых нет в релизах GitHub ---
-        kexts = QGroupBox(tr.t("options.kexts_title"))
-        kv = QVBoxLayout(kexts)
-        kext_hint = _muted(self, tr.t("build.kext_import_desc"))
-        kext_hint.setWordWrap(True)
-        kv.addWidget(kext_hint)
-        kext_row = QHBoxLayout()
-        self.kext_import_btn = QPushButton(tr.t("build.kext_import"))
-        self.kext_import_btn.setObjectName("ghost")
-        self.kext_import_btn.clicked.connect(self._import_kext)
-        kext_row.addWidget(self.kext_import_btn)
-        kext_row.addStretch(1)
-        kv.addLayout(kext_row)
-        # По кнопке на каждый кекст, оставшийся ручной загрузкой: кнопка
-        # открывает официальную страницу, архив из «Загрузок» сборка подхватит сама.
-        self.kext_download_btns: dict[str, QPushButton] = {}
-        self.kext_download_row = FlowRow(self, spacing=6)
-        for name in manual_download_kexts():
-            btn = QPushButton(tr.t("build.kext_download_name").format(name=name))
-            btn.setObjectName("ghost")
-            btn.setToolTip(tr.t("build.kext_download_hint").format(name=name))
-            btn.clicked.connect(
-                lambda _checked=False, kext=name: self._download_kext(kext))
-            self.kext_download_btns[name] = btn
-            self.kext_download_row.addWidget(btn)
-        kv.addWidget(self.kext_download_row)
-        # Прежнее имя — кнопка NootRX: на неё могли ссылаться снаружи.
-        self.kext_download_btn = self.kext_download_btns.get("NootRX")
-        v.addWidget(kexts)
 
         self._gui_toggled(self.gui_chk.isChecked())
 

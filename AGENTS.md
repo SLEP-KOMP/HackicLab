@@ -38,18 +38,23 @@
   `license_files`, `notices`, для GPL/APSL — `source_archive`,
   `source_archive_url`, `source_archive_sha256`). Сборщик берёт архив из
   набора раньше сети после сверки SHA-256.
-- В наборе: Acidanthera BSD-3-Clause (`Lilu`, `VirtualSMC`,
-  `WhateverGreen`, `AppleALC`, `NVMeFix`, `RestrictEvents`,
-  `AirportBrcmFixup`, `CPUFriend`, `HibernationFixup`, `FeatureUnlock`,
-  `BrightnessKeys`, `RTCMemoryFixup`), `WhateverXe`, `Radeonized`,
-  `NullArc`, а также GPL/APSL-кексты с лицензиями и архивами исходников:
-  `IntelMausiEthernet` (GPL-2.0), `VoodooI2C` (GPL-3.0),
-  `VoodooPS2Controller` (APSL-2.0, в PlugIns входит `VoodooInput.kext`).
-- Не входят в набор: `NootRX`/`NootedRed` (ChefKiss OKL, `blocked`),
-  `RealtekRTL8100` (лицензия не указана), `USBToolBox` (в репозитории
-  кекста нет файла лицензии, MIT только у `USBToolBox/Tool`),
-  `itlwm`/`AirportItlwm` (GPL-2.0 + отдельная лицензия Intel iwlwifi
-  firmware, архивы ~15 МБ на версию macOS). Они остаются сетевыми/ручными.
+- В наборе только 8 ручных кекстов, которые нельзя скачать автоматически:
+  `ACPIBatteryManager` (APSL-2.0), `AppleIntelE1000e` (GPL-2.0),
+  `FakePCIID` (GPL-2.0), `NootRX` (ChefKiss OKL, `verbatim_only`),
+  `RealtekRTL8100` (GPL-2.0-or-later), `SATA-unsupported`
+  (CC-BY-NC-SA-4.0, `bundle_name="AMD-SATA-unsupported"`),
+  `Sinetek-rtsx` (ISC), `VoodooTSCSync` (GPL-2.0); для GPL/APSL/ISC рядом
+  лежат лицензии и исходники.
+- Автоматически скачиваемые кексты (`Lilu`, `VirtualSMC`, `WhateverGreen`,
+  `AppleALC`, `NVMeFix`, `RestrictEvents`, `AirportBrcmFixup`,
+  `CPUFriend`, `HibernationFixup`, `FeatureUnlock`, `BrightnessKeys`,
+  `RTCMemoryFixup`, `WhateverXe`, `Radeonized`, `NullArc`,
+  `IntelMausiEthernet`, `VoodooI2C`, `VoodooPS2Controller`) в набор не
+  входят и качаются из официальных источников.
+- Не входят: `NootedRed` (ChefKiss OKL, `blocked`), `USBToolBox`
+  (в репозитории кекста нет файла лицензии, MIT только у
+  `USBToolBox/Tool`), `itlwm`/`AirportItlwm` (GPL-2.0 + отдельная
+  лицензия Intel iwlwifi firmware, версионные архивы ~15 МБ).
 - При добавлении кекста в набор обновить `manifest.json`,
   `_KEXT_V2`/`_KEXT_LICENSES`, описание в `kext_offline.py` и тесты
   `test_kext_offline.py`, `test_kext_v2.py`, `test_ocboot_hw.py`.

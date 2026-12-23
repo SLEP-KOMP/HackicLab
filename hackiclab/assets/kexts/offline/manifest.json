@@ -1,301 +1,153 @@
 {
-  "Lilu": {
-    "file": "Lilu-1.7.2-RELEASE.zip",
-    "sha256": "53967d7dcfaab01023a33df2e969a89522f13d6654a6a56ac4711b62dabf3ab8",
-    "version": "1.7.2",
-    "source": "https://github.com/acidanthera/Lilu/releases/tag/1.7.2",
-    "license": "BSD-3-Clause (Lilu-LICENSE.txt)",
+  "ACPIBatteryManager": {
+    "file": "ACPIBatteryManager-1.90.1-RELEASE.zip",
+    "sha256": "5ddb354c2c3c81d4562c7d6e1c34f34fc64fd04b3df14c7e8878a6acf07da0a8",
+    "version": "1.90.1",
+    "source": "https://github.com/RehabMan/OS-X-ACPI-Battery-Driver",
+    "license": "APSL-2.0 (ACPIBatteryManager-LICENSE.txt)",
     "notices": [
-      "Lilu-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "Lilu-LICENSE.txt"
-    ],
-    "release_tag": "1.7.2"
-  },
-  "VirtualSMC": {
-    "file": "VirtualSMC-1.3.8-RELEASE.zip",
-    "sha256": "2e29a8aaf91b4eb0bcdf5913ed17e70f5cf76531122acd4132eff7813a54de8b",
-    "version": "1.3.8",
-    "source": "https://github.com/acidanthera/VirtualSMC/releases/tag/1.3.8",
-    "license": "BSD-3-Clause (VirtualSMC-LICENSE.txt)",
-    "notices": [
-      "VirtualSMC-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "VirtualSMC-LICENSE.txt"
-    ],
-    "release_tag": "1.3.8"
-  },
-  "WhateverGreen": {
-    "file": "WhateverGreen-1.7.1-RELEASE.zip",
-    "sha256": "1bfdd2d40290ecce237606db121cbc01d7041179f03394bd59660a2ed52e5c95",
-    "version": "1.7.1",
-    "source": "https://github.com/acidanthera/WhateverGreen/releases/tag/1.7.1",
-    "license": "BSD-3-Clause (WhateverGreen-LICENSE.txt)",
-    "notices": [
-      "WhateverGreen-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "WhateverGreen-LICENSE.txt"
-    ],
-    "release_tag": "1.7.1"
-  },
-  "AppleALC": {
-    "file": "AppleALC-1.9.8-RELEASE.zip",
-    "sha256": "d4d36cd2da7863cf7cbfcb0892d45c08457f4f4ddd065a073dd010e46bd63bcb",
-    "version": "1.9.8",
-    "source": "https://github.com/acidanthera/AppleALC/releases/tag/1.9.8",
-    "license": "BSD-3-Clause (AppleALC-LICENSE.txt)",
-    "notices": [
-      "AppleALC-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "AppleALC-LICENSE.txt"
-    ],
-    "release_tag": "1.9.8"
-  },
-  "Radeonized": {
-    "file": "Radeonized-0.1.1.zip",
-    "sha256": "48207e0494cb88730f7ef0cf4c73afb6e2305edc9d432f6ae9be45b885efec06",
-    "version": "0.1.1",
-    "source": "https://github.com/FranciumOS-org/Radeonized/releases/tag/v0.1.1",
-    "license": "MIT (Radeonized-LICENSE.txt); AMD amdgpu microcode — LICENSE.amdgpu внутри архива",
-    "notices": [
-      "Radeonized-LICENSE.txt"
-    ],
-    "license_id": "MIT",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "Radeonized-LICENSE.txt"
-    ],
-    "release_tag": "v0.1.1"
-  },
-  "NullArc": {
-    "file": "NullArc-PhxBringup-0.4.0-alpha.zip",
-    "sha256": "e1fcd008b82fb7a7df165369d1657e3580798de9ed1cfc07be1f8e92dccb6ada",
-    "version": "0.4.0-alpha",
-    "source": "https://github.com/luuumi-dev/nullarc/releases/tag/v0.4.0-alpha",
-    "license": "MIT (src/phxbringup; также доступна GPL-2.0-only)",
-    "notices": [
-      "NullArc-LICENSE-MIT.txt",
-      "NullArc-NOTICE.txt"
-    ],
-    "license_id": "MIT",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "NullArc-LICENSE-MIT.txt",
-      "NullArc-NOTICE.txt"
-    ],
-    "release_tag": "v0.4.0-alpha"
-  },
-  "WhateverXe": {
-    "file": "WhateverXe-0.9.0-RELEASE.zip",
-    "sha256": "cd360df8065b0a4a2ee360885f3b4eff20736e8a9a4dccc229e9bafc14c33e28",
-    "version": "0.9.0",
-    "source": "https://github.com/b00t0x/WhateverXe/releases/tag/0.9.0",
-    "license": "BSD-3-Clause (WhateverXe-LICENSE.txt)",
-    "notices": [
-      "WhateverXe-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "WhateverXe-LICENSE.txt"
-    ],
-    "release_tag": "0.9.0"
-  },
-  "NVMeFix": {
-    "file": "NVMeFix-1.1.3-RELEASE.zip",
-    "sha256": "e1d5657ab7ac31f69771708f7b80bf218ab9aa0b8e4c4fe6ff943983037e3dfb",
-    "version": "1.1.3",
-    "source": "https://github.com/acidanthera/NVMeFix/releases/tag/1.1.3",
-    "license": "BSD-3-Clause (NVMeFix-LICENSE.txt)",
-    "notices": [
-      "NVMeFix-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "NVMeFix-LICENSE.txt"
-    ],
-    "release_tag": "1.1.3"
-  },
-  "RestrictEvents": {
-    "file": "RestrictEvents-1.1.6-RELEASE.zip",
-    "sha256": "98170dfae195ddd28b5d95e3f040125a13ca783bcb9bd1e5b8c588e217b14ee6",
-    "version": "1.1.6",
-    "source": "https://github.com/acidanthera/RestrictEvents/releases/tag/1.1.6",
-    "license": "BSD-3-Clause (RestrictEvents-LICENSE.txt)",
-    "notices": [
-      "RestrictEvents-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "RestrictEvents-LICENSE.txt"
-    ],
-    "release_tag": "1.1.6"
-  },
-  "AirportBrcmFixup": {
-    "file": "AirportBrcmFixup-2.2.1-RELEASE.zip",
-    "sha256": "2432c8a62445ad2cdadcc59b73928f01f8bf42bcd3f4386e49bc63a1c91db06f",
-    "version": "2.2.1",
-    "source": "https://github.com/acidanthera/AirportBrcmFixup/releases/tag/2.2.1",
-    "license": "BSD-3-Clause (AirportBrcmFixup-LICENSE.txt)",
-    "notices": [
-      "AirportBrcmFixup-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "AirportBrcmFixup-LICENSE.txt"
-    ],
-    "release_tag": "2.2.1"
-  },
-  "CPUFriend": {
-    "file": "CPUFriend-1.3.0-RELEASE.zip",
-    "sha256": "37645d960f0b3c958cfd0a8a041160532267ec535c4979897123df89c7dbdcde",
-    "version": "1.3.0",
-    "source": "https://github.com/acidanthera/CPUFriend/releases/tag/1.3.0",
-    "license": "BSD-3-Clause (CPUFriend-LICENSE.txt)",
-    "notices": [
-      "CPUFriend-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "CPUFriend-LICENSE.txt"
-    ],
-    "release_tag": "1.3.0"
-  },
-  "HibernationFixup": {
-    "file": "HibernationFixup-1.5.4-RELEASE.zip",
-    "sha256": "89f50c5118e664d981d36b8f2b61e02c91ee6f33a7dfb089be890a4231e3b8ae",
-    "version": "1.5.4",
-    "source": "https://github.com/acidanthera/HibernationFixup/releases/tag/1.5.4",
-    "license": "BSD-3-Clause (HibernationFixup-LICENSE.txt)",
-    "notices": [
-      "HibernationFixup-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "HibernationFixup-LICENSE.txt"
-    ],
-    "release_tag": "1.5.4"
-  },
-  "FeatureUnlock": {
-    "file": "FeatureUnlock-1.1.8-RELEASE.zip",
-    "sha256": "b1b85c31fe48fc899ac838b013c9b64a842f6f33265200b5ace3ecec5caa045c",
-    "version": "1.1.8",
-    "source": "https://github.com/acidanthera/FeatureUnlock/releases/tag/1.1.8",
-    "license": "BSD-3-Clause (FeatureUnlock-LICENSE.txt)",
-    "notices": [
-      "FeatureUnlock-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "FeatureUnlock-LICENSE.txt"
-    ],
-    "release_tag": "1.1.8"
-  },
-  "BrightnessKeys": {
-    "file": "BrightnessKeys-1.0.3-RELEASE.zip",
-    "sha256": "c9a80f6275e39c18886087a70ba0fe615ce45f83b7afa254b74335f7a92b8544",
-    "version": "1.0.3",
-    "source": "https://github.com/acidanthera/BrightnessKeys/releases/tag/1.0.3",
-    "license": "BSD-3-Clause (BrightnessKeys-LICENSE.txt)",
-    "notices": [
-      "BrightnessKeys-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "BrightnessKeys-LICENSE.txt"
-    ],
-    "release_tag": "1.0.3"
-  },
-  "RTCMemoryFixup": {
-    "file": "RTCMemoryFixup-1.0.7-RELEASE.zip",
-    "sha256": "defcf370970ec8cdce59c607d9ec95b10f730012c3fce05076eae9dfb387e94a",
-    "version": "1.0.7",
-    "source": "https://github.com/acidanthera/RTCMemoryFixup/releases/tag/1.0.7",
-    "license": "BSD-3-Clause (RTCMemoryFixup-LICENSE.txt)",
-    "notices": [
-      "RTCMemoryFixup-LICENSE.txt"
-    ],
-    "license_id": "BSD-3-Clause",
-    "redistribution_policy": "allowed_with_notices",
-    "license_files": [
-      "RTCMemoryFixup-LICENSE.txt"
-    ],
-    "release_tag": "1.0.7"
-  },
-  "IntelMausiEthernet": {
-    "file": "IntelMausi-1.0.8-RELEASE.zip",
-    "sha256": "cc02ea7e972ead536a51e5f6725e79f121026dbf36a766e97044ef2483fd29bc",
-    "version": "1.0.8",
-    "source": "https://github.com/acidanthera/IntelMausi/releases/tag/1.0.8",
-    "license": "GPL-2.0 (IntelMausiEthernet-LICENSE.txt)",
-    "notices": [
-      "IntelMausiEthernet-LICENSE.txt"
-    ],
-    "license_id": "GPL-2.0",
-    "redistribution_policy": "source_required",
-    "license_files": [
-      "IntelMausiEthernet-LICENSE.txt"
-    ],
-    "release_tag": "1.0.8",
-    "source_archive": "IntelMausi-1.0.8-source.tar.gz",
-    "source_archive_url": "https://github.com/acidanthera/IntelMausi/archive/refs/tags/1.0.8.tar.gz",
-    "source_archive_sha256": "ca07832b25f541528f5ead890dc2a28b3a908c9f344a08314e456e811eb3e9ad"
-  },
-  "VoodooI2C": {
-    "file": "VoodooI2C-2.9.1-RELEASE.zip",
-    "sha256": "368e5eb60794583c340764813bd7e8244e94d3d3c06ea5b67034addd539487f4",
-    "version": "2.9.1",
-    "source": "https://github.com/VoodooI2C/VoodooI2C/releases/tag/v2.9.1",
-    "license": "GPL-3.0 (VoodooI2C-LICENSE.txt)",
-    "notices": [
-      "VoodooI2C-LICENSE.txt"
-    ],
-    "license_id": "GPL-3.0",
-    "redistribution_policy": "source_required",
-    "license_files": [
-      "VoodooI2C-LICENSE.txt"
-    ],
-    "release_tag": "v2.9.1",
-    "source_archive": "VoodooI2C-2.9.1-source.tar.gz",
-    "source_archive_url": "https://github.com/VoodooI2C/VoodooI2C/archive/refs/tags/v2.9.1.tar.gz",
-    "source_archive_sha256": "c989ef00c696e00bcb27f0cc93751e1ece9b0ec07a871988ffd2bedab3370caa"
-  },
-  "VoodooPS2Controller": {
-    "file": "VoodooPS2Controller-2.3.7-RELEASE.zip",
-    "sha256": "d5483298736ba4b3b82c7203d9a46968c668fb7af732b8b22c2096deb0acf83f",
-    "version": "2.3.7",
-    "source": "https://github.com/acidanthera/VoodooPS2/releases/tag/2.3.7",
-    "license": "APSL-2.0 (VoodooPS2Controller-LICENSE.txt); в PlugIns входит VoodooInput.kext",
-    "notices": [
-      "VoodooPS2Controller-LICENSE.txt"
+      "ACPIBatteryManager-LICENSE.txt"
     ],
     "license_id": "APSL-2.0",
     "redistribution_policy": "allowed_with_notices",
     "license_files": [
-      "VoodooPS2Controller-LICENSE.txt"
+      "ACPIBatteryManager-LICENSE.txt"
     ],
-    "release_tag": "2.3.7",
-    "source_archive": "VoodooPS2Controller-2.3.7-source.tar.gz",
-    "source_archive_url": "https://github.com/acidanthera/VoodooPS2/archive/refs/tags/2.3.7.tar.gz",
-    "source_archive_sha256": "80f6d4c349ee9f109485b51e941f1386c9f086358d45b63a0be26a37bda8bb70"
+    "release_tag": "2018-1005",
+    "source_archive": "ACPIBatteryManager-source.tar.gz",
+    "source_archive_url": "https://github.com/RehabMan/OS-X-ACPI-Battery-Driver/archive/refs/heads/master.tar.gz",
+    "source_archive_sha256": "6c603e8e58df40a98ca1c3c43570bdfe0214be07c8388e56bbee55ebefdeab3b"
+  },
+  "AppleIntelE1000e": {
+    "file": "AppleIntelE1000e-3.3.7-RELEASE.zip",
+    "sha256": "b7fead1d2403fceabab65c8ba8b47fcfc8ce35f4132e07b574ec51d4a9ee0ce8",
+    "version": "3.3.7",
+    "source": "https://github.com/chris1111/AppleIntelE1000e/releases/tag/V3.3.7",
+    "license": "GPL-2.0 (AppleIntelE1000e-LICENSE.txt)",
+    "notices": [
+      "AppleIntelE1000e-LICENSE.txt"
+    ],
+    "license_id": "GPL-2.0",
+    "redistribution_policy": "source_required",
+    "license_files": [
+      "AppleIntelE1000e-LICENSE.txt"
+    ],
+    "release_tag": "V3.3.7",
+    "source_archive": "AppleIntelE1000e-V3.3.7-source.tar.gz",
+    "source_archive_url": "https://github.com/chris1111/AppleIntelE1000e/archive/refs/tags/V3.3.7.tar.gz",
+    "source_archive_sha256": "4c155dea35e0cc3b22c675b453699cf44633194ac73b6c57fc455020d61a0980"
+  },
+  "FakePCIID": {
+    "file": "FakePCIID-1.3.15-RELEASE.zip",
+    "sha256": "c6730f30278d3a149081fb7b141de4b12f6b892e601c8b07bcf1c2e25d0b2fce",
+    "version": "1.3.15",
+    "source": "https://github.com/RehabMan/OS-X-Fake-PCI-ID",
+    "license": "GPL-2.0 (FakePCIID-LICENSE.txt)",
+    "notices": [
+      "FakePCIID-LICENSE.txt"
+    ],
+    "license_id": "GPL-2.0",
+    "redistribution_policy": "source_required",
+    "license_files": [
+      "FakePCIID-LICENSE.txt"
+    ],
+    "release_tag": "2018-1027",
+    "source_archive": "FakePCIID-source.tar.gz",
+    "source_archive_url": "https://github.com/RehabMan/OS-X-Fake-PCI-ID/archive/refs/heads/master.tar.gz",
+    "source_archive_sha256": "92c223da0513322599792f32693b33daf189168cf1f2187a30b87143ce3eaad4"
+  },
+  "NootRX": {
+    "file": "NootRX-1.0.0-RELEASE.zip",
+    "sha256": "66c5a470b5aa54d5b911c29887020939cabe4c9e7221ac0212d12455de54a0df",
+    "version": "1.0.0",
+    "source": "https://github.com/ChefKissInc/NootRX/actions/runs/38080121456",
+    "license": "ChefKiss-Open-Knowledge-License (NootRX-LICENSE.txt)",
+    "notices": [
+      "NootRX-LICENSE.txt"
+    ],
+    "license_id": "ChefKiss-Open-Knowledge-License",
+    "redistribution_policy": "verbatim_only",
+    "license_files": [
+      "NootRX-LICENSE.txt"
+    ],
+    "release_tag": "1.0.0"
+  },
+  "RealtekRTL8100": {
+    "file": "RealtekRTL8100-2.0.1-RELEASE.zip",
+    "sha256": "261168ceddf832fe2a427653f4e1408c16af762bfca35df586545f28937dd598",
+    "version": "2.0.1",
+    "source": "https://github.com/Mieze/RealtekRTL8100",
+    "license": "GPL-2.0-or-later (RealtekRTL8100-GPL.txt, RealtekRTL8100-APPLE_LICENSE.txt)",
+    "notices": [
+      "RealtekRTL8100-GPL.txt",
+      "RealtekRTL8100-APPLE_LICENSE.txt"
+    ],
+    "license_id": "GPL-2.0-or-later",
+    "redistribution_policy": "source_required",
+    "license_files": [
+      "RealtekRTL8100-GPL.txt",
+      "RealtekRTL8100-APPLE_LICENSE.txt"
+    ],
+    "release_tag": "2.0.1",
+    "source_archive": "RealtekRTL8100-source.tar.gz",
+    "source_archive_url": "https://github.com/Mieze/RealtekRTL8100/archive/refs/heads/master.tar.gz",
+    "source_archive_sha256": "17f125d42658ec74725c1902141cb00d99e245ed7afbdbee950b9f942c36a620"
+  },
+  "SATA-unsupported": {
+    "file": "SATA-unsupported-1.0.2-RELEASE.zip",
+    "sha256": "d6713d71dfea71728d3e19870c9910530a7a125b0ac10782441f9d894194a688",
+    "version": "1.0.2",
+    "source": "https://github.com/eason329/AMD-SATA-unsupported",
+    "license": "CC-BY-NC-SA-4.0 (SATA-unsupported-LICENSE.txt)",
+    "notices": [
+      "SATA-unsupported-LICENSE.txt"
+    ],
+    "license_id": "CC-BY-NC-SA-4.0",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "SATA-unsupported-LICENSE.txt"
+    ],
+    "release_tag": "master",
+    "source_archive": "SATA-unsupported-source.tar.gz",
+    "source_archive_url": "https://github.com/eason329/AMD-SATA-unsupported/archive/refs/heads/master.tar.gz",
+    "source_archive_sha256": "30f4175451fa1d9007f443b55fcc9ca9a64410bbbbe0a4fabec87cd10815364e"
+  },
+  "Sinetek-rtsx": {
+    "file": "Sinetek-rtsx-1.0-DEBUG.zip",
+    "sha256": "ff73850a0d187154d8e1868903b1d2863781dcb6ce28441842eeaace05ed91c0",
+    "version": "1.0",
+    "source": "https://github.com/philmb3487/Sinetek-rtsx",
+    "license": "ISC (Sinetek-rtsx-LICENSE.txt)",
+    "notices": [
+      "Sinetek-rtsx-LICENSE.txt"
+    ],
+    "license_id": "ISC",
+    "redistribution_policy": "allowed_with_notices",
+    "license_files": [
+      "Sinetek-rtsx-LICENSE.txt"
+    ],
+    "release_tag": "master",
+    "source_archive": "Sinetek-rtsx-source.tar.gz",
+    "source_archive_url": "https://github.com/philmb3487/Sinetek-rtsx/archive/refs/heads/master.tar.gz",
+    "source_archive_sha256": "e5514cabf1a197d5bce37eed7cc6035d73e72fcace03414b417418a8418031b3"
+  },
+  "VoodooTSCSync": {
+    "file": "VoodooTSCSync-2.0-RELEASE.zip",
+    "sha256": "4e34a7247f96958b4260b0a6aadb8477ec14c83c78a824af9c424f613df9d455",
+    "version": "2.0",
+    "source": "https://github.com/CloverHackyColor/VoodooTSCSync/releases/tag/2.0",
+    "license": "GPL-2.0 (VoodooTSCSync-LICENSE.txt)",
+    "notices": [
+      "VoodooTSCSync-LICENSE.txt"
+    ],
+    "license_id": "GPL-2.0",
+    "redistribution_policy": "source_required",
+    "license_files": [
+      "VoodooTSCSync-LICENSE.txt"
+    ],
+    "release_tag": "2.0",
+    "source_archive": "VoodooTSCSync-source.tar.gz",
+    "source_archive_url": "https://github.com/CloverHackyColor/VoodooTSCSync/archive/refs/heads/master.tar.gz",
+    "source_archive_sha256": "8ccb07882dadccba9b9b36b79a6cb7f3424cb2397acb2e2466dd0873c191b11a"
   }
 }

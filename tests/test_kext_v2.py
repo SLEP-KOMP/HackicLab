@@ -95,12 +95,25 @@ class KextV2Tests(unittest.TestCase):
         self.assertEqual(comp.name, "PhxBringup.kext")
         self.assertEqual(comp.license_id, "MIT-or-GPL-2.0-only")
         self.assertEqual(comp.redistribution_policy, "allowed_with_notices")
-        self.assertEqual(KEXT_DB["NootRX"].redistribution_policy, "blocked")
+        self.assertEqual(KEXT_DB["NootRX"].redistribution_policy, "verbatim_only")
         self.assertEqual(KEXT_DB["NootRX"].license_id,
                          "ChefKiss-Open-Knowledge-License")
-        self.assertEqual(KEXT_DB["FakePCIID"].redistribution_policy, "manual_only")
+        self.assertEqual(KEXT_DB["FakePCIID"].redistribution_policy,
+                         "source_required")
         self.assertEqual(KEXT_DB["AppleIntelE1000e"].redistribution_policy,
-                         "unknown")
+                         "source_required")
+        self.assertEqual(KEXT_DB["RealtekRTL8100"].redistribution_policy,
+                         "source_required")
+        self.assertEqual(KEXT_DB["VoodooTSCSync"].redistribution_policy,
+                         "source_required")
+        self.assertEqual(KEXT_DB["ACPIBatteryManager"].redistribution_policy,
+                         "allowed_with_notices")
+        self.assertEqual(KEXT_DB["SATA-unsupported"].redistribution_policy,
+                         "allowed_with_notices")
+        self.assertEqual(KEXT_DB["Sinetek-rtsx"].redistribution_policy,
+                         "allowed_with_notices")
+        self.assertEqual(KEXT_DB["SATA-unsupported"].bundle_name,
+                         "AMD-SATA-unsupported")
         self.assertEqual(KEXT_DB["IntelMausiEthernet"].license_spdx, "GPL-2.0")
         self.assertEqual(KEXT_DB["IntelMausiEthernet"].redistribution_policy,
                          "source_required")

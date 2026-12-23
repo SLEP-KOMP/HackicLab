@@ -710,9 +710,12 @@ class KextAuditFactsTests(unittest.TestCase):
 
     def test_redistribution_statuses(self):
         self.assertEqual(KEXT_DB["Radeonized"].redistribution, "allowed")
-        self.assertEqual(KEXT_DB["NootRX"].redistribution, "blocked")
+        self.assertEqual(KEXT_DB["NootRX"].redistribution, "conditional")
+        self.assertEqual(KEXT_DB["NootedRed"].redistribution, "blocked")
         self.assertEqual(KEXT_DB["FakePCIID"].redistribution, "conditional")
-        self.assertEqual(KEXT_DB["AppleIntelE1000e"].redistribution, "unverified")
+        self.assertEqual(KEXT_DB["AppleIntelE1000e"].redistribution,
+                         "conditional")
+        self.assertEqual(KEXT_DB["Sinetek-rtsx"].redistribution, "allowed")
 
 
 if __name__ == "__main__":

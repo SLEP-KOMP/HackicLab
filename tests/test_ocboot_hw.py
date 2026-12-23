@@ -191,7 +191,7 @@ class KextSourceRowsTests(unittest.TestCase):
         for legacy in ("ACPIBatteryManager", "BCM5722D", "FakePCIID",
                        "FakePCIID_Intel_HDMI_Audio", "VoodooHDA"):
             self.assertIn(legacy, rows)
-        self.assertEqual(rows["ACPIBatteryManager"][0], "diag.kind_manual")
+        self.assertEqual(rows["ACPIBatteryManager"][0], "diag.kind_builtin")
         self.assertEqual(rows["BCM5722D"][0], "diag.kind_release")
         self.assertEqual(rows["VoodooHDA"][0], "diag.kind_release")
         self.assertIn("RTL812xLucy", rows)
@@ -199,8 +199,8 @@ class KextSourceRowsTests(unittest.TestCase):
         self.assertEqual(rows["RTL812xLucy"][1], "https://github.com/Mieze/RTL812xLucy")
         self.assertEqual(rows["AMFIPass"][0], "diag.kind_direct")
         self.assertEqual(rows["AppleMCEReporterDisabler"][0], "diag.kind_direct")
-        self.assertEqual(rows["RealtekRTL8100"][0], "diag.kind_manual")
-        self.assertEqual(rows["NootRX"][0], "diag.kind_manual")
+        self.assertEqual(rows["RealtekRTL8100"][0], "diag.kind_builtin")
+        self.assertEqual(rows["NootRX"][0], "diag.kind_builtin")
         self.assertEqual(rows["UTBMap"][0], "diag.kind_generated")
         # Либо встроен в офлайн-набор (kind_builtin), либо качается из релизов.
         self.assertIn(rows["AppleALC"][0],

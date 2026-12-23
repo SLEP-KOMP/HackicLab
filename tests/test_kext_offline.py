@@ -82,7 +82,8 @@ class BundledPackTests(unittest.TestCase):
                 self.assertTrue(entry.get("license_id"))
                 self.assertTrue(entry.get("release_tag"))
                 self.assertIn(entry.get("redistribution_policy"),
-                              ("allowed_with_notices", "source_required"))
+                              ("allowed_with_notices", "source_required",
+                               "verbatim_only"))
                 self.assertTrue(entry.get("license_files"))
                 for notice in entry.get("notices", []):
                     self.assertTrue((root / notice).is_file(), f"нет {notice}")
@@ -102,23 +103,33 @@ class BundledPackTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(name, KEXT_DB)
 
-    def test_nootrx_and_rtl8100_are_not_bundled(self):
-        names = ko.available_names()
-        self.assertNotIn("NootRX", names)
-        self.assertNotIn("RealtekRTL8100", names)
+    def test_only_manual_kexts_are_bundled(self):
+        expected = {
+            "ACPIBatteryManager", "AppleIntelE1000e", "FakePCIID", "NootRX",
+            "RealtekRTL8100", "SATA-unsupported", "Sinetek-rtsx",
+            "VoodooTSCSync",
+        }
+        self.assertEqual(ko.available_names(), expected)
+        for name in ("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+                     "Radeonized", "NullArc", "WhateverXe"):
+            self.assertNotIn(name, expected)
 
     def test_usbtoolbox_and_itlwm_are_not_bundled(self):
         names = ko.available_names()
         for name in ("USBToolBox", "itlwm", "AirportItlwm"):
             self.assertNotIn(name, names)
 
-    def test_bundled_p2_kexts_extract(self):
-        names = ko.available_names()
-        cases = (("IntelMausiEthernet", "IntelMausi.kext"),
-                 ("VoodooI2C", "VoodooI2C.kext"),
-                 ("VoodooPS2Controller", "VoodooPS2Controller.kext"))
-        for name in cases:
-            self.assertIn(name[0], names)
+    def test_bundled_manual_kexts_extract(self):
+        cases = (
+            ("ACPIBatteryManager", "ACPIBatteryManager.kext"),
+            ("AppleIntelE1000e", "AppleIntelE1000e.kext"),
+            ("FakePCIID", "FakePCIID.kext"),
+            ("NootRX", "NootRX.kext"),
+            ("RealtekRTL8100", "RealtekRTL8100.kext"),
+            ("SATA-unsupported", "AMD-SATA-unsupported.kext"),
+            ("Sinetek-rtsx", "Sinetek-rtsx.kext"),
+            ("VoodooTSCSync", "VoodooTSCSync.kext"),
+        )
         for name, bundle in cases:
             with self.subTest(name=name):
                 with tempfile.TemporaryDirectory() as tmp:
@@ -127,32 +138,6 @@ class BundledPackTests(unittest.TestCase):
                     self.assertIsNotNone(out)
                     self.assertTrue(
                         (dest / bundle / "Contents" / "Info.plist").is_file())
-
-    def test_bundled_radeonized_extracts_framebuffer_bundle(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            dest = Path(tmp) / "Kexts"
-            out = ko.extract_kext("Radeonized", dest)
-            self.assertIsNotNone(out)
-            self.assertTrue((dest / "RembrandtGPU.kext" / "Contents" / "Info.plist").is_file())
-            self.assertTrue((dest / "RembrandtGPU.kext" / "Contents" / "Resources").is_dir())
-
-    def test_bundled_nullarc_extracts_phxbringup(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            dest = Path(tmp) / "Kexts"
-            out = ko.extract_kext("NullArc", dest)
-            self.assertIsNotNone(out)
-            info = plistlib.loads(
-                (dest / "PhxBringup.kext" / "Contents" / "Info.plist").read_bytes())
-            self.assertEqual(info.get("CFBundleIdentifier"), "org.drip.PhxBringup")
-
-    def test_bundled_whateverxe_extracts_kext_without_dsym(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            dest = Path(tmp) / "Kexts"
-            out = ko.extract_kext("WhateverXe", dest)
-            self.assertIsNotNone(out)
-            self.assertTrue((dest / "WhateverXe.kext" / "Contents" / "Info.plist").is_file())
-            self.assertFalse((dest / "WhateverXe.kext.dSYM").exists())
-            self.assertIn("WhateverXe", ko.available_names())
 
 
 class ExtractTests(unittest.TestCase):

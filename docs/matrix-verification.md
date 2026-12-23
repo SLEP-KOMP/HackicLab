@@ -129,16 +129,15 @@ python tools/ui_check.py --out build/ui-check.json
   целостности сборки (`manifest_ok`).
 - Сборщик берёт кексты из встроенного офлайн-набора
   `hackiclab/assets/kexts/offline` раньше сети (после сверки SHA-256 из
-  `manifest.json`), поэтому матрица проверяет карточки с этими кекстами
-  без обращения к GitHub. В наборе 18 кекстов: базовые Acidanthera,
-  `WhateverXe`, `Radeonized`, `NullArc` и P2-кексты с комплаенсом —
-  `IntelMausiEthernet` (GPL-2.0), `VoodooI2C` (GPL-3.0),
-  `VoodooPS2Controller` (APSL-2.0); для GPL/APSL рядом лежат тексты
-  лицензий и архивы исходников.
-- Не входят в набор: `NootRX`, `RealtekRTL8100` (ручная загрузка, для
-  матрицы — `build/matrix/kexts_manual/`), `USBToolBox` (лицензия кекста
-  не подтверждена), `itlwm`/`AirportItlwm` (GPL-2.0 + Intel firmware,
-  версионные архивы ~15 МБ). Они по-прежнему скачиваются из сети.
+  `manifest.json`). В наборе только 8 ручных кекстов, которые нельзя
+  скачать автоматически: `ACPIBatteryManager`, `AppleIntelE1000e`,
+  `FakePCIID`, `NootRX`, `RealtekRTL8100`, `SATA-unsupported`,
+  `Sinetek-rtsx`, `VoodooTSCSync`; для GPL/APSL/ISC рядом лежат лицензии
+  и исходники. Автоматически скачиваемые кексты (`Lilu`, `VirtualSMC`,
+  `AppleALC` и др.) из набора убраны и качаются с GitHub.
+- Не входят: `NootedRed` (ChefKiss OKL, `blocked`), `USBToolBox`
+  (лицензия кекста не подтверждена), `itlwm`/`AirportItlwm` (GPL-2.0 +
+  Intel firmware, версионные архивы ~15 МБ).
 - Лицензионные поля KEXT_DB (`redistribution_policy`, `license_id`,
   `license_files`, `third_party_licenses`, `source_archive_*`) и
   `manifest.json` проверяются `test_kext_offline.py` и `test_kext_v2.py`.

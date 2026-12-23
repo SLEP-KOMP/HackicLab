@@ -909,13 +909,13 @@ _KEXT_LICENSES = {
     "FakePCIID_Intel_HDMI_Audio": ("GPL-2.0", "https://github.com/RehabMan/OS-X-Fake-PCI-ID", "conditional"),
     "RealtekRTL8100": ("GPL-2.0-or-later", "https://github.com/Mieze/RealtekRTL8100", "conditional"),
     "RealtekRTL8125": ("GPL-2.0", "https://github.com/Mieze/RTL812xLucy", "conditional"),
-    "ACPIBatteryManager": ("APSL-2.0", "https://github.com/RehabMan/OS-X-ACPI-Battery-Driver", "conditional"),
+    "ACPIBatteryManager": ("APSL-2.0", "https://github.com/RehabMan/OS-X-ACPI-Battery-Driver", "allowed"),
     "SATA-unsupported": ("CC-BY-NC-SA-4.0", "https://github.com/eason329/AMD-SATA-unsupported", "conditional"),
-    "NootRX": ("LicenseRef-ChefKiss-OKL", "https://github.com/ChefKissInc/NootRX", "blocked"),
+    "NootRX": ("LicenseRef-ChefKiss-OKL", "https://github.com/ChefKissInc/NootRX", "conditional"),
     "NootedRed": ("LicenseRef-ChefKiss-OKL", "https://github.com/ChefKissInc/NootedRed", "blocked"),
-    "AppleIntelE1000e": ("", "https://github.com/chris1111/AppleIntelE1000e", "unverified"),
-    "Sinetek-rtsx": ("", "https://github.com/philmb3487/Sinetek-rtsx", "unverified"),
-    "VoodooTSCSync": ("", "https://github.com/denskop/VoodooTSCSync", "unverified"),
+    "AppleIntelE1000e": ("GPL-2.0", "https://github.com/chris1111/AppleIntelE1000e", "conditional"),
+    "Sinetek-rtsx": ("ISC", "https://github.com/philmb3487/Sinetek-rtsx", "allowed"),
+    "VoodooTSCSync": ("GPL-2.0", "https://github.com/RehabMan/VoodooTSCSync", "conditional"),
 }
 
 
@@ -1108,9 +1108,11 @@ _KEXT_V2 = {
                                   "AirPortBrcmNIC-Tahoe"),
                       "stability": "beta", "verification_status": "unverified"},
     "NootRX": {"conflicts": ("WhateverGreen",), "stability": "experimental",
-                    "verification_status": "unverified",
+                    "verified_version": "1.0.0",
+                    "verification_status": "verified",
                     "license_id": "ChefKiss-Open-Knowledge-License",
-                    "redistribution_policy": "blocked"},
+                    "redistribution_policy": "verbatim_only",
+                    "license_files": ("NootRX-LICENSE.txt",)},
     "NootedRed": {"conflicts": ("WhateverGreen",), "stability": "stable",
                       "verification_status": "unverified",
                       "license_id": "ChefKiss-Open-Knowledge-License",
@@ -1160,7 +1162,10 @@ _KEXT_V2 = {
             KextComponent("FakePCIID_Intel_HDMI_Audio.kext", "efi",
                           required=False, internal=True),
         ),
-        "stability": "legacy", "verification_status": "unverified"},
+        "stability": "legacy", "verified_version": "1.3.15",
+        "verification_status": "verified",
+        "redistribution_policy": "source_required",
+        "license_files": ("FakePCIID-LICENSE.txt",)},
     "RadeonSensor": {
         "components": (
             KextComponent("RadeonSensor.kext", "efi"),
@@ -1187,7 +1192,11 @@ _KEXT_V2 = {
     "CpuTscSync": {"conflicts": ("AmdTscSync", "VoodooTSCSync")},
     "AmdTscSync": {"conflicts": ("CpuTscSync", "VoodooTSCSync")},
     "VoodooTSCSync": {"conflicts": ("CpuTscSync", "AmdTscSync"),
-                          "stability": "legacy", "selection_mode": "manual"},
+                          "stability": "legacy", "selection_mode": "manual",
+                          "verified_version": "2.0",
+                          "verification_status": "verified",
+                          "redistribution_policy": "source_required",
+                          "license_files": ("VoodooTSCSync-LICENSE.txt",)},
     "IntelMausiEthernet": {
         "verified_version": "1.0.8", "verification_status": "verified",
         "license_files": ("IntelMausiEthernet-LICENSE.txt",),
@@ -1200,6 +1209,26 @@ _KEXT_V2 = {
         "source_archive_url": "https://github.com/acidanthera/VoodooPS2/archive/"
                               "refs/tags/2.3.7.tar.gz",
         "source_archive_sha256": "80f6d4c349ee9f109485b51e941f1386c9f086358d45b63a0be26a37bda8bb70"},
+    "ACPIBatteryManager": {
+        "verified_version": "1.90.1", "verification_status": "verified",
+        "license_files": ("ACPIBatteryManager-LICENSE.txt",)},
+    "AppleIntelE1000e": {
+        "verified_version": "3.3.7", "verification_status": "verified",
+        "redistribution_policy": "source_required",
+        "license_files": ("AppleIntelE1000e-LICENSE.txt",)},
+    "RealtekRTL8100": {
+        "verified_version": "2.0.1", "verification_status": "verified",
+        "redistribution_policy": "source_required",
+        "license_files": ("RealtekRTL8100-GPL.txt",
+                          "RealtekRTL8100-APPLE_LICENSE.txt")},
+    "SATA-unsupported": {
+        "verified_version": "1.0.2", "verification_status": "verified",
+        "bundle_name": "AMD-SATA-unsupported",
+        "redistribution_policy": "allowed_with_notices",
+        "license_files": ("SATA-unsupported-LICENSE.txt",)},
+    "Sinetek-rtsx": {
+        "verified_version": "1.0", "verification_status": "verified",
+        "license_files": ("Sinetek-rtsx-LICENSE.txt",)},
 }
 
 

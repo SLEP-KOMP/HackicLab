@@ -146,7 +146,6 @@ class BuildPageMixin:
         self.kext_upd_btn.setToolTip(tr.t("build.kext_updates_desc"))
         self.kext_upd_btn.clicked.connect(self._check_kext_updates)
         build_row.addWidget(self.kext_upd_btn)
-        self.kext_import_btn = self.options_panel.kext_import_btn
         build_row.addStretch()
         main.addLayout(build_row)
 

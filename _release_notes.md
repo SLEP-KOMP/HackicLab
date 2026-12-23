@@ -55,19 +55,25 @@
 ## Офлайн-набор кекстов и лицензии
 
 Встроенный набор (`hackiclab/assets/kexts/offline`, `manifest.json`)
-вырос до **18 кекстов**; сборщик берёт их из набора раньше сети с
+теперь содержит **только 8 ручных кекстов**, которые нельзя скачать
+автоматически из GitHub-релизов; сборщик берёт их из набора раньше сети с
 обязательной сверкой SHA-256:
 
-- Acidanthera, BSD-3-Clause: `Lilu` 1.7.2, `VirtualSMC` 1.3.8,
-  `WhateverGreen` 1.7.1, `AppleALC` 1.9.8, `NVMeFix` 1.1.3,
-  `RestrictEvents` 1.1.6, `AirportBrcmFixup` 2.2.1, `CPUFriend` 1.3.0,
-  `HibernationFixup` 1.5.4, `FeatureUnlock` 1.1.8, `BrightnessKeys` 1.0.3,
-  `RTCMemoryFixup` 1.0.7;
-- `WhateverXe` 0.9.0 (BSD-3-Clause), `Radeonized` 0.1.1 (MIT + AMD
-  microcode), `NullArc` 0.4.0-alpha (MIT/GPL-2.0);
-- GPL/APSL-кексты с текстами лицензий и архивами исходников:
-  `IntelMausiEthernet` 1.0.8 (GPL-2.0), `VoodooI2C` 2.9.1 (GPL-3.0),
-  `VoodooPS2Controller` 2.3.7 (APSL-2.0; в PlugIns входит `VoodooInput.kext`).
+- `ACPIBatteryManager` 1.90.1 (APSL-2.0), `AppleIntelE1000e` 3.3.7
+  (GPL-2.0), `FakePCIID` 1.3.15 (GPL-2.0), `RealtekRTL8100` 2.0.1
+  (GPL-2.0-or-later), `SATA-unsupported` 1.0.2 (CC-BY-NC-SA-4.0,
+  `AMD-SATA-unsupported.kext`), `Sinetek-rtsx` 1.0 (ISC),
+  `VoodooTSCSync` 2.0 (GPL-2.0) — с текстами лицензий и архивами
+  исходников;
+- `NootRX` 1.0.0 — ChefKiss Open Knowledge License (неизменённая
+  официальная сборка, вложение `NootRX-LICENSE.txt`).
+
+Кексты, которые нормально скачиваются с GitHub (`Lilu`, `VirtualSMC`,
+`WhateverGreen`, `AppleALC`, `NVMeFix`, `RestrictEvents`,
+`AirportBrcmFixup`, `CPUFriend`, `HibernationFixup`, `FeatureUnlock`,
+`BrightnessKeys`, `RTCMemoryFixup`, `WhateverXe`, `Radeonized`, `NullArc`,
+`IntelMausiEthernet`, `VoodooI2C`, `VoodooPS2Controller`), из офлайн-набора
+убраны и снова скачиваются из официальных источников.
 
 Лицензионная модель KEXT_DB: `license_id`, `license_files`,
 `third_party_licenses`, `redistribution_policy`
@@ -76,20 +82,18 @@
 `source_archive_sha256`; для смешанных пакетов лицензия задаётся и на
 уровне `KextComponent`.
 
-Не входят в набор: `NootRX`/`NootedRed` (лицензия ChefKiss OKL,
-`blocked`), `RealtekRTL8100` (лицензия не указана), `USBToolBox`
+Не входят в набор: `NootedRed` (ChefKiss OKL, `blocked`), `USBToolBox`
 (в репозитории кекста нет файла лицензии, MIT только у утилиты
 `USBToolBox/Tool`), `itlwm`/`AirportItlwm` (GPL-2.0 + отдельная лицензия
-Intel iwlwifi firmware, версионные архивы ~15 МБ). Они остаются
-сетевыми или ручными.
+Intel iwlwifi firmware, версионные архивы ~15 МБ).
 
 ## Интерфейс, диагностика и прочее
 
-- Кнопки «Скачать …» для всех ручных кекстов (`NootRX`,
-  `RealtekRTL8100`, `AppleIntelE1000e`, `FakePCIID`, `ACPIBatteryManager`,
-  `SATA-unsupported`, `Sinetek-rtsx`, `VoodooTSCSync`) — на странице
-  ручной сборки и в мастере автосборки; каждая открывает официальную
-  страницу загрузки.
+- Все ручные кексты (`NootRX`, `RealtekRTL8100`, `AppleIntelE1000e`,
+  `FakePCIID`, `ACPIBatteryManager`, `SATA-unsupported`, `Sinetek-rtsx`,
+  `VoodooTSCSync`) перенесены в офлайн-набор, поэтому блок «Кексты, которых
+  нет в релизах» с кнопками «Скачать …» и «Импортировать кекст…» убран из
+  интерфейса автоматической и ручной сборки.
 - Диалог «Источники кекстов»: `RTL812xLucy`, ручные и прямые ссылки
   помечаются корректно; встроенные кексты — «встроен в программу
   (офлайн-набор)».
@@ -118,20 +122,20 @@ Ethernet (I350, Intel 10GbE, RTL8100, Killer E2600/E3000/E3100X и др.),
 ## Проверено
 
 - `ruff check hackiclab tests tools` — чисто.
-- Точечные тесты: `test_kext_offline.py` 15/15, `test_kext_v2.py` 8/8,
+- Точечные тесты: `test_kext_offline.py` 12/12, `test_kext_v2.py` 8/8,
   `test_kexts.py` 68/68, `test_ocboot_hw.py` 14/14, `test_integrity.py`
   6/6, `test_kext_order.py` 8/8, `test_kext_manual.py` 14/14,
-  `test_configs.py` 21/21, `test_options_panel.py` 14/14.
+  `test_options_panel.py` 13/13, `test_validate_ui.py` 10/10.
 - Быстрый матричный срез `python tools/matrix_check.py --quick` — 94/94 OK
-  (187 с) после расширения каталога; CI `tests` на `3174a5a` и `10d18bf`
-  — success.
+  (189 с) после переноса ручных кекстов в набор и удаления блока кнопок;
+  CI `tests` на `3174a5a` и `10d18bf` — success.
 - Сборки `HackicLab_1.7.0.0_windows_x64.zip` (SHA-256
-  `91ecc6ea0b39ea6b49413ce4dbcc3a3152b1b6d9300d124a33cab8dbf67c1e61`)
+  `261be95f7b6abc88b56e58a1b7c267b200d1906ffa0c30aac6badcc5077617fe`)
   и `HackicLab_1.7.0.0_windows_x64_setup.exe` (SHA-256
-  `b93212f97f08fea3e9423cc44c6cee28cc0c7f77d8df0a784eeefdfe1f97939d`)
+  `6aa7af57efa203ba57575cb8a3584e8f0b1e667bbc1097df372b9d887d9b88b7`)
   пересобраны локально 24.12.2026; `--check-i18n` у собранного EXE —
-  код 0; офлайн-набор (18 кекстов, включая P2-исходники и лицензии)
-  проверен внутри onedir-сборки.
+  код 0; офлайн-набор (8 ручных кекстов, лицензии и исходники)
+  проверен внутри onedir-сборки и ZIP (25 файлов).
 
 Лицензия MIT. Вопросы и железо для каталога — в обсуждениях группы:
 ВКонтакте https://vk.ru/hackiclab и Telegram https://t.me/+1i2afjeSEoxMTEy.
