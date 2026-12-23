@@ -314,9 +314,12 @@ class DiagnosticsUiTests(unittest.TestCase):
                 kinds = [table.item(r, 1).text() for r in range(table.rowCount())]
                 names = [table.item(r, 0).text() for r in range(table.rowCount())]
                 from hackiclab.i18n import tr
-                manual = kinds[names.index("NootRX")]
-                self.assertEqual(manual, tr.t("diag.kind_manual"))
-                self.assertNotEqual(manual, tr.t("diag.kind_release"))
+                # NootRX теперь лежит в офлайн-наборе, поэтому в таблице
+                # источников он отмечается как встроенный, а не ручной.
+                builtin = kinds[names.index("NootRX")]
+                self.assertEqual(builtin, tr.t("diag.kind_builtin"))
+                self.assertNotEqual(builtin, tr.t("diag.kind_release"))
+                self.assertNotEqual(builtin, tr.t("diag.kind_manual"))
             finally:
                 dialog.deleteLater()
         finally:
