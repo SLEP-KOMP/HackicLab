@@ -9,11 +9,16 @@
 В набор входят только кексты с разрешающей лицензией и реальным спросом
 базы:
 
+- Acidanthera (BSD-3-Clause): ``Lilu``, ``VirtualSMC``, ``WhateverGreen``,
+  ``AppleALC``, ``NVMeFix``, ``RestrictEvents``, ``AirportBrcmFixup``,
+  ``CPUFriend``, ``HibernationFixup``, ``FeatureUnlock``, ``BrightnessKeys``;
+- ``WhateverXe`` — BSD-3-Clause;
 - ``Radeonized`` (RembrandtGPU.kext) — MIT + AMD microcode (LICENSE.amdgpu);
 - ``NullArc`` (PhxBringup.kext) — MIT/GPL-2.0.
 
 ``NootRX`` (автор против зеркал) и ``RealtekRTL8100`` (лицензия не
-указана) сюда не входят — они остаются ручной загрузкой.
+указана) сюда не входят — они остаются ручной загрузкой. Кексты под
+GPL/APSL без готовых релизов и с условиями также не встраиваются.
 """
 
 from __future__ import annotations

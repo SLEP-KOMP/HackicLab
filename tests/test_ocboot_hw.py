@@ -205,8 +205,10 @@ class KextSourceRowsTests(unittest.TestCase):
         # Либо встроен в офлайн-набор (kind_builtin), либо качается из релизов.
         self.assertIn(rows["AppleALC"][0],
                       ("diag.kind_builtin", "diag.kind_release"))
+        self.assertIn(rows["RestrictEvents"][0],
+                      ("diag.kind_builtin", "diag.kind_release"))
         # Кекст не из офлайн-набора: должен остаться обычным релизом.
-        self.assertEqual(rows["RestrictEvents"][0], "diag.kind_release")
+        self.assertEqual(rows["DebugEnhancer"][0], "diag.kind_release")
 
 
 class OcbootCatalogTests(unittest.TestCase):
