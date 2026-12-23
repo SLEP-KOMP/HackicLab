@@ -13,13 +13,20 @@
   ``AppleALC``, ``NVMeFix``, ``RestrictEvents``, ``AirportBrcmFixup``,
   ``CPUFriend``, ``HibernationFixup``, ``FeatureUnlock``, ``BrightnessKeys``,
   ``RTCMemoryFixup``;
+- ``IntelMausiEthernet`` — GPL-2.0, рядом лежат лицензия и исходники;
+- ``VoodooI2C`` — GPL-3.0, рядом лежат лицензия и исходники;
+- ``VoodooPS2Controller`` — APSL-2.0 (в PlugIns входит ``VoodooInput.kext``),
+  рядом лежат лицензия и исходники;
 - ``WhateverXe`` — BSD-3-Clause;
 - ``Radeonized`` (RembrandtGPU.kext) — MIT + AMD microcode (LICENSE.amdgpu);
 - ``NullArc`` (PhxBringup.kext) — MIT/GPL-2.0.
 
 ``NootRX`` (автор против зеркал) и ``RealtekRTL8100`` (лицензия не
-указана) сюда не входят — они остаются ручной загрузкой. Кексты под
-GPL/APSL без готовых релизов и с условиями также не встраиваются.
+указана) сюда не входят — они остаются ручной загрузкой. ``USBToolBox``
+не входит: у репозитория кекста нет подтверждённой лицензии (MIT только у
+утилиты ``USBToolBox/Tool``). ``itlwm`` и ``AirportItlwm`` (GPL-2.0 +
+отдельная лицензия Intel iwlwifi firmware) остаются сетевыми: релизы
+версионные, по архиву ~15 МБ на macOS.
 """
 
 from __future__ import annotations

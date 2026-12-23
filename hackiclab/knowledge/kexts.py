@@ -886,7 +886,22 @@ _KEXT_LICENSES = {
                        "allowed"),
     "RTCMemoryFixup": ("BSD-3-Clause", "https://github.com/acidanthera/RTCMemoryFixup",
                        "allowed"),
-    "USBToolBox": ("MIT", "https://github.com/USBToolBox/kext", "allowed"),
+    "IntelMausiEthernet": ("GPL-2.0", "https://github.com/acidanthera/IntelMausi",
+                           "conditional"),
+    "VoodooI2C": ("GPL-3.0", "https://github.com/VoodooI2C/VoodooI2C", "conditional"),
+    "VoodooI2CHID": ("GPL-3.0", "https://github.com/VoodooI2C/VoodooI2C", "conditional"),
+    "VoodooI2CSynaptics": ("GPL-3.0", "https://github.com/VoodooI2C/VoodooI2C",
+                           "conditional"),
+    "VoodooI2CELAN": ("GPL-3.0", "https://github.com/VoodooI2C/VoodooI2C", "conditional"),
+    "VoodooGPIO": ("GPL-3.0", "https://github.com/VoodooI2C/VoodooI2C", "conditional"),
+    "VoodooPS2Controller": ("APSL-2.0", "https://github.com/acidanthera/VoodooPS2",
+                            "allowed"),
+    "itlwm": ("GPL-2.0", "https://github.com/OpenIntelWireless/itlwm", "conditional"),
+    "AirportItlwm": ("GPL-2.0", "https://github.com/OpenIntelWireless/itlwm",
+                     "conditional"),
+    # В репозитории USBToolBox/kext нет файла лицензии (GitHub license=null);
+    # MIT относится к утилите USBToolBox/Tool, а не к самому кексту.
+    "USBToolBox": ("", "https://github.com/USBToolBox/kext", "unverified"),
     "WhateverXe": ("BSD-3-Clause", "https://github.com/b00t0x/WhateverXe", "allowed"),
     "Radeonized": ("MIT", "https://github.com/FranciumOS-org/Radeonized", "allowed"),
     "NullArc": ("MIT", "https://github.com/luuumi-dev/nullarc", "allowed"),
@@ -1128,9 +1143,11 @@ _KEXT_V2 = {
     "VoodooHDA": {"conflicts": ("AppleALC",), "stability": "legacy",
                       "verification_status": "unverified"},
     "AirportItlwm": {"conflicts": ("itlwm", "ForbiddenItlwm"),
-                         "stability": "stable", "verification_status": "unverified"},
+                         "stability": "stable", "verification_status": "unverified",
+                         "third_party_licenses": ("Intel-iwlwifi-firmware",)},
     "itlwm": {"conflicts": ("AirportItlwm", "ForbiddenItlwm"),
-                  "stability": "stable", "verification_status": "unverified"},
+                  "stability": "stable", "verification_status": "unverified",
+                  "third_party_licenses": ("Intel-iwlwifi-firmware",)},
     "ForbiddenItlwm": {"conflicts": ("AirportItlwm", "itlwm"),
                            "stability": "experimental",
                            "verification_status": "unverified"},
@@ -1156,7 +1173,12 @@ _KEXT_V2 = {
             KextComponent("VoodooGPIO.kext", "efi", required=False, internal=True),
             KextComponent("VoodooI2CHID.kext", "efi", required=False, internal=True),
         ),
-        "stability": "stable", "verification_status": "unverified"},
+        "stability": "stable", "verified_version": "2.9.1",
+        "verification_status": "verified",
+        "license_files": ("VoodooI2C-LICENSE.txt",),
+        "source_archive_url": "https://github.com/VoodooI2C/VoodooI2C/archive/"
+                              "refs/tags/v2.9.1.tar.gz",
+        "source_archive_sha256": "c989ef00c696e00bcb27f0cc93751e1ece9b0ec07a871988ffd2bedab3370caa"},
     "USBInjectAll": {"conflicts": ("USBToolBox",), "stability": "legacy"},
     "USBToolBox": {"conflicts": ("USBInjectAll",), "stability": "stable",
                        "verification_status": "verified"},
@@ -1166,6 +1188,18 @@ _KEXT_V2 = {
     "AmdTscSync": {"conflicts": ("CpuTscSync", "VoodooTSCSync")},
     "VoodooTSCSync": {"conflicts": ("CpuTscSync", "AmdTscSync"),
                           "stability": "legacy", "selection_mode": "manual"},
+    "IntelMausiEthernet": {
+        "verified_version": "1.0.8", "verification_status": "verified",
+        "license_files": ("IntelMausiEthernet-LICENSE.txt",),
+        "source_archive_url": "https://github.com/acidanthera/IntelMausi/archive/"
+                              "refs/tags/1.0.8.tar.gz",
+        "source_archive_sha256": "ca07832b25f541528f5ead890dc2a28b3a908c9f344a08314e456e811eb3e9ad"},
+    "VoodooPS2Controller": {
+        "verified_version": "2.3.7", "verification_status": "verified",
+        "license_files": ("VoodooPS2Controller-LICENSE.txt",),
+        "source_archive_url": "https://github.com/acidanthera/VoodooPS2/archive/"
+                              "refs/tags/2.3.7.tar.gz",
+        "source_archive_sha256": "80f6d4c349ee9f109485b51e941f1386c9f086358d45b63a0be26a37bda8bb70"},
 }
 
 

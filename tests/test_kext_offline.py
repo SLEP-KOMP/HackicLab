@@ -81,14 +81,19 @@ class BundledPackTests(unittest.TestCase):
                 self.assertTrue(entry.get("version"))
                 self.assertTrue(entry.get("license_id"))
                 self.assertTrue(entry.get("release_tag"))
-                self.assertEqual(entry.get("redistribution_policy"),
-                                 "allowed_with_notices")
+                self.assertIn(entry.get("redistribution_policy"),
+                              ("allowed_with_notices", "source_required"))
                 self.assertTrue(entry.get("license_files"))
                 for notice in entry.get("notices", []):
                     self.assertTrue((root / notice).is_file(), f"нет {notice}")
                 for lic_file in entry.get("license_files", []):
                     self.assertTrue((root / lic_file).is_file(),
                                     f"нет {lic_file}")
+                if entry.get("source_archive"):
+                    src = root / entry["source_archive"]
+                    self.assertTrue(src.is_file(), f"нет {src}")
+                    self.assertEqual(ko.sha256_file(src),
+                                     entry.get("source_archive_sha256"))
 
     def test_bundled_entries_are_known_kexts(self):
         from hackiclab.knowledge.kexts import KEXT_DB
@@ -101,6 +106,27 @@ class BundledPackTests(unittest.TestCase):
         names = ko.available_names()
         self.assertNotIn("NootRX", names)
         self.assertNotIn("RealtekRTL8100", names)
+
+    def test_usbtoolbox_and_itlwm_are_not_bundled(self):
+        names = ko.available_names()
+        for name in ("USBToolBox", "itlwm", "AirportItlwm"):
+            self.assertNotIn(name, names)
+
+    def test_bundled_p2_kexts_extract(self):
+        names = ko.available_names()
+        cases = (("IntelMausiEthernet", "IntelMausi.kext"),
+                 ("VoodooI2C", "VoodooI2C.kext"),
+                 ("VoodooPS2Controller", "VoodooPS2Controller.kext"))
+        for name in cases:
+            self.assertIn(name[0], names)
+        for name, bundle in cases:
+            with self.subTest(name=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    dest = Path(tmp) / "Kexts"
+                    out = ko.extract_kext(name, dest)
+                    self.assertIsNotNone(out)
+                    self.assertTrue(
+                        (dest / bundle / "Contents" / "Info.plist").is_file())
 
     def test_bundled_radeonized_extracts_framebuffer_bundle(self):
         with tempfile.TemporaryDirectory() as tmp:

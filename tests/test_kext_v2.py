@@ -101,6 +101,20 @@ class KextV2Tests(unittest.TestCase):
         self.assertEqual(KEXT_DB["FakePCIID"].redistribution_policy, "manual_only")
         self.assertEqual(KEXT_DB["AppleIntelE1000e"].redistribution_policy,
                          "unknown")
+        self.assertEqual(KEXT_DB["IntelMausiEthernet"].license_spdx, "GPL-2.0")
+        self.assertEqual(KEXT_DB["IntelMausiEthernet"].redistribution_policy,
+                         "source_required")
+        self.assertEqual(KEXT_DB["VoodooI2C"].license_spdx, "GPL-3.0")
+        self.assertEqual(KEXT_DB["VoodooI2C"].redistribution_policy,
+                         "source_required")
+        self.assertEqual(KEXT_DB["VoodooPS2Controller"].license_spdx, "APSL-2.0")
+        self.assertEqual(KEXT_DB["VoodooPS2Controller"].redistribution_policy,
+                         "allowed_with_notices")
+        self.assertIn("Intel-iwlwifi-firmware",
+                      KEXT_DB["itlwm"].third_party_licenses)
+        self.assertIn("Intel-iwlwifi-firmware",
+                      KEXT_DB["AirportItlwm"].third_party_licenses)
+        self.assertEqual(KEXT_DB["USBToolBox"].redistribution_policy, "unknown")
         for name, entry in KEXT_DB.items():
             with self.subTest(name=name):
                 self.assertIn(entry.redistribution_policy, allowed)
