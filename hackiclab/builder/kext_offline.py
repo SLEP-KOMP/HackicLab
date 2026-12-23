@@ -11,7 +11,8 @@
 
 - Acidanthera (BSD-3-Clause): ``Lilu``, ``VirtualSMC``, ``WhateverGreen``,
   ``AppleALC``, ``NVMeFix``, ``RestrictEvents``, ``AirportBrcmFixup``,
-  ``CPUFriend``, ``HibernationFixup``, ``FeatureUnlock``, ``BrightnessKeys``;
+  ``CPUFriend``, ``HibernationFixup``, ``FeatureUnlock``, ``BrightnessKeys``,
+  ``RTCMemoryFixup``;
 - ``WhateverXe`` — BSD-3-Clause;
 - ``Radeonized`` (RembrandtGPU.kext) — MIT + AMD microcode (LICENSE.amdgpu);
 - ``NullArc`` (PhxBringup.kext) — MIT/GPL-2.0.

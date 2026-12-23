@@ -110,5 +110,13 @@
     "source": "https://github.com/acidanthera/BrightnessKeys/releases/tag/1.0.3",
     "license": "BSD-3-Clause (BrightnessKeys-LICENSE.txt)",
     "notices": ["BrightnessKeys-LICENSE.txt"]
+  },
+  "RTCMemoryFixup": {
+    "file": "RTCMemoryFixup-1.0.7-RELEASE.zip",
+    "sha256": "defcf370970ec8cdce59c607d9ec95b10f730012c3fce05076eae9dfb387e94a",
+    "version": "1.0.7",
+    "source": "https://github.com/acidanthera/RTCMemoryFixup/releases/tag/1.0.7",
+    "license": "BSD-3-Clause (RTCMemoryFixup-LICENSE.txt)",
+    "notices": ["RTCMemoryFixup-LICENSE.txt"]
   }
 }
