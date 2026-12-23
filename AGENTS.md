@@ -18,6 +18,43 @@
 его в подходящий миксин по названию. Новые UI-функции — сразу с переводами
 в `i18n.py` (RU и EN) и прогоном тестов.
 
+## KEXT_DB, лицензии и офлайн-набор кекстов
+
+- `hackiclab/knowledge/kexts.py` — `KEXT_DB` (v2): `source_type`,
+  `selection_mode`, `components`, `dependencies`, `conflicts`, `load_after`,
+  `darwin_min/max`, `verified_version`, `verification_status`, `source_commit`.
+- Лицензионная модель: `_KEXT_LICENSES` задаёт `(SPDX, URL, статус)`
+  (`allowed` / `conditional` / `blocked` / `unverified`), `_apply_licenses()`
+  раскладывает это в `license_spdx`, `license_url`, `redistribution`,
+  `license_id` и `redistribution_policy` (`allowed_with_notices`,
+  `source_required`, `verbatim_only`, `manual_only`, `blocked`, `unknown`).
+  Смешанные пакеты описывают лицензию и на уровне `KextComponent`
+  (`license_id`, `redistribution_policy`); сторонние компоненты —
+  в `third_party_licenses`, исходники для GPL/APSL — в
+  `source_archive_url`/`source_archive_sha256`.
+- Встроенный набор лежит в `hackiclab/assets/kexts/offline/` и описан
+  `manifest.json` (поля: `file`, `sha256`, `version`, `release_tag`,
+  `source`, `license`, `license_id`, `redistribution_policy`,
+  `license_files`, `notices`, для GPL/APSL — `source_archive`,
+  `source_archive_url`, `source_archive_sha256`). Сборщик берёт архив из
+  набора раньше сети после сверки SHA-256.
+- В наборе: Acidanthera BSD-3-Clause (`Lilu`, `VirtualSMC`,
+  `WhateverGreen`, `AppleALC`, `NVMeFix`, `RestrictEvents`,
+  `AirportBrcmFixup`, `CPUFriend`, `HibernationFixup`, `FeatureUnlock`,
+  `BrightnessKeys`, `RTCMemoryFixup`), `WhateverXe`, `Radeonized`,
+  `NullArc`, а также GPL/APSL-кексты с лицензиями и архивами исходников:
+  `IntelMausiEthernet` (GPL-2.0), `VoodooI2C` (GPL-3.0),
+  `VoodooPS2Controller` (APSL-2.0, в PlugIns входит `VoodooInput.kext`).
+- Не входят в набор: `NootRX`/`NootedRed` (ChefKiss OKL, `blocked`),
+  `RealtekRTL8100` (лицензия не указана), `USBToolBox` (в репозитории
+  кекста нет файла лицензии, MIT только у `USBToolBox/Tool`),
+  `itlwm`/`AirportItlwm` (GPL-2.0 + отдельная лицензия Intel iwlwifi
+  firmware, архивы ~15 МБ на версию macOS). Они остаются сетевыми/ручными.
+- При добавлении кекста в набор обновить `manifest.json`,
+  `_KEXT_V2`/`_KEXT_LICENSES`, описание в `kext_offline.py` и тесты
+  `test_kext_offline.py`, `test_kext_v2.py`, `test_ocboot_hw.py`.
+  Сборщик пишет `EFI/OC/kext-install-manifest.json` (`schema_version: 2`).
+
 ## Тесты
 
 Тесты запускаются блоками, каждый модуль — в отдельном процессе. Это

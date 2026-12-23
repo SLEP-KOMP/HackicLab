@@ -122,6 +122,32 @@ python tools/ui_check.py --out build/ui-check.json
 7. `ocvalidate` (без `Missing key`), структурный аудит, анализатор,
    манифест целостности.
 
+## Кексты, лицензии и офлайн-набор
+
+- `kexts_missing` — жёсткий провал: кекст из `Kernel/Add` должен реально
+  оказаться в `EFI/OC/Kexts`; дополнительно проверяется манифест
+  целостности сборки (`manifest_ok`).
+- Сборщик берёт кексты из встроенного офлайн-набора
+  `hackiclab/assets/kexts/offline` раньше сети (после сверки SHA-256 из
+  `manifest.json`), поэтому матрица проверяет карточки с этими кекстами
+  без обращения к GitHub. В наборе 18 кекстов: базовые Acidanthera,
+  `WhateverXe`, `Radeonized`, `NullArc` и P2-кексты с комплаенсом —
+  `IntelMausiEthernet` (GPL-2.0), `VoodooI2C` (GPL-3.0),
+  `VoodooPS2Controller` (APSL-2.0); для GPL/APSL рядом лежат тексты
+  лицензий и архивы исходников.
+- Не входят в набор: `NootRX`, `RealtekRTL8100` (ручная загрузка, для
+  матрицы — `build/matrix/kexts_manual/`), `USBToolBox` (лицензия кекста
+  не подтверждена), `itlwm`/`AirportItlwm` (GPL-2.0 + Intel firmware,
+  версионные архивы ~15 МБ). Они по-прежнему скачиваются из сети.
+- Лицензионные поля KEXT_DB (`redistribution_policy`, `license_id`,
+  `license_files`, `third_party_licenses`, `source_archive_*`) и
+  `manifest.json` проверяются `test_kext_offline.py` и `test_kext_v2.py`.
+  При добавлении кекста в набор: скачать релиз и лицензию (+ исходники
+  для GPL/APSL), проверить SHA-256, обновить `manifest.json`, `_KEXT_V2`,
+  `_KEXT_LICENSES`, описание в `kext_offline.py` и тесты, затем
+  `python -m unittest discover -s tests -t tests -p "test_kext_offline.py"`
+  и `python tools/matrix_check.py --quick`.
+
 ## Графическое меню и звук: важные детали
 
 - Звук загрузчика (`BuildOptions.audio_dxe=True`) теперь включает копирование
