@@ -8,9 +8,49 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 THEME_NAME = "Acidanthera"
+
+
+@dataclass(frozen=True)
+class RemoteTheme:
+    """Современная сторонняя тема OpenCanopy, скачиваемая с GitHub."""
+
+    variant: str
+    ru: str
+    en: str
+    archive_url: str
+    folder: str
+    source_url: str
+    license: str
+
+
+#: Проверенные современные темы сообщества. Файлы не встраиваем в программу:
+#: приложение скачивает их из исходного репозитория по запросу пользователя.
+REMOTE_VARIANTS: tuple[RemoteTheme, ...] = (
+    RemoteTheme(
+        variant="Modern\\Tahoe",
+        ru="Tahoe 26 — современное меню в стиле macOS 26",
+        en="Tahoe 26 — modern macOS 26-style menu",
+        archive_url=("https://codeload.github.com/xtomasnemec/OpenCore-26/"
+                     "zip/refs/heads/main"),
+        folder="OpenCore-26",
+        source_url="https://github.com/xtomasnemec/OpenCore-26",
+        license="CC-BY-NC-SA-4.0",
+    ),
+    RemoteTheme(
+        variant="Blackosx\\BsxM1",
+        ru="BsxM1 — популярное минималистичное меню (Blackosx)",
+        en="BsxM1 — popular minimalist menu (Blackosx)",
+        archive_url=("https://codeload.github.com/blackosx/BsxM1/"
+                     "zip/refs/heads/main"),
+        folder="Blackosx/BsxM1",
+        source_url="https://github.com/blackosx/BsxM1",
+        license="Blackosx custom theme",
+    ),
+)
 
 #: (вариант, подпись RU, подпись EN)
 VARIANTS: tuple[tuple[str, str, str], ...] = (
@@ -29,15 +69,41 @@ _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
 def variant_ids() -> tuple[str, ...]:
-    """Полные идентификаторы вариантов: «Acidanthera\\GoldenGate»."""
+    """Официальные варианты Acidanthera (для совместимости и матрицы)."""
     return tuple(f"{THEME_NAME}\\{name}" for name, _ru, _en in VARIANTS)
+
+
+def catalog() -> list[tuple[str, str, str]]:
+    """Все доступные темы: (полный id, подпись RU, подпись EN)."""
+    out = [(f"{THEME_NAME}\\{name}", ru, en) for name, ru, en in VARIANTS]
+    out.extend((item.variant, item.ru, item.en) for item in REMOTE_VARIANTS)
+    return out
+
+
+def all_variant_ids() -> tuple[str, ...]:
+    """Полные id всех тем, включая современные сторонние."""
+    return tuple(item[0] for item in catalog())
+
+
+def remote_spec(variant: str) -> RemoteTheme | None:
+    """Описание современной темы или None для встроенного варианта."""
+    wanted = str(variant or "").replace("/", "\\").strip("\\")
+    for item in REMOTE_VARIANTS:
+        if item.variant == wanted:
+            return item
+    return None
+
+
+def is_remote(variant: str) -> bool:
+    return remote_spec(variant) is not None
 
 
 def variant_label(variant: str, lang: str = "ru") -> str:
     """Человеческая подпись варианта по id или короткому имени."""
     short = short_name(variant)
-    for name, ru, en in VARIANTS:
-        if name == short:
+    full = picker_variant(variant)
+    for item_variant, ru, en in catalog():
+        if item_variant == full or short_name(item_variant) == short:
             return en if str(lang).startswith("en") else ru
     return short
 
@@ -47,24 +113,64 @@ def short_name(variant: str) -> str:
     return (variant or "").replace("/", "\\").split("\\")[-1]
 
 
+def split_variant(variant: str) -> tuple[str, str]:
+    """«Vendor\\Theme» → (Vendor, Theme); короткое имя — вендор Acidanthera."""
+    raw = str(variant or "").replace("/", "\\").strip("\\")
+    if not raw:
+        return "", ""
+    if "\\" in raw:
+        vendor, name = raw.split("\\", 1)
+        return vendor, name
+    return THEME_NAME, raw
+
+
 def picker_variant(variant: str) -> str:
     """Значение для Misc → Boot → PickerVariant."""
-    return f"{THEME_NAME}\\{short_name(variant)}" if variant else ""
+    raw = str(variant or "").replace("/", "\\").strip("\\")
+    if not raw:
+        return ""
+    if "\\" in raw:
+        return raw
+    return f"{THEME_NAME}\\{raw}"
 
 
 def variant_dir(resources: Path, variant: str) -> Path:
-    """Папка варианта внутри EFI/OC/Resources."""
-    return Path(resources) / "Image" / THEME_NAME / short_name(variant)
+    """Папка варианта внутри EFI/OC/Resources/Image/<Vendor>/<Theme>."""
+    vendor, name = split_variant(variant)
+    if not vendor or not name:
+        return Path(resources) / "Image"
+    return Path(resources) / "Image" / vendor / name
 
 
 def available(resources: Path) -> list[str]:
     """Какие варианты реально лежат в Resources (полные id)."""
     out: list[str] = []
-    for name, _ru, _en in VARIANTS:
-        folder = Path(resources) / "Image" / THEME_NAME / name
+    for variant in all_variant_ids():
+        folder = variant_dir(resources, variant)
         if folder.is_dir() and any(folder.iterdir()):
-            out.append(f"{THEME_NAME}\\{name}")
+            out.append(variant)
     return out
+
+
+def prune_image(resources: Path, keep: set[str], *, protect: set[str] | None = None) -> None:
+    """Оставляет в Resources/Image только перечисленные варианты тем."""
+    import shutil
+
+    image = Path(resources) / "Image"
+    if not image.is_dir():
+        return
+    keep_pairs = {split_variant(item) for item in (keep or set())}
+    keep_pairs |= {split_variant(item) for item in (protect or set())}
+    for vendor_dir in list(image.iterdir()):
+        if not vendor_dir.is_dir():
+            continue
+        for theme_dir in list(vendor_dir.iterdir()):
+            if not theme_dir.is_dir():
+                continue
+            if (vendor_dir.name, theme_dir.name) not in keep_pairs:
+                shutil.rmtree(str(theme_dir), ignore_errors=True)
+        if not any(vendor_dir.iterdir()):
+            vendor_dir.rmdir()
 
 
 def extract_png(icns_path: Path) -> bytes | None:

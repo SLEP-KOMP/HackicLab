@@ -25,6 +25,34 @@ class ThemeCatalogTests(unittest.TestCase):
         self.assertIn("Acidanthera\\GoldenGate", ids)
         self.assertEqual(len(ids), 3)
 
+    def test_catalog_includes_modern_themes(self):
+        all_ids = themes.all_variant_ids()
+        self.assertIn("Modern\\Tahoe", all_ids)
+        self.assertIn("Blackosx\\BsxM1", all_ids)
+        self.assertEqual(len(all_ids), 5)
+        self.assertTrue(themes.is_remote("Modern\\Tahoe"))
+        self.assertFalse(themes.is_remote("Acidanthera\\GoldenGate"))
+
+    def test_variant_dir_for_modern_theme(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = themes.variant_dir(Path(tmp), "Modern\\Tahoe")
+            self.assertEqual(folder, Path(tmp) / "Image" / "Modern" / "Tahoe")
+            self.assertEqual(themes.picker_variant("Modern/Tahoe"), "Modern\\Tahoe")
+
+    def test_prune_image_keeps_only_selected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for vendor, name in (("Acidanthera", "GoldenGate"),
+                                 ("Acidanthera", "Syrah"),
+                                 ("Modern", "Tahoe")):
+                folder = root / "Image" / vendor / name
+                folder.mkdir(parents=True)
+                (folder / "HardDrive.icns").write_bytes(_icns())
+            themes.prune_image(root, {"Modern\\Tahoe"})
+            self.assertTrue((root / "Image" / "Modern" / "Tahoe").is_dir())
+            self.assertFalse((root / "Image" / "Acidanthera" / "GoldenGate").exists())
+            self.assertFalse((root / "Image" / "Acidanthera" / "Syrah").exists())
+
     def test_picker_variant_accepts_short_and_full(self):
         self.assertEqual(themes.picker_variant("GoldenGate"),
                          "Acidanthera\\GoldenGate")
@@ -88,7 +116,7 @@ class ThemeCardsTests(unittest.TestCase):
     def test_select_all_checks_every_variant(self):
         cards = self._cards()
         cards.select_all()
-        self.assertEqual(cards.selection(), set(themes.variant_ids()))
+        self.assertEqual(cards.selection(), set(themes.all_variant_ids()))
 
 
 class ThemeConfigTests(unittest.TestCase):

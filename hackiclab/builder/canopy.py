@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import tarfile
+import zipfile
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -104,11 +105,16 @@ def missing_parts(resources: Optional[Path], variant: str = "GoldenGate") -> lis
     """Чего не хватает в Resources: шрифтов, иконок темы, подписей."""
     if resources is None:
         return ["Resources"]
+    from ..knowledge import themes
+
     root = Path(resources)
     missing = [item for item in REQUIRED_FILES if not (root / item).is_file()]
-    theme = root / "Image" / "Acidanthera" / variant
+    theme = themes.variant_dir(root, variant)
     if not (theme.is_dir() and any(theme.iterdir())):
-        missing.append("Image/Acidanthera/" + variant)
+        try:
+            missing.append(theme.relative_to(root).as_posix())
+        except ValueError:
+            missing.append(str(theme))
     labels = root / "Label"
     if not (labels.is_dir() and any(labels.glob("*.lbl"))):
         missing.append("Label")
@@ -142,6 +148,8 @@ def ensure_resources(dest: Path, log: Optional[Callable[[str], None]] = None,
     elif log:
         log("Resources: беру из кэша")
     try:
+        if dest.resolve() == cache.resolve():
+            return count_files(dest)
         if dest.exists():
             shutil.rmtree(str(dest), ignore_errors=True)
         shutil.copytree(str(cache), str(dest))
@@ -150,4 +158,77 @@ def ensure_resources(dest: Path, log: Optional[Callable[[str], None]] = None,
             log(f"Resources: скопировать не удалось ({exc})")
         return 0
     return count_files(dest)
+
+
+def ensure_theme(variant: str, resources: Optional[Path] = None,
+                 log: Optional[Callable[[str], None]] = None,
+                 downloader: Optional[Callable[[str], bytes]] = None) -> int:
+    """Скачивает современную стороннюю тему в Resources/Image/<Vendor>/<Theme>.
+
+    Файлы темы хранятся в кэше приложения и копируются в EFI только если
+    пользователь выбрал эту тему. Возвращает число распакованных .icns.
+    """
+    import shutil
+
+    from ..knowledge import themes
+
+    spec = themes.remote_spec(variant)
+    if spec is None:
+        return 0
+    if resources is None:
+        from .cache_manager import cache_dir
+        resources = cache_dir() / "canopy" / "Resources"
+    target = themes.variant_dir(resources, variant)
+    if target.is_dir() and any(target.glob("*.icns")):
+        return sum(1 for item in target.glob("*.icns") if item.is_file())
+    if downloader is None:
+        from .fetcher import download_bytes
+        downloader = download_bytes
+    try:
+        data = downloader(spec.archive_url)
+    except Exception as exc:
+        if log:
+            log(f"Тема {spec.variant}: скачать не удалось ({exc})")
+        return 0
+    written = 0
+    prefix = spec.folder.strip("/\\").replace("\\", "/") + "/"
+    tmp = target.with_name(target.name + ".tmp")
+    if tmp.exists():
+        shutil.rmtree(str(tmp), ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for info in archive.infolist():
+                if info.is_dir():
+                    continue
+                name = info.filename.replace("\\", "/")
+                if "/" not in name:
+                    continue
+                # Архив GitHub: <repo>-<branch>/<folder>/<file>.
+                _top, rest = name.split("/", 1)
+                if not rest.startswith(prefix):
+                    continue
+                rel = rest[len(prefix):]
+                if not rel or "/" in rel or not rel.lower().endswith(".icns"):
+                    continue
+                (tmp / rel).write_bytes(archive.read(info))
+                written += 1
+        if written:
+            if target.exists():
+                shutil.rmtree(str(target), ignore_errors=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(tmp), str(target))
+            if log:
+                log(f"Тема {spec.variant}: {written} файлов из {spec.source_url}")
+            return written
+        if log:
+            log(f"Тема {spec.variant}: в архиве не найдены .icns")
+        return 0
+    except Exception as exc:
+        if log:
+            log(f"Тема {spec.variant}: архив не распакован ({exc})")
+        return 0
+    finally:
+        if tmp.exists():
+            shutil.rmtree(str(tmp), ignore_errors=True)
 

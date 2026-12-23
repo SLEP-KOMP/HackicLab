@@ -146,8 +146,7 @@ class ThemeCards(QWidget):
         font_row.addWidget(self.font_combo, 1)
         v.addLayout(font_row)
 
-        for name, _ru, _en in themes.VARIANTS:
-            variant = f"{themes.THEME_NAME}\\{name}"
+        for variant, _ru, _en in themes.catalog():
             self._add_card(variant, themes.variant_label(variant, tr.current),
                            themes.variant_dir(self._resources_root(), variant))
         v.addLayout(self._grid)
@@ -220,23 +219,27 @@ class ThemeCards(QWidget):
     def _resources_root() -> Path:
         from ..builder.cache_manager import cache_dir
 
-        return cache_dir() / "resources"
+        # Тот же путь, куда ensure_resources складывает OcBinaryData: иначе
+        # уже скачанные иконки не находились и карточки оставались пустыми.
+        return cache_dir() / "canopy" / "Resources"
 
     def _restore_cached_resources(self) -> None:
         """Если иконки уже скачаны ранее — сразу показываем превью."""
-        root = self._resources_root() / "Image" / themes.THEME_NAME
-        if root.is_dir():
+        root = self._resources_root() / "Image"
+        if root.is_dir() and any(root.iterdir()):
             self.set_resources(self._resources_root())
 
     def load_previews(self) -> None:
-        """Скачивает официальные иконки OcBinaryData и рисует по ним превью."""
+        """Скачивает официальные иконки OcBinaryData и современные темы."""
         from PySide6.QtWidgets import QApplication
 
-        from ..builder.canopy import ensure_resources
+        from ..builder.canopy import ensure_resources, ensure_theme
 
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             written = ensure_resources(self._resources_root())
+            for info in themes.REMOTE_VARIANTS:
+                ensure_theme(info.variant, self._resources_root())
         finally:
             QApplication.restoreOverrideCursor()
         self.set_resources(self._resources_root())

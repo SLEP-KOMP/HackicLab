@@ -270,15 +270,33 @@ class EFIBuilder:
                                 else:
                                     child.unlink(missing_ok=True)
                     if gui_picker:
-                        # Оставляем только отмеченные варианты темы: меньше файлов в EFI.
+                        from ..knowledge import themes as theme_knowledge
                         chosen = getattr(self.plan.options, "themes", None)
-                        theme_root = dst_res / "Image" / "Acidanthera"
-                        if chosen and theme_root.is_dir():
-                            keep = {str(item).replace("/", "\\").split("\\")[-1]
-                                    for item in chosen}
-                            for child in list(theme_root.iterdir()):
-                                if child.is_dir() and child.name not in keep:
-                                    shutil.rmtree(str(child), ignore_errors=True)
+                        # Современные сторонние темы скачиваются по требованию
+                        # из исходных GitHub-репозиториев и кладутся в кэш/EFI.
+                        if chosen:
+                            from .cache_manager import cache_dir
+                            from .canopy import ensure_theme
+                            cache_res = cache_dir() / "canopy" / "Resources"
+                            for item in sorted(chosen):
+                                if not theme_knowledge.is_remote(item):
+                                    continue
+                                got = ensure_theme(item, log=self._log)
+                                if not got:
+                                    layout.warnings.append(
+                                        f"OpenCanopy: тема {item} не скачана — "
+                                        "проверьте интернет или выберите другую тему")
+                                    continue
+                                src_dir = theme_knowledge.variant_dir(cache_res, item)
+                                dst_dir = theme_knowledge.variant_dir(dst_res, item)
+                                if src_dir.is_dir() and not dst_dir.is_dir():
+                                    dst_dir.parent.mkdir(parents=True, exist_ok=True)
+                                    shutil.copytree(str(src_dir), str(dst_dir))
+                        # Оставляем только отмеченные варианты темы: меньше файлов в EFI.
+                        keep = (set(chosen) if chosen
+                                else set(theme_knowledge.variant_ids()))
+                        theme_knowledge.prune_image(dst_res, keep)
+                        if chosen:
                             self._log("  Темы меню: " + ", ".join(sorted(keep)))
                         # Сторонние темы из папок: копируем целиком в Resources/Image.
                         custom = getattr(self.plan.options, "custom_themes", None) or {}
@@ -288,15 +306,16 @@ class EFIBuilder:
                             name = str(variant).replace("/", "\\").split("\\")[-1]
                             if not name or not Path(folder).is_dir():
                                 continue
-                            target = dst_res / "Image" / name
+                            target = theme_knowledge.variant_dir(dst_res, variant)
                             shutil.rmtree(str(target), ignore_errors=True)
+                            target.parent.mkdir(parents=True, exist_ok=True)
                             shutil.copytree(str(folder), str(target))
                             self._log(f"  Тема меню «{name}» → Resources/Image")
                         # Проверяем, что графическому меню хватает файлов.
                         from .canopy import missing_parts
                         variant = (getattr(self.plan.options, "picker_variant", "")
                                    or "Acidanthera\\GoldenGate")
-                        missing = missing_parts(dst_res, str(variant).split("\\")[-1])
+                        missing = missing_parts(dst_res, variant)
                         if missing:
                             layout.warnings.append(
                                 "OpenCanopy: в Resources нет " + ", ".join(missing)

@@ -576,7 +576,7 @@ def validate_build(profile: HardwareProfile, target: str, target_dir: Path,
         variant = str(boot.get("PickerVariant") or "")
         if not variant:
             problems.append("PickerVariant пуст")
-        missing = missing_parts(oc / "Resources", variant.split("\\")[-1] or "GoldenGate")
+        missing = missing_parts(oc / "Resources", variant or "GoldenGate")
         if missing:
             problems.append("Resources: " + ", ".join(missing))
         if opts.themes:

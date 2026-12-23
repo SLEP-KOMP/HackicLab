@@ -87,6 +87,28 @@
 `USBToolBox/Tool`), `itlwm`/`AirportItlwm` (GPL-2.0 + отдельная лицензия
 Intel iwlwifi firmware, версионные архивы ~15 МБ).
 
+## Графическое меню и темы OpenCanopy
+
+- Исправлены пустые карточки тем: превью теперь читаются из того же кэша
+  `cache/canopy/Resources`, куда `ensure_resources` скачивает OcBinaryData
+  (раньше карточки искали иконки в `cache/resources` и оставались тёмными,
+  даже когда иконки уже были загружены).
+- Добавлены современные темы OpenCanopy:
+  - **Tahoe 26** — в стиле macOS 26 (`xtomasnemec/OpenCore-26`,
+    CC-BY-NC-SA-4.0);
+  - **BsxM1** — популярная минималистичная тема от Blackosx
+    (`blackosx/BsxM1`).
+- Темы не встроены в программу: они скачиваются по запросу из исходных
+  GitHub-репозиториев в `EFI/OC/Resources/Image/<Vendor>/<Theme>` и попадают
+  в EFI только если выбраны. Кнопка «Загрузить превью» подтягивает и
+  официальные варианты Acidanthera, и современные темы.
+- Исправлено копирование сторонних тем из папки (`custom/<имя>`) и проверка
+  `missing_parts` для тем с вендором.
+- В `README.md` добавлено пояснение про уведомление Microsoft Defender при
+  запуске портативной сборки из скачанного ZIP (Mark of the Web): помочь
+  может `Setup.exe`, «Разблокировать» ZIP перед распаковкой или
+  `Unblock-File`; полностью убирает предупреждение только подпись кода.
+
 ## Интерфейс, диагностика и прочее
 
 - Все ручные кексты (`NootRX`, `RealtekRTL8100`, `AppleIntelE1000e`,
@@ -125,14 +147,18 @@ Ethernet (I350, Intel 10GbE, RTL8100, Killer E2600/E3000/E3100X и др.),
 - Точечные тесты: `test_kext_offline.py` 12/12, `test_kext_v2.py` 8/8,
   `test_kexts.py` 68/68, `test_ocboot_hw.py` 14/14, `test_integrity.py`
   6/6, `test_kext_order.py` 8/8, `test_kext_manual.py` 14/14,
-  `test_options_panel.py` 13/13, `test_validate_ui.py` 10/10.
+  `test_options_panel.py` 13/13, `test_validate_ui.py` 10/10,
+  `test_themes.py` 17/17, `test_canopy.py` 8/8, `test_drivers_picker.py`
+  12/12, `test_i18n.TranslationTests` 6/6.
+- Реальная загрузка современных тем проверена: `Modern\Tahoe` — 89 файлов
+  `.icns`, `Blackosx\BsxM1` — 85 файлов `.icns`.
 - Быстрый матричный срез `python tools/matrix_check.py --quick` — 94/94 OK
   (189 с) после переноса ручных кекстов в набор и удаления блока кнопок;
   CI `tests` на `3174a5a` и `10d18bf` — success.
 - Сборки `HackicLab_1.7.0.0_windows_x64.zip` (SHA-256
-  `261be95f7b6abc88b56e58a1b7c267b200d1906ffa0c30aac6badcc5077617fe`)
+  `29074f88387e67a8fe80cc6845208350bdd9c224b7fd7ecc21f87418ff8d4449`)
   и `HackicLab_1.7.0.0_windows_x64_setup.exe` (SHA-256
-  `6aa7af57efa203ba57575cb8a3584e8f0b1e667bbc1097df372b9d887d9b88b7`)
+  `915b5cc452d9606da49e75372c7e353343a3c857c70acf4d53f9217bd52954fd`)
   пересобраны локально 24.12.2026; `--check-i18n` у собранного EXE —
   код 0; офлайн-набор (8 ручных кекстов, лицензии и исходники)
   проверен внутри onedir-сборки и ZIP (25 файлов).
