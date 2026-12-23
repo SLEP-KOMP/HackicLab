@@ -202,7 +202,11 @@ class KextSourceRowsTests(unittest.TestCase):
         self.assertEqual(rows["RealtekRTL8100"][0], "diag.kind_manual")
         self.assertEqual(rows["NootRX"][0], "diag.kind_manual")
         self.assertEqual(rows["UTBMap"][0], "diag.kind_generated")
-        self.assertEqual(rows["AppleALC"][0], "diag.kind_release")
+        # Либо встроен в офлайн-набор (kind_builtin), либо качается из релизов.
+        self.assertIn(rows["AppleALC"][0],
+                      ("diag.kind_builtin", "diag.kind_release"))
+        # Кекст не из офлайн-набора: должен остаться обычным релизом.
+        self.assertEqual(rows["RestrictEvents"][0], "diag.kind_release")
 
 
 class OcbootCatalogTests(unittest.TestCase):
