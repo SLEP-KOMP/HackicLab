@@ -938,4 +938,292 @@ def build_configs(HwConfig):
             igpu="0416", dgpu="",
             macos_min="High Sierra", macos_max="Mojave",
         ),
+        # --- Новые конфигурации по аудиту (GPT, декабрь 2026) ---------------
+        HwConfig(
+            key="intel_z890_ultra7_265k_rx6800xt",
+            category="desktop_intel",
+            title="Gigabyte Z890 GAMING X WIFI7 · Core Ultra 7 265K + RX 6800 XT",
+            title_en="Gigabyte Z890 GAMING X WIFI7 · Core Ultra 7 265K + RX 6800 XT",
+            cpu="Intel Core Ultra 7 265K (Arrow Lake, 20 ядер)",
+            gpu="Radeon RX 6800 XT (dGPU)",
+            macos="Sequoia 15",
+            status="patched",
+            kexts=("Lilu", "VirtualSMC", "WhateverGreen", "AppleALC",
+                   "RestrictEvents", "NVMeFix", "USBToolBox"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+            quirks=("Arrow Lake; RX 6800 XT как основная графика",
+                    "ALC897, Realtek 2.5GbE", "Fenvi T919 / BCM94360CD"),
+            note="Z890 GAMING X WIFI7 с Core Ultra 7 265K и RX 6800 XT: "
+                 "подтверждённая сборка на Sequoia 15.3.2 (luchina-gabriel); "
+                 "звук ALC897, Realtek 2.5GbE, Fenvi T919. Проверить "
+                 "SMBIOS и патчи под Arrow Lake.",
+            note_en="Gigabyte Z890 GAMING X WIFI7 with Core Ultra 7 265K and "
+                    "RX 6800 XT: published build on Sequoia 15.3.2 "
+                    "(luchina-gabriel); ALC897 audio, Realtek 2.5GbE, "
+                    "Fenvi T919. Verify SMBIOS and Arrow Lake patches.",
+            sources=("oc_guide", "gpu_guide", "kext_whatevergreen",
+                     "kext_usbtoolbox"),
+            url="https://github.com/luchina-gabriel/EFI-GIGABYTE-Z890-GAMING-X-WIFI7-INTEL-CORE-ULTRA-7-265K-RX-6800-XT-BCM94360CS2-PUBLIC",
+            vendor="intel", generation=15, platform="desktop",
+            igpu="", dgpu="73BF",
+            macos_min="Sequoia", macos_max="Sequoia",
+        ),
+        HwConfig(
+            key="amd_x870_9950x_rx6800",
+            category="desktop_amd",
+            title="MSI PRO X870-P WIFI · Ryzen 9 9950X + RX 6800",
+            title_en="MSI PRO X870-P WIFI · Ryzen 9 9950X + RX 6800",
+            cpu="AMD Ryzen 9 9950X (Zen 5, 16 ядер)",
+            gpu="Radeon RX 6800 (dGPU)",
+            macos="Sequoia 15",
+            status="patched",
+            kexts=("Lilu", "VirtualSMC", "AppleALC",
+                   "AppleMCEReporterDisabler", "NVMeFix", "RestrictEvents",
+                   "RealtekRTL8125", "USBToolBox", "WhateverGreen",
+                   "AMDRyzenCPUPowerManagement", "SMCAMDProcessor",
+                   "SMCRadeonSensors"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+            quirks=("AMD Zen 5: AMD Vanilla kernel patches",
+                    "RTL8126 5GbE — проверить RTL812xLucy",
+                    "Wi-Fi и Bluetooth в сборке не работают",
+                    "SMBIOS MacPro7,1 использован в примере"),
+            note="MSI PRO X870-P с Ryzen 9 9950X и RX 6800: сборка на "
+                 "Sequoia 15.7.5, GPU acceleration, sleep/wake, Ethernet и "
+                 "аудио работают; Wi-Fi/Bluetooth в опубликованном примере "
+                 "не работали.",
+            note_en="MSI PRO X870-P with Ryzen 9 9950X and RX 6800: "
+                    "Sequoia 15.7.5 build; GPU acceleration, sleep/wake, "
+                    "Ethernet and audio work; Wi-Fi/Bluetooth did not work "
+                    "in the published example.",
+            sources=("amd_osx", "oc_amd", "gpu_amd", "kext_applealc",
+                     "kext_whatevergreen"),
+            url="https://forum.amd-osx.com/threads/success-msi-pro-x870-p-r9-9950x-rx6800-sequoia-15-7-5.6442/",
+            vendor="amd", generation=13, platform="desktop",
+            igpu="", dgpu="73BF",
+            macos_min="Sequoia", macos_max="Sequoia",
+        ),
+        HwConfig(
+            key="laptop_thinkpad_x13_gen3_i7_1260p_wex",
+            category="laptop",
+            title="ThinkPad X13 Gen 3 Intel · i7-1260P + Iris Xe (WhateverXe)",
+            title_en="ThinkPad X13 Gen 3 Intel · i7-1260P + Iris Xe (WhateverXe)",
+            cpu="Intel Core i7-1260P (Alder Lake-P, 4P+8E)",
+            gpu="Intel Iris Xe Graphics (96 EU, iGPU)",
+            macos="Sequoia 15 – Tahoe 26",
+            status="limited",
+            kexts=("Lilu", "VirtualSMC", "WhateverXe", "AppleALC"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+            quirks=("WhateverXe проверен на X13 Gen 3 (Sequoia/Tahoe)",
+                    "Lilu >= 1.7.2, AMFIAnchor/AMFIAnchorInjector, SIP 0x803",
+                    "Wi-Fi AX211 и Bluetooth проверять отдельно"),
+            note="ThinkPad X13 Gen 3 Intel (i7-1260P, Iris Xe): "
+                 "WhateverXe указывает модель как проверенную на "
+                 "Sequoia/Tahoe. PCI ID 46A6/4626 зависит от конфигурации "
+                 "памяти — определять сканированием.",
+            note_en="ThinkPad X13 Gen 3 Intel (i7-1260P, Iris Xe): "
+                    "WhateverXe lists the model as tested on Sequoia/Tahoe. "
+                    "PCI ID 46A6/4626 depends on the memory configuration — "
+                    "detect it by scanning.",
+            sources=("whatevergreen_docs", "laptop_guide", "oc_guide",
+                     "wireless_guide"),
+            url="https://github.com/b00t0x/WhateverXe",
+            vendor="intel", generation=12, platform="laptop",
+            igpu="46A6", dgpu="",
+            macos_min="Sequoia", macos_max="Tahoe",
+        ),
+        HwConfig(
+            key="laptop_chuwi_minibook_x_u300_wex",
+            category="laptop",
+            title="CHUWI MiniBook X U300 · Intel U300 + UHD 48 EU (WhateverXe)",
+            title_en="CHUWI MiniBook X U300 · Intel U300 + UHD 48 EU (WhateverXe)",
+            cpu="Intel Processor U300 (Raptor Lake-U, 1P+4E)",
+            gpu="Intel UHD Graphics 48 EU (iGPU)",
+            macos="Big Sur 11 – Tahoe 26",
+            status="limited",
+            kexts=("Lilu", "VirtualSMC", "WhateverXe", "AppleALC"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+            quirks=("MIPI DSI панель проверена WhateverXe",
+                    "USB-C DisplayPort проверен",
+                    "Sleep/wake экспериментальны", "PCI ID A7A9"),
+            note="CHUWI MiniBook X U300: WhateverXe указывает модель с "
+                 "Raptor Lake-U и ID A7A9 как проверенную для внутренней "
+                 "MIPI DSI-панели; сон и пробуждение остаются "
+                 "экспериментальными.",
+            note_en="CHUWI MiniBook X U300: WhateverXe lists the model with "
+                    "Raptor Lake-U and ID A7A9 as tested for the internal "
+                    "MIPI DSI panel; sleep/wake stays experimental.",
+            sources=("whatevergreen_docs", "laptop_guide", "oc_guide"),
+            url="https://github.com/b00t0x/WhateverXe",
+            vendor="intel", generation=13, platform="laptop",
+            igpu="A7A9", dgpu="",
+            macos_min="Big Sur", macos_max="Tahoe",
+        ),
+        HwConfig(
+            key="laptop_gpd_micropc2_n250_twinlake",
+            category="laptop",
+            title="GPD MicroPC 2 · Intel N250 + Twin Lake 32 EU (WhateverXe)",
+            title_en="GPD MicroPC 2 · Intel N250 + Twin Lake 32 EU (WhateverXe)",
+            cpu="Intel Processor N250 (Twin Lake, 4C/4T)",
+            gpu="Intel Graphics 32 EU (iGPU)",
+            macos="Big Sur 11 – Sequoia 15",
+            status="limited",
+            kexts=("Lilu", "VirtualSMC", "WhateverXe", "AppleALC"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+            quirks=("MIPI DSI проверен WhateverXe", "HDMI и USB-C проверены",
+                    "Sleep/wake экспериментальны",
+                    "PCI ID уточнить по факту (46D0–46D4)"),
+            note="GPD MicroPC 2 (Intel N250, Twin Lake): WhateverXe "
+                 "указывает Twin Lake 32 EU и модель среди проверенных "
+                 "MIPI DSI устройств; сон и пробуждение ограничены.",
+            note_en="GPD MicroPC 2 (Intel N250, Twin Lake): WhateverXe "
+                    "lists Twin Lake 32 EU and the model among tested MIPI "
+                    "DSI devices; sleep/wake is limited.",
+            sources=("whatevergreen_docs", "laptop_guide", "oc_guide"),
+            url="https://github.com/b00t0x/WhateverXe",
+            vendor="intel", generation=15, platform="laptop",
+            igpu="46D0", dgpu="",
+            macos_min="Big Sur", macos_max="Sequoia",
+        ),
+        HwConfig(
+            key="mini_beelink_eq12_n100_wex",
+            category="mini",
+            title="Beelink Mini S12 Pro / EQ12 · Intel N100 + UHD 24 EU (WhateverXe)",
+            title_en="Beelink Mini S12 Pro / EQ12 · Intel N100 + UHD 24 EU (WhateverXe)",
+            cpu="Intel Processor N100 (Alder Lake-N, 4C/4T)",
+            gpu="Intel UHD Graphics 24 EU (iGPU)",
+            macos="Big Sur 11 – Tahoe 26",
+            status="limited",
+            kexts=("Lilu", "VirtualSMC", "WhateverXe", "AppleALC",
+                   "USBToolBox"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+            quirks=("Alder Lake-N 24 EU поддерживается WhateverXe",
+                    "Внешние видеовыходы проверять отдельно",
+                    "Wi-Fi модуль зависит от ревизии",
+                    "Для Intel I225-V проверить AppleIGC"),
+            note="Beelink Mini S12 Pro / EQ12 на Intel N100: WhateverXe "
+                 "поддерживает класс Alder Lake-N 24 EU, но конкретная плата "
+                 "не протестирована целиком; Wi-Fi и I225-V зависят от "
+                 "ревизии.",
+            note_en="Beelink Mini S12 Pro / EQ12 with Intel N100: WhateverXe "
+                    "supports Alder Lake-N 24 EU, but the exact board is "
+                    "not fully tested; Wi-Fi and I225-V depend on the "
+                    "revision.",
+            sources=("whatevergreen_docs", "oc_guide", "appleigc"),
+            url="https://github.com/b00t0x/WhateverXe",
+            vendor="intel", generation=12, platform="mini",
+            igpu="46D0", dgpu="",
+            macos_min="Big Sur", macos_max="Tahoe",
+        ),
+        HwConfig(
+            key="laptop_t14_gen4_amd_7840u_780m_nullarc",
+            category="laptop",
+            title="ThinkPad T14 Gen 4 AMD · Ryzen 7 PRO 7840U + Radeon 780M (NullArc)",
+            title_en="ThinkPad T14 Gen 4 AMD · Ryzen 7 PRO 7840U + Radeon 780M (NullArc)",
+            cpu="AMD Ryzen 7 PRO 7840U (Phoenix, Zen 4, 8C/16T)",
+            gpu="Radeon 780M (RDNA3, iGPU)",
+            macos="Tahoe 26",
+            status="limited",
+            kexts=("Lilu", "VirtualSMC", "NullArc", "AppleALC",
+                   "SMCAMDProcessor"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+            quirks=("NullArc 0.4.0-alpha / PhxBringup",
+                    "WhateverGreen не добавлять для этой APU",
+                    "Внешние дисплеи не обещать",
+                    "PCI ID 15BF/1900 уточнить по HardwareProfile"),
+            note="ThinkPad T14 Gen 4 AMD с Ryzen 7 PRO 7840U и Radeon 780M: "
+                 "исследовательский профиль под NullArc (Phoenix, Tahoe); "
+                 "внешние дисплеи не гарантируются.",
+            note_en="ThinkPad T14 Gen 4 AMD with Ryzen 7 PRO 7840U and "
+                    "Radeon 780M: research profile for NullArc (Phoenix, "
+                    "Tahoe); external displays are not guaranteed.",
+            sources=("amd_osx", "oc_amd", "gpu_amd"),
+            url="https://github.com/luuumi-dev/nullarc",
+            vendor="amd", generation=12, platform="laptop",
+            igpu="15BF", dgpu="",
+            macos_min="Tahoe", macos_max="Tahoe",
+        ),
+        HwConfig(
+            key="laptop_t14_gen4_amd_7540u_740m_nullarc",
+            category="laptop",
+            title="ThinkPad T14 Gen 4 AMD · Ryzen 5 PRO 7540U + Radeon 740M (NullArc)",
+            title_en="ThinkPad T14 Gen 4 AMD · Ryzen 5 PRO 7540U + Radeon 740M (NullArc)",
+            cpu="AMD Ryzen 5 PRO 7540U (Phoenix, Zen 4, 6C/12T)",
+            gpu="Radeon 740M (RDNA3, iGPU)",
+            macos="Tahoe 26",
+            status="limited",
+            kexts=("Lilu", "VirtualSMC", "NullArc", "AppleALC",
+                   "SMCAMDProcessor"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX", "SSDT-PNLF"),
+            quirks=("NullArc 0.4.0-alpha / PhxBringup",
+                    "WhateverGreen не добавлять для этой APU",
+                    "Внешние дисплеи не обещать",
+                    "PCI ID 15BF/1900 уточнить по HardwareProfile"),
+            note="ThinkPad T14 Gen 4 AMD с Ryzen 5 PRO 7540U и Radeon 740M: "
+                 "исследовательский профиль под NullArc (Phoenix, Tahoe); "
+                 "внешние дисплеи не гарантируются.",
+            note_en="ThinkPad T14 Gen 4 AMD with Ryzen 5 PRO 7540U and "
+                    "Radeon 740M: research profile for NullArc (Phoenix, "
+                    "Tahoe); external displays are not guaranteed.",
+            sources=("amd_osx", "oc_amd", "gpu_amd"),
+            url="https://github.com/luuumi-dev/nullarc",
+            vendor="amd", generation=12, platform="laptop",
+            igpu="15BF", dgpu="",
+            macos_min="Tahoe", macos_max="Tahoe",
+        ),
+        HwConfig(
+            key="amd_am5_8700g_780m_nullarc",
+            category="desktop_amd",
+            title="AM5 B650/X870 · Ryzen 7 8700G + Radeon 780M (NullArc)",
+            title_en="AM5 B650/X870 · Ryzen 7 8700G + Radeon 780M (NullArc)",
+            cpu="AMD Ryzen 7 8700G (Phoenix, Zen 4, 8C/16T)",
+            gpu="Radeon 780M (RDNA3, iGPU)",
+            macos="Tahoe 26",
+            status="limited",
+            kexts=("Lilu", "VirtualSMC", "NullArc", "AppleALC",
+                   "SMCAMDProcessor"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+            quirks=("NullArc 0.4.0-alpha",
+                    "Phoenix desktop APU: экспериментальная совместимость",
+                    "Внешние дисплеи не обещать",
+                    "PCI ID определить по фактической плате"),
+            note="Настольный Phoenix APU Ryzen 7 8700G с Radeon 780M: "
+                 "исследовательский профиль под NullArc (Tahoe); внешние "
+                 "дисплеи не обещаются.",
+            note_en="Desktop Phoenix APU Ryzen 7 8700G with Radeon 780M: "
+                    "research profile for NullArc (Tahoe); external "
+                    "displays are not guaranteed.",
+            sources=("amd_osx", "oc_amd", "gpu_amd"),
+            url="https://github.com/luuumi-dev/nullarc",
+            vendor="amd", generation=12, platform="desktop",
+            igpu="15BF", dgpu="",
+            macos_min="Tahoe", macos_max="Tahoe",
+        ),
+        HwConfig(
+            key="amd_am5_8600g_760m_nullarc",
+            category="desktop_amd",
+            title="AM5 B650/X870 · Ryzen 5 8600G + Radeon 760M (NullArc)",
+            title_en="AM5 B650/X870 · Ryzen 5 8600G + Radeon 760M (NullArc)",
+            cpu="AMD Ryzen 5 8600G (Phoenix, Zen 4, 6C/12T)",
+            gpu="Radeon 760M (RDNA3, iGPU)",
+            macos="Tahoe 26",
+            status="limited",
+            kexts=("Lilu", "VirtualSMC", "NullArc", "AppleALC",
+                   "SMCAMDProcessor"),
+            ssdts=("SSDT-PLUG", "SSDT-EC-USBX"),
+            quirks=("NullArc 0.4.0-alpha",
+                    "Phoenix desktop APU: экспериментальная совместимость",
+                    "Внешние дисплеи не обещать",
+                    "PCI ID определить по фактической плате"),
+            note="Настольный Phoenix APU Ryzen 5 8600G с Radeon 760M: "
+                 "исследовательский профиль под NullArc (Tahoe); внешние "
+                 "дисплеи не обещаются.",
+            note_en="Desktop Phoenix APU Ryzen 5 8600G with Radeon 760M: "
+                    "research profile for NullArc (Tahoe); external "
+                    "displays are not guaranteed.",
+            sources=("amd_osx", "oc_amd", "gpu_amd"),
+            url="https://github.com/luuumi-dev/nullarc",
+            vendor="amd", generation=12, platform="desktop",
+            igpu="15BF", dgpu="",
+            macos_min="Tahoe", macos_max="Tahoe",
+        ),
     )
