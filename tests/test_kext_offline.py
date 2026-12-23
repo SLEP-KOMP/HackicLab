@@ -111,6 +111,15 @@ class BundledPackTests(unittest.TestCase):
                 (dest / "PhxBringup.kext" / "Contents" / "Info.plist").read_bytes())
             self.assertEqual(info.get("CFBundleIdentifier"), "org.drip.PhxBringup")
 
+    def test_bundled_whateverxe_extracts_kext_without_dsym(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "Kexts"
+            out = ko.extract_kext("WhateverXe", dest)
+            self.assertIsNotNone(out)
+            self.assertTrue((dest / "WhateverXe.kext" / "Contents" / "Info.plist").is_file())
+            self.assertFalse((dest / "WhateverXe.kext.dSYM").exists())
+            self.assertIn("WhateverXe", ko.available_names())
+
 
 class ExtractTests(unittest.TestCase):
     def setUp(self):

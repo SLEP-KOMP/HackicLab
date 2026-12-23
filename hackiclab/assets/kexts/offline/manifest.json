@@ -14,5 +14,13 @@
     "source": "https://github.com/luuumi-dev/nullarc/releases/tag/v0.4.0-alpha",
     "license": "MIT (src/phxbringup; также доступна GPL-2.0-only)",
     "notices": ["NullArc-LICENSE-MIT.txt", "NullArc-NOTICE.txt"]
+  },
+  "WhateverXe": {
+    "file": "WhateverXe-0.9.0-RELEASE.zip",
+    "sha256": "cd360df8065b0a4a2ee360885f3b4eff20736e8a9a4dccc229e9bafc14c33e28",
+    "version": "0.9.0",
+    "source": "https://github.com/b00t0x/WhateverXe/releases/tag/0.9.0",
+    "license": "BSD-3-Clause (WhateverXe-LICENSE.txt)",
+    "notices": ["WhateverXe-LICENSE.txt"]
   }
 }

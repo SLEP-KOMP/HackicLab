@@ -1044,7 +1044,8 @@ _KEXT_V2 = {
     "NootedRed": {"conflicts": ("WhateverGreen",), "stability": "stable",
                       "verification_status": "unverified"},
     "WhateverXe": {"conflicts": ("WhateverGreen",), "stability": "experimental",
-                       "verification_status": "unverified"},
+                       "verified_version": "0.9.0", "verification_status": "verified",
+                       "source_type": "github_release"},
     "Radeonized": {
         "conflicts": ("WhateverGreen",), "stability": "experimental",
         "verified_version": "0.1.1", "verification_status": "verified",
