@@ -865,6 +865,46 @@ SOURCES: dict[str, Source] = {
         "Community Sequoia build: NootedRed, AppleALC (ALC257), VoodooI2C, "
         "NVIDIA dGPU disabled; Wi-Fi/BT unsupported",
     ),
+
+    # --- компоненты сборки EFI -------------------------------------------------
+    "ocbinarydata": Source(
+        "ocbinarydata",
+        "https://github.com/acidanthera/OcBinaryData",
+        GROUP_EFI,
+        "OcBinaryData — иконки и шрифты OpenCanopy",
+        "OcBinaryData — OpenCanopy icons and fonts",
+        "Официальные Resources (Font, Image, Label, Audio) для графического меню OpenCore",
+        "Official Resources (Font, Image, Label, Audio) for the OpenCore graphical picker",
+    ),
+    "macrecovery": Source(
+        "macrecovery",
+        "https://github.com/acidanthera/OpenCorePkg/tree/master/Utilities/macrecovery",
+        GROUP_EFI,
+        "macrecovery — загрузка macOS Recovery",
+        "macrecovery — macOS Recovery downloader",
+        "Скрипт OpenCorePkg для скачивания BaseSystem.dmg и recovery-файлов Apple",
+        "OpenCorePkg script that downloads BaseSystem.dmg and Apple recovery files",
+    ),
+    "iasl_legacy": Source(
+        "iasl_legacy",
+        "https://github.com/corpnewt/iasl-legacy",
+        GROUP_EFI,
+        "iasl-legacy — компилятор ACPI для Windows",
+        "iasl-legacy — ACPI compiler for Windows",
+        "Компилятор ACPI для сборки SSDT/DSDT при создании EFI",
+        "ACPI compiler used to build SSDT/DSDT tables for EFI",
+    ),
+    "apple_sucatalog": Source(
+        "apple_sucatalog",
+        "https://swscan.apple.com/content/catalogs/others/"
+        "index-27-26-15-14-13-12-10.16-10.15-10.14-10.13-10.12-10.11-"
+        "10.10-10.9-mountainlion-lion-snowleopard-leopard.merged-1.sucatalog",
+        GROUP_EFI,
+        "Apple Software Update — каталог установщиков macOS",
+        "Apple Software Update — macOS installer catalog",
+        "Официальный sucatalog Apple для загрузки полных установщиков macOS",
+        "Official Apple sucatalog used to fetch full macOS installers",
+    ),
 }
 
 

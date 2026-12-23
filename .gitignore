@@ -44,3 +44,6 @@ exe-i18n.json
 # Локальные справочные материалы (OCAT, OpenCore, SSDTTime и т.п.)
 vendor/
 
+
+# Локальное состояние инструментов
+.gigatool/

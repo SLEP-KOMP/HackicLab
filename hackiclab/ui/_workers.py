@@ -397,7 +397,7 @@ class UpdateCheckWorker(QThread):
 
 
 class UpdateDownloadWorker(QThread):
-    """Скачивание EXE обновления в фоне."""
+    """Скачивание файла обновления (Setup.exe или ZIP) в фоне."""
     done = Signal(object)
     failed = Signal(object)
 

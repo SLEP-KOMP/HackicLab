@@ -80,6 +80,11 @@ class FindTests(unittest.TestCase):
             with self.subTest(expected=expected):
                 self.assertEqual(chipsets.for_profile(prof).key, expected)
 
+    def test_amd_laptop_has_no_desktop_chipset_guess(self):
+        # У Ryzen-ноутбуков чипсет встроен в SoC: B450/B550 там не угадываем.
+        for gen in (8, 9, 10, 11, 12, 13):
+            self.assertIsNone(chipsets.for_profile(profile("amd", gen, "laptop")))
+
     def test_note_is_non_empty(self):
         self.assertTrue(chipsets.note_for(profile("intel", 9)))
         self.assertEqual(chipsets.note_for(profile("arm", 1)), "")

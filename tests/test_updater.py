@@ -1,4 +1,4 @@
-"""Тесты проверки обновлений: сравнение версий, разбор релиза, загрузка."""
+"""Тесты проверки и установки обновлений: Setup.exe и портативный ZIP."""
 
 from __future__ import annotations
 
@@ -14,16 +14,32 @@ import _bootstrap  # noqa: F401
 from hackiclab import updater
 
 
+def asset_dict(version: str, kind: str, size: int = 1234, digest: str = "") -> dict:
+    if kind == "setup":
+        name = f"HackicLab_{version}_windows_x64_setup.exe"
+    else:
+        name = f"HackicLab_{version}_windows_x64.zip"
+    return {
+        "name": name,
+        "browser_download_url": f"https://example.com/{version}/{name}",
+        "size": size,
+        "digest": digest,
+    }
+
+
 def release(version: str, asset: bool = True, size: int = 1234,
-            digest: str = "", name: str = "HackicLab.exe") -> dict:
-    assets = []
+            digest: str = "", only: str = "") -> dict:
+    assets: list[dict] = []
     if asset:
-        assets = [{
-            "name": name,
-            "browser_download_url": f"https://example.com/{version}/{name}",
-            "size": size,
-            "digest": digest,
-        }]
+        if only == "setup":
+            assets = [asset_dict(version, "setup", size, digest)]
+        elif only == "zip":
+            assets = [asset_dict(version, "zip", size, digest)]
+        else:
+            assets = [
+                asset_dict(version, "setup", size, digest),
+                asset_dict(version, "zip", size, digest),
+            ]
     return {
         "tag_name": f"v{version}",
         "html_url": f"https://github.com/SLEP-KOMP/HackicLab/releases/tag/v{version}",
@@ -52,44 +68,30 @@ class VersionTests(unittest.TestCase):
 
 
 class ParseReleaseTests(unittest.TestCase):
-    def test_newer_release_with_asset(self):
-        info = updater.parse_release(release("9.9.9"))
-        self.assertIsNotNone(info)
+    def test_newer_release_has_setup_and_portable(self):
+        info = updater.parse_release(release("9.9.9", digest="sha256:abc"))
         assert info is not None
         self.assertEqual(info.version, "9.9.9")
         self.assertTrue(info.has_asset)
-        self.assertEqual(info.asset_size, 1234)
+        assert info.setup is not None and info.portable is not None
+        self.assertIn("HackicLab_9.9.9_windows_x64_setup.exe", info.setup.url)
+        self.assertIn("HackicLab_9.9.9_windows_x64.zip", info.portable.url)
+        self.assertEqual(info.setup.size, 1234)
+        self.assertEqual(info.setup.digest, "sha256:abc")
+        self.assertEqual(info.portable.digest, "sha256:abc")
 
-    def test_new_release_uses_platform_asset_name(self):
-        """Новая схема имени: HackicLab_<версия>_windows_x64.exe."""
-        info = updater.parse_release(
-            release("9.9.9", name="HackicLab_9.9.9_windows_x64.exe"))
+    def test_asset_for_mode(self):
+        info = updater.parse_release(release("9.9.9"))
         assert info is not None
-        self.assertTrue(info.has_asset)
-        self.assertIn("HackicLab_9.9.9_windows_x64.exe", info.asset_url)
+        assert info.setup is not None and info.portable is not None
+        self.assertEqual(info.asset_for("installed"), info.setup)
+        self.assertEqual(info.asset_for("portable"), info.portable)
+        self.assertIsNone(info.asset_for("source"))
 
     def test_same_version_is_ignored(self):
         self.assertIsNone(updater.parse_release(release(updater.__version__)))
 
-    def test_same_version_new_digest_is_a_rebuild(self):
-        info = updater.parse_release(
-            release(updater.__version__, digest="sha256:new"), current_digest="sha256:old")
-        self.assertIsNotNone(info)
-        assert info is not None
-        self.assertTrue(info.is_rebuild)
-        self.assertEqual(info.asset_digest, "sha256:new")
-
-    def test_same_digest_is_not_an_update(self):
-        info = updater.parse_release(
-            release(updater.__version__, digest="sha256:same"),
-            current_digest="sha256:same")
-        self.assertIsNone(info)
-
-    def test_rebuild_needs_known_local_digest(self):
-        payload = release(updater.__version__, digest="sha256:new")
-        self.assertIsNone(updater.parse_release(payload, current_digest=""))
-
-    def test_release_without_asset(self):
+    def test_release_without_assets(self):
         info = updater.parse_release(release("9.9.9", asset=False))
         self.assertIsNotNone(info)
         assert info is not None
@@ -97,6 +99,13 @@ class ParseReleaseTests(unittest.TestCase):
 
     def test_release_without_tag(self):
         self.assertIsNone(updater.parse_release({"assets": []}))
+
+    def test_only_setup_release(self):
+        info = updater.parse_release(release("9.9.9", only="setup"))
+        assert info is not None
+        self.assertTrue(info.has_asset)
+        self.assertIsNotNone(info.setup)
+        self.assertIsNone(info.portable)
 
     def test_check_for_update_uses_github_json(self):
         payload = json.dumps(release("9.9.9")).encode("utf-8")
@@ -109,12 +118,7 @@ class ParseReleaseTests(unittest.TestCase):
         self.assertIn("api.github.com", called_url)
         self.assertIn("SLEP-KOMP/HackicLab", called_url)
 
-    def test_current_binary_digest_empty_for_source_runs(self):
-        with mock.patch.object(updater.sys, "frozen", False, create=True):
-            self.assertEqual(updater.current_binary_digest(), "")
-
     def _temp_cache(self):
-        """Изолирует файл кэша релиза: он живёт рядом с папкой обновлений."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         patcher = mock.patch.object(updater, "update_dir",
@@ -136,19 +140,25 @@ class ParseReleaseTests(unittest.TestCase):
         def fake_http(url, **kwargs):
             if "api.github.com" in url:
                 raise limited
-            return 200, {}, b"<feed><entry><link rel=\"alternate\" href=\"https://github.com/SLEP-KOMP/HackicLab/releases/tag/v9.9.9\"/></entry></feed>"
+            if url.endswith(".sha256"):
+                return 200, {}, b"a" * 64 + b"  file\n"
+            if kwargs.get("method") == "HEAD":
+                return 200, {"Content-Length": "42"}, b""
+            return 200, {}, b"<feed/>"
 
         self._temp_cache()
         with mock.patch.object(updater, "_http", side_effect=fake_http), \
-                mock.patch.object(updater, "_remote_size", return_value=0):
+                mock.patch.object(updater, "_fetch_atom_tag", return_value="v9.9.9"):
             info = updater.check_for_update(force=True)
         assert info is not None
         self.assertEqual(info.version, "9.9.9")
-        self.assertEqual(info.asset_url,
-                         "https://github.com/SLEP-KOMP/HackicLab/releases/download/v9.9.9/HackicLab_9.9.9_windows_x64.exe")
+        assert info.setup is not None and info.portable is not None
+        self.assertIn("HackicLab_9.9.9_windows_x64_setup.exe", info.setup.url)
+        self.assertIn("HackicLab_9.9.9_windows_x64.zip", info.portable.url)
+        self.assertEqual(info.setup.size, 42)
+        self.assertEqual(info.setup.digest, "sha256:" + "a" * 64)
 
     def test_atom_tag_skips_feed_link(self):
-        # Реальная лента: первая rel="alternate" — сама страница /releases.
         feed = (
             '<feed><link rel="alternate" href="https://github.com/SLEP-KOMP/'
             'HackicLab/releases"/><entry><id>tag:github.com,2008:Repository/'
@@ -195,7 +205,6 @@ class ParseReleaseTests(unittest.TestCase):
         self.assertEqual(info.version, "9.9.8")
 
     def test_cache_respected_without_network(self):
-        """Без сети кэш остаётся запасным источником (но не «мгновенным»)."""
         payload = json.dumps(release("9.9.7")).encode("utf-8")
         self._temp_cache()
         with mock.patch.object(updater, "_http", return_value=(200, {}, payload)):
@@ -217,14 +226,7 @@ class ParseReleaseTests(unittest.TestCase):
         assert info is not None
         self.assertEqual(info.version, "9.9.6")
 
-
     def test_removed_release_in_cache_not_offered_when_network_ok(self):
-        """Фантомный кэш (релиз удалён) не побеждает честный ответ API.
-
-        Регресс-тест: релиз 1.0.5 удалили на GitHub, а кэш ещё помнит его.
-        Раньше свежий кэш отдавался fast-path'ом без сети — окно
-        «Доступна новая версия 1.0.5» висело после удаления релиза.
-        """
         payload = json.dumps(release("1.0.5")).encode("utf-8")
         self._temp_cache()
         with mock.patch.object(updater, "_http", return_value=(200, {}, payload)):
@@ -234,31 +236,30 @@ class ParseReleaseTests(unittest.TestCase):
                                    release("9.9.9")).encode("utf-8"))):
             info = updater.check_for_update()
         assert info is not None
-        self.assertEqual(info.version, "9.9.9")  # не 1.0.5 из кэша
+        self.assertEqual(info.version, "9.9.9")
 
     def test_stale_cache_does_not_offer_same_version(self):
-        """Кэш от прошлой заливки не должен превращаться в «доступно обновление»."""
-        local = "sha256:" + "1" * 64
-        old = "sha256:" + "2" * 64
         tag = f"v{updater.__version__}"
         self._temp_cache()
         updater._write_cache({
             "tag": tag, "version": updater.__version__, "notes": "",
-            "page_url": "https://example.com", "asset_url": "https://example.com/HackicLab.exe",
-            "asset_size": 100, "asset_digest": old, "ts": 9e12,
+            "page_url": "https://example.com",
+            "setup": {"url": "https://example.com/setup.exe", "size": 100,
+                      "digest": ""},
+            "portable": {"url": "https://example.com/app.zip", "size": 100,
+                         "digest": ""},
+            "ts": 9e12,
         })
-        with mock.patch.object(updater, "current_binary_digest", return_value=local), \
-                mock.patch.object(updater, "_http", side_effect=updater._RateLimited("0")), \
-                mock.patch.object(updater, "_fetch_atom_tag", return_value=tag), \
-                mock.patch.object(updater, "remote_asset_digest", return_value=local), \
-                mock.patch.object(updater, "_remote_size", return_value=100):
+        with mock.patch.object(updater, "_http", side_effect=updater._RateLimited("0")), \
+                mock.patch.object(updater, "_fetch_atom_tag", return_value=tag):
             self.assertIsNone(updater.check_for_update())
             self.assertIsNone(updater.check_for_update(force=True))
 
     def test_sidecar_digest_is_parsed(self):
-        body = b"58cf12c7b54662a1bee6d4b5cf67d34cf0483ab0bc28b58b94578248bf42d25a  HackicLab.exe\n"
+        body = b"58cf12c7b54662a1bee6d4b5cf67d34cf0483ab0bc28b58b94578248bf42d25a  file.exe\n"
         with mock.patch.object(updater, "_http", return_value=(200, {}, body)):
-            digest = updater.remote_asset_digest(f"v{updater.__version__}")
+            digest = updater.remote_asset_digest(
+                f"v{updater.__version__}", "HackicLab_1.0.0_windows_x64_setup.exe")
         self.assertEqual(
             digest,
             "sha256:58cf12c7b54662a1bee6d4b5cf67d34cf0483ab0bc28b58b94578248bf42d25a",
@@ -266,171 +267,234 @@ class ParseReleaseTests(unittest.TestCase):
 
     def test_sidecar_digest_missing_is_empty(self):
         with mock.patch.object(updater, "_http", side_effect=updater.UpdateError("404")):
-            self.assertEqual(updater.remote_asset_digest("v1.0.2"), "")
+            self.assertEqual(
+                updater.remote_asset_digest("v1.0.2", "missing.zip"), "")
 
-    def test_sidecar_rebuild_detected_without_api(self):
-        local = "sha256:" + "3" * 64
-        remote = "sha256:" + "4" * 64
-        tag = f"v{updater.__version__}"
-        self._temp_cache()
-        with mock.patch.object(updater, "current_binary_digest", return_value=local), \
-                mock.patch.object(updater, "_http", side_effect=updater._RateLimited("0")), \
-                mock.patch.object(updater, "_fetch_atom_tag", return_value=tag), \
-                mock.patch.object(updater, "remote_asset_digest", return_value=remote), \
-                mock.patch.object(updater, "_remote_size", return_value=500):
-            info = updater.check_for_update(force=True)
-        assert info is not None
-        self.assertTrue(info.is_rebuild)
-        self.assertEqual(info.asset_digest, remote)
+
+class ModeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.app_dir = self.root / "HackicLab_1.7.0.0_windows_x64"
+        self.app_dir.mkdir()
+        self.exe = self.app_dir / "HackicLab_1.7.0.0_windows_x64.exe"
+
+    def _frozen(self, executable: Path, meipass: Path):
+        patchers = [
+            mock.patch.object(updater.sys, "frozen", True, create=True),
+            mock.patch.object(updater.sys, "executable", str(executable)),
+            mock.patch.object(updater.sys, "_MEIPASS", str(meipass), create=True),
+        ]
+        for patcher in patchers:
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_onedir_is_detected_by_internal_folder(self):
+        self._frozen(self.exe, self.app_dir / "_internal")
+        self.assertTrue(updater.is_onedir())
+
+    def test_onefile_temp_dir_is_not_onedir(self):
+        self._frozen(self.root / "Downloads" / "app.exe",
+                     self.root / "Temp" / "_MEI12345")
+        self.assertFalse(updater.is_onedir())
+
+    def test_source_run_is_not_onedir(self):
+        with mock.patch.object(updater.sys, "frozen", False, create=True):
+            self.assertFalse(updater.is_onedir())
+
+    def test_install_mode_installed(self):
+        self._frozen(self.exe, self.app_dir / "_internal")
+        with mock.patch.object(updater, "_is_windows", return_value=True), \
+                mock.patch.object(updater, "installed_dir", return_value=self.app_dir):
+            self.assertTrue(updater.is_installed())
+            self.assertEqual(updater.install_mode(), "installed")
+            self.assertTrue(updater.can_self_update())
+
+    def test_install_mode_portable(self):
+        self._frozen(self.exe, self.app_dir / "_internal")
+        with mock.patch.object(updater, "_is_windows", return_value=True), \
+                mock.patch.object(updater, "installed_dir", return_value=self.root / "Other"):
+            self.assertFalse(updater.is_installed())
+            self.assertEqual(updater.install_mode(), "portable")
+            self.assertTrue(updater.can_self_update())
+
+    def test_source_mode_cannot_self_update(self):
+        with mock.patch.object(updater, "_is_windows", return_value=True), \
+                mock.patch.object(updater.sys, "frozen", False, create=True):
+            self.assertEqual(updater.install_mode(), "source")
+            self.assertFalse(updater.can_self_update())
+
+    def test_non_windows_cannot_self_update(self):
+        self._frozen(self.exe, self.app_dir / "_internal")
+        with mock.patch.object(updater, "_is_windows", return_value=False):
+            self.assertFalse(updater.can_self_update())
+
+    def test_installed_dir_returns_none_outside_windows(self):
+        with mock.patch.object(updater.sys, "platform", "linux"):
+            self.assertIsNone(updater.installed_dir())
 
 
 class DownloadTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.env = mock.patch.dict("os.environ", {"LOCALAPPDATA": self.tmp.name})
-        self.env.start()
-        self.addCleanup(self.env.stop)
+        env = mock.patch.dict("os.environ", {"LOCALAPPDATA": self.tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
 
-    def test_download_writes_file(self):
-        info = updater.UpdateInfo(
-            version="9.9.9", tag="v9.9.9", notes="", page_url="",
-            asset_url="https://example.com/HackicLab.exe", asset_size=None,
-        )
+    def _info(self, **kwargs) -> updater.UpdateInfo:
+        defaults = {
+            "version": "9.9.9", "tag": "v9.9.9", "notes": "", "page_url": "",
+            "setup": updater.UpdateAsset(url="https://example.com/setup.exe", size=0),
+            "portable": updater.UpdateAsset(url="https://example.com/app.zip", size=0),
+        }
+        defaults.update(kwargs)
+        return updater.UpdateInfo(**defaults)
+
+    def test_installed_downloads_setup(self):
         data = b"MZ" + b"0" * 2048
-        with mock.patch.object(updater, "download_bytes", return_value=data):
-            path = updater.download_update(info)
+        with mock.patch.object(updater, "install_mode", return_value="installed"), \
+                mock.patch.object(updater, "download_bytes", return_value=data):
+            path = updater.download_update(self._info())
         self.assertTrue(path.exists())
         self.assertEqual(path.read_bytes(), data)
+        self.assertTrue(path.name.endswith("-setup.exe"))
         self.assertIn("9.9.9", path.name)
 
-    def test_size_mismatch_raises(self):
-        info = updater.UpdateInfo(
-            version="9.9.9", tag="v9.9.9", notes="", page_url="",
-            asset_url="https://example.com/HackicLab.exe", asset_size=100000,
-        )
-        with mock.patch.object(updater, "download_bytes", return_value=b"x" * 10):
-            with self.assertRaises(RuntimeError):
+    def test_portable_downloads_zip(self):
+        data = b"PK" + b"0" * 2048
+        with mock.patch.object(updater, "install_mode", return_value="portable"), \
+                mock.patch.object(updater, "download_bytes", return_value=data):
+            path = updater.download_update(self._info())
+        self.assertEqual(path.read_bytes(), data)
+        self.assertTrue(path.name.endswith(".zip"))
+
+    def test_missing_asset_for_mode_raises(self):
+        info = self._info(portable=None)
+        with mock.patch.object(updater, "install_mode", return_value="portable"):
+            with self.assertRaises(updater.UpdateError):
                 updater.download_update(info)
 
-    def test_missing_asset_raises(self):
-        info = updater.UpdateInfo(version="1", tag="v1", notes="", page_url="", asset_url="")
-        with self.assertRaises(RuntimeError):
-            updater.download_update(info)
+    def test_size_mismatch_raises(self):
+        info = self._info(setup=updater.UpdateAsset(url="https://example.com/setup.exe", size=100000))
+        with mock.patch.object(updater, "install_mode", return_value="installed"), \
+                mock.patch.object(updater, "download_bytes", return_value=b"x" * 10):
+            with self.assertRaises(updater.UpdateError):
+                updater.download_update(info)
 
     def test_digest_mismatch_rejected(self):
-        info = updater.UpdateInfo(
-            version="9.9.9", tag="v9.9.9", notes="", page_url="",
-            asset_url="https://example.com/HackicLab.exe", asset_size=None,
-            asset_digest="sha256:deadbeef",
-        )
-        with mock.patch.object(updater, "download_bytes", return_value=b"MZ" + b"0" * 64):
+        info = self._info(setup=updater.UpdateAsset(
+            url="https://example.com/setup.exe", digest="sha256:deadbeef"))
+        with mock.patch.object(updater, "install_mode", return_value="installed"), \
+                mock.patch.object(updater, "download_bytes", return_value=b"MZ" + b"0" * 64):
             with self.assertRaises(updater.UpdateError) as ctx:
                 updater.download_update(info)
         self.assertIn("не совпал", str(ctx.exception))
 
-    def test_download_of_current_build_reports_already_installed(self):
-        payload = b"MZ" + b"7" * 4096
-        digest = "sha256:" + hashlib.sha256(payload).hexdigest()
-        info = updater.UpdateInfo(
-            version=updater.__version__, tag=f"v{updater.__version__}", notes="",
-            page_url="", asset_url="https://example.com/HackicLab.exe", asset_size=None,
-        )
-        with mock.patch.object(updater, "download_bytes", return_value=payload), \
-                mock.patch.object(updater, "current_binary_digest", return_value=digest):
-            with self.assertRaises(updater.UpdateError) as ctx:
-                updater.download_update(info)
-        self.assertTrue(ctx.exception.already_installed)
+    def test_digest_match_accepted(self):
+        data = b"MZ" + b"7" * 128
+        digest = "sha256:" + hashlib.sha256(data).hexdigest()
+        info = self._info(setup=updater.UpdateAsset(
+            url="https://example.com/setup.exe", size=len(data), digest=digest))
+        with mock.patch.object(updater, "install_mode", return_value="installed"), \
+                mock.patch.object(updater, "download_bytes", return_value=data):
+            path = updater.download_update(info)
+        self.assertEqual(path.read_bytes(), data)
 
-    def test_same_build_is_not_downloaded_twice(self):
-        data = b"MZ" + b"0" * 64
-        digest = "sha256:" + __import__("hashlib").sha256(data).hexdigest()
-        info = updater.UpdateInfo(
-            version=updater.__version__, tag=f"v{updater.__version__}", notes="",
-            page_url="", asset_url="https://example.com/HackicLab.exe", asset_size=None,
-        )
-        with mock.patch.object(updater, "download_bytes", return_value=data), \
-                mock.patch.object(updater, "current_binary_digest", return_value=digest):
-            with self.assertRaises(updater.UpdateError) as ctx:
-                updater.download_update(info)
-        self.assertIn("уже установлена", str(ctx.exception))
+    def test_cached_file_not_downloaded_twice(self):
+        data = b"PK" + b"5" * 64
+        digest = "sha256:" + hashlib.sha256(data).hexdigest()
+        info = self._info(portable=updater.UpdateAsset(
+            url="https://example.com/app.zip", size=len(data), digest=digest))
+        with mock.patch.object(updater, "install_mode", return_value="portable"), \
+                mock.patch.object(updater, "download_bytes", return_value=data) as fetch:
+            first = updater.download_update(info)
+            second = updater.download_update(info)
+        self.assertEqual(first, second)
+        self.assertEqual(fetch.call_count, 1)
+
+    def test_progress_reaches_100(self):
+        seen: list[int] = []
+        with mock.patch.object(updater, "install_mode", return_value="portable"), \
+                mock.patch.object(updater, "download_bytes", return_value=b"PK" + b"0" * 32):
+            updater.download_update(self._info(), progress=seen.append)
+        self.assertEqual(seen[-1], 100)
 
 
-class ApplyUpdateTests(unittest.TestCase):
+class StartUpdateTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.dir = Path(self.tmp.name)
-        self.target = self.dir / "HackicLab.exe"
-        self.new = self.dir / "new.exe"
-        self.target.write_bytes(b"OLD")
-        self.new.write_bytes(b"NEWBYTES")
+        self.root = Path(self.tmp.name)
+        self.app_dir = self.root / "HackicLab_1.7.0.0_windows_x64"
+        self.app_dir.mkdir()
+        self.exe = self.app_dir / "HackicLab_1.7.0.0_windows_x64.exe"
+        self.exe.write_bytes(b"EXE")
+        self.update_file = self.root / "HackicLab-1.7.0.1-setup.exe"
+        self.update_file.write_bytes(b"NEW")
 
-    def test_replaces_running_binary_and_keeps_backup(self):
-        with mock.patch.object(updater.sys, "executable", str(self.target)), \
-                mock.patch.object(updater, "can_self_update", return_value=True):
-            self.assertTrue(updater.apply_update(self.new))
-        self.assertEqual(self.target.read_bytes(), b"NEWBYTES")
-        self.assertEqual((self.dir / "HackicLab.exe.old").read_bytes(), b"OLD")
+    def _run(self, mode: str, can: bool = True, version: str = "1.7.0.1") -> bool:
+        with mock.patch.object(updater, "can_self_update", return_value=can), \
+                mock.patch.object(updater, "install_mode", return_value=mode), \
+                mock.patch.object(updater.sys, "executable", str(self.exe)), \
+                mock.patch.object(updater.subprocess, "Popen") as popen:
+            result = updater.start_update(self.update_file, version)
+            self.popen = popen
+        return result
 
-    def test_restores_binary_when_copy_fails(self):
-        with mock.patch.object(updater.sys, "executable", str(self.target)), \
-                mock.patch.object(updater, "can_self_update", return_value=True), \
-                mock.patch.object(updater.shutil, "copy2", side_effect=OSError("locked")):
-            self.assertFalse(updater.apply_update(self.new))
-        self.assertEqual(self.target.read_bytes(), b"OLD")
+    def test_installed_starts_helper_with_setup(self):
+        self.assertTrue(self._run("installed"))
+        self.assertEqual(self.popen.call_count, 1)
+        args = self.popen.call_args[0][0]
+        self.assertIn("-EncodedCommand", args)
+        env = self.popen.call_args[1]["env"]
+        self.assertEqual(env["HACKICLAB_UPDATE_KIND"], "installed")
+        self.assertEqual(env["HACKICLAB_UPDATE_FILE"], str(self.update_file.resolve()))
+        self.assertEqual(
+            env["HACKICLAB_UPDATE_EXE"],
+            str(self.app_dir / "HackicLab_1.7.0.1_windows_x64.exe"),
+        )
 
-    def test_apply_requires_frozen_build(self):
-        with mock.patch.object(updater, "can_self_update", return_value=False):
-            self.assertFalse(updater.apply_update(self.new))
-        self.assertEqual(self.target.read_bytes(), b"OLD")
+    def test_portable_starts_helper_with_zip(self):
+        self.assertTrue(self._run("portable"))
+        env = self.popen.call_args[1]["env"]
+        self.assertEqual(env["HACKICLAB_UPDATE_KIND"], "portable")
+        self.assertEqual(env["HACKICLAB_UPDATE_DIR"], str(self.app_dir.resolve()))
 
-    def test_missing_source_is_rejected(self):
-        with mock.patch.object(updater.sys, "executable", str(self.target)), \
-                mock.patch.object(updater, "can_self_update", return_value=True):
-            self.assertFalse(updater.apply_update(self.dir / "absent.exe"))
+    def test_refuses_when_not_updatable(self):
+        self.assertFalse(self._run("installed", can=False))
+        self.popen.assert_not_called()
+
+    def test_refuses_missing_file(self):
+        with mock.patch.object(updater, "can_self_update", return_value=True), \
+                mock.patch.object(updater, "install_mode", return_value="installed"), \
+                mock.patch.object(updater.subprocess, "Popen") as popen:
+            self.assertFalse(updater.start_update(self.root / "absent.exe", "1.7.0.1"))
+        popen.assert_not_called()
+
+    def test_refuses_empty_version(self):
+        self.assertFalse(self._run("installed", version=""))
+
+    def test_helper_does_silent_install_and_portable_swap(self):
+        script = updater._update_helper_script()
+        for marker in (
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART",
+            "ExtractToDirectory", "Move-Item", "old-", "HACKICLAB_OLD_EXE",
+            "Get-Process -Id $pidToWait", "Start-Process -FilePath $env:HACKICLAB_UPDATE_EXE",
+            "application still running", "HACKICLAB_UPDATE_KIND -ne 'portable'",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, script)
 
     def test_cleanup_removes_old_copy(self):
-        old = self.dir / "HackicLab.exe.old"
+        old = self.app_dir / (self.exe.name + ".old")
         old.write_bytes(b"OLD")
         with mock.patch.object(updater.sys, "frozen", True, create=True), \
-                mock.patch.object(updater.sys, "executable", str(self.target)):
+                mock.patch.object(updater.sys, "executable", str(self.exe)):
             updater.cleanup_old_binaries()
         self.assertFalse(old.exists())
-
-    def test_cleanup_is_noop_for_source_runs(self):
-        old = self.dir / "HackicLab.exe.old"
-        old.write_bytes(b"OLD")
-        with mock.patch.object(updater.sys, "frozen", False, create=True), \
-                mock.patch.object(updater.sys, "executable", str(self.target)):
-            updater.cleanup_old_binaries()
-        self.assertTrue(old.exists())
-
-    def test_relaunch_starts_binary(self):
-        with mock.patch.object(updater.sys, "executable", str(self.target)), \
-                mock.patch.object(updater.subprocess, "Popen") as popen:
-            self.assertTrue(updater.relaunch_self())
-        self.assertEqual(popen.call_args[0][0], [str(self.target)])
-
-    def test_can_self_update_only_for_frozen(self):
-        with mock.patch.object(updater.sys, "frozen", False, create=True):
-            self.assertFalse(updater.can_self_update())
-        with mock.patch.object(updater.sys, "frozen", True, create=True):
-            self.assertTrue(updater.can_self_update())
 
 
 if __name__ == "__main__":
     unittest.main()
-
-class PlatformUpdateGuardTests(unittest.TestCase):
-    """На macOS самообновление недоступно: EXE не подменить."""
-
-    def test_self_update_disabled_outside_windows(self):
-        with mock.patch.object(updater, "_is_windows", return_value=False), \
-                mock.patch.object(updater.sys, "frozen", True, create=True):
-            self.assertFalse(updater.can_self_update())
-
-    def test_digest_empty_outside_windows(self):
-        with mock.patch.object(updater, "_is_windows", return_value=False), \
-                mock.patch.object(updater.sys, "frozen", True, create=True):
-            self.assertEqual(updater.current_binary_digest(), "")

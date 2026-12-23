@@ -32,6 +32,11 @@ class KextEntry:
     # Официальная страница для кекстов без сборок в GitHub-релизах: оттуда
     # пользователь берёт архив, а инструмент подхватывает его из «Загрузок».
     manual_url: str = ""
+    # Лицензия и право перераспространения: нужны для офлайн-набора и аудита.
+    # redistribution: allowed / conditional / blocked / unverified.
+    license_spdx: str = ""
+    license_url: str = ""
+    redistribution: str = ""
 
 
 KEXT_DB: dict[str, KextEntry] = {}
@@ -143,13 +148,13 @@ _reg({
         "IOSkywalkFamily", "dortania/OpenCore-Legacy-Patcher", "IOSkywalkFamily-",
         "Legacy Wi-Fi: каркас IOSkywalk для Broadcom", os_min="sonoma",
         url="https://github.com/dortania/OpenCore-Legacy-Patcher/raw/main/payloads/"
-            "Kexts/Wifi/IOSkywalkFamily-v1.2.0.zip",
+            "Kexts/Wifi/IOSkywalkFamily-v1.2.1.zip",
     ),
     "IO80211FamilyLegacy": KextEntry(
         "IO80211FamilyLegacy", "dortania/OpenCore-Legacy-Patcher", "IO80211FamilyLegacy",
         "Legacy Wi-Fi: AirPort для Broadcom на Sonoma+", os_min="sonoma",
         url="https://github.com/dortania/OpenCore-Legacy-Patcher/raw/main/payloads/Kexts/Wifi/"
-            "IO80211FamilyLegacy-v1.0.0.zip",
+            "IO80211FamilyLegacy-v1.0.1.zip",
     ),
     "ATH9KFixup": KextEntry("ATH9KFixup", "black-dragon74/ATH9KFixup", "release", "Atheros WiFi патчи"),
 
@@ -259,8 +264,8 @@ _reg({
         os_min="tahoe"),
     "SimpleBCM": KextEntry(
         "SimpleBCM", "laobamac/SimpleBCM", "SimpleBCM",
-        "Broadcom Wi-Fi на Tahoe без OCLP-набора",
-        os_min="tahoe"),
+        "Broadcom Wi-Fi на Sonoma+ без OCLP-набора",
+        os_min="sonoma"),
     "AirPort_RTW89": KextEntry(
         "AirPort_RTW89", "FranciumOS-org/AirPort_RTW89", "AirPort_RTW89",
         "Realtek RTW88/RTW89 Wi-Fi — экспериментальный драйвер"),
@@ -270,7 +275,7 @@ _reg({
     "AirPortBrcmNIC-Tahoe": KextEntry(
         "AirPortBrcmNIC-Tahoe", "dortania/OpenCore-Legacy-Patcher", "AirPortBrcmNIC",
         "Broadcom AirPort на macOS 26 — payload OCLP",
-        url="https://raw.githubusercontent.com/dortania/OpenCore-Legacy-Patcher/main/payloads/Kexts/Wifi/AirPortBrcmNIC-Tahoe-v1.0.0.zip",
+        url="https://raw.githubusercontent.com/dortania/OpenCore-Legacy-Patcher/main/payloads/Kexts/Wifi/AirPortBrcmNIC-Tahoe-v1.0.1.zip",
         os_min="tahoe"),
     "AirPortAtheros40-Tahoe": KextEntry(
         "AirPortAtheros40-Tahoe", "dortania/OpenCore-Legacy-Patcher", "AirPortAtheros40",
@@ -295,6 +300,26 @@ _reg({
     "SMCRadeonSensors": KextEntry(
         "SMCRadeonSensors", "ChefKissInc/SMCRadeonSensors", "SMCRadeonSensors",
         "Датчики AMD GPU для VirtualSMC"),
+
+    # --- легаси-кексты из карточек старых сборок ---------------------------
+    "ACPIBatteryManager": KextEntry(
+        "ACPIBatteryManager", "RehabMan/OS-X-ACPI-Battery-Driver",
+        "ACPIBatteryManager", "Батарея для старых ноутбуков (исходники RehabMan)",
+        manual_url="https://github.com/RehabMan/OS-X-ACPI-Battery-Driver"),
+    "FakePCIID": KextEntry(
+        "FakePCIID", "RehabMan/OS-X-Fake-PCI-ID", "FakePCIID",
+        "Подмена PCI ID для старых устройств (исходники RehabMan)",
+        manual_url="https://github.com/RehabMan/OS-X-Fake-PCI-ID"),
+    "FakePCIID_Intel_HDMI_Audio": KextEntry(
+        "FakePCIID_Intel_HDMI_Audio", "RehabMan/OS-X-Fake-PCI-ID", "FakePCIID",
+        "HDMI-аудио Intel через FakePCIID (внутри FakePCIID-дистрибутива)",
+        internal=True, manual_url="https://github.com/RehabMan/OS-X-Fake-PCI-ID"),
+    "BCM5722D": KextEntry(
+        "BCM5722D", "chris1111/BCM5722D", "BCM5722D",
+        "Broadcom BCM5722/NetXtreme Ethernet (легаси, до Big Sur)"),
+    "VoodooHDA": KextEntry(
+        "VoodooHDA", "CloverHackyColor/VoodooHDA", "VoodooHDA",
+        "Альтернативный аудиодрайвер VoodooHDA (HDA)"),
 })
 
 # SMBIOS-модель по (generation, platform)
@@ -793,3 +818,41 @@ def kext_sources_ok() -> dict[str, bool]:
     лимит GitHub API тратился бы на каждый кекс в списке.
     """
     return {}
+
+
+#: Лицензии и право перераспространения, проверенные по первоисточникам.
+#: Пустое значение SPDX и статус unverified означают «ещё не проверено».
+_KEXT_LICENSES = {
+    "Lilu": ("BSD-3-Clause", "https://github.com/acidanthera/Lilu", "allowed"),
+    "VirtualSMC": ("BSD-3-Clause", "https://github.com/acidanthera/VirtualSMC", "allowed"),
+    "WhateverGreen": ("BSD-3-Clause", "https://github.com/acidanthera/WhateverGreen", "allowed"),
+    "AppleALC": ("BSD-3-Clause", "https://github.com/acidanthera/AppleALC", "allowed"),
+    "RestrictEvents": ("BSD-3-Clause", "https://github.com/acidanthera/RestrictEvents", "allowed"),
+    "USBToolBox": ("MIT", "https://github.com/USBToolBox/kext", "allowed"),
+    "WhateverXe": ("BSD-3-Clause", "https://github.com/b00t0x/WhateverXe", "allowed"),
+    "Radeonized": ("MIT", "https://github.com/FranciumOS-org/Radeonized", "allowed"),
+    "NullArc": ("MIT", "https://github.com/luuumi-dev/nullarc", "allowed"),
+    "FakePCIID": ("GPL-2.0", "https://github.com/RehabMan/OS-X-Fake-PCI-ID", "conditional"),
+    "FakePCIID_Intel_HDMI_Audio": ("GPL-2.0", "https://github.com/RehabMan/OS-X-Fake-PCI-ID", "conditional"),
+    "RealtekRTL8100": ("GPL-2.0-or-later", "https://github.com/Mieze/RealtekRTL8100", "conditional"),
+    "RealtekRTL8125": ("GPL-2.0", "https://github.com/Mieze/RTL812xLucy", "conditional"),
+    "ACPIBatteryManager": ("APSL-2.0", "https://github.com/RehabMan/OS-X-ACPI-Battery-Driver", "conditional"),
+    "SATA-unsupported": ("CC-BY-NC-SA-4.0", "https://github.com/eason329/AMD-SATA-unsupported", "conditional"),
+    "NootRX": ("LicenseRef-ChefKiss-OKL", "https://github.com/ChefKissInc/NootRX", "blocked"),
+    "NootedRed": ("LicenseRef-ChefKiss-OKL", "https://github.com/ChefKissInc/NootedRed", "blocked"),
+    "AppleIntelE1000e": ("", "https://github.com/chris1111/AppleIntelE1000e", "unverified"),
+    "Sinetek-rtsx": ("", "https://github.com/philmb3487/Sinetek-rtsx", "unverified"),
+    "VoodooTSCSync": ("", "https://github.com/denskop/VoodooTSCSync", "unverified"),
+}
+
+
+def _apply_licenses() -> None:
+    for name, (spdx, url, status) in _KEXT_LICENSES.items():
+        entry = KEXT_DB.get(name)
+        if entry is not None:
+            entry.license_spdx = spdx
+            entry.license_url = url
+            entry.redistribution = status
+
+
+_apply_licenses()

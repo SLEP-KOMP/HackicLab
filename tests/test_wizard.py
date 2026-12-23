@@ -257,10 +257,11 @@ class OptionsStepTests(unittest.TestCase):
     def test_rebuild_does_not_prompt_on_startup(self):
         from unittest import mock
 
-        from hackiclab.updater import UpdateInfo
+        from hackiclab.updater import UpdateAsset, UpdateInfo
 
         info = UpdateInfo(version="1.0.3", tag="v1.0.3", notes="", page_url="p",
-                          asset_url="https://x", asset_size=1, asset_digest="d",
+                          setup=UpdateAsset(url="https://x", size=1, digest="d"),
+                          portable=UpdateAsset(url="https://y", size=1, digest="d"),
                           is_rebuild=True)
         self.win._upd_silent = True
         with mock.patch.object(self.win, "_confirm") as confirm:

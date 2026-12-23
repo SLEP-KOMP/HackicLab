@@ -1,0 +1,12 @@
+PhxBringup.kext
+
+Источник: https://github.com/luuumi-dev/nullarc (релиз v0.4.0-alpha,
+asset PhxBringup.kext-0.4.0-alpha.zip)
+
+Лицензия: код src/phxbringup распространяется под MIT или (по выбору)
+GPL-2.0-only — см. LICENSE репозитория nullarc. Здесь воспроизведён текст
+MIT (NullArc-LICENSE-MIT.txt).
+
+В набор входит только PhxBringup.kext — ранний драйвер bring-up. Другие
+части nullarc (ускоритель NVMTLDriver.bundle с PolyForm Noncommercial,
+LGPL, Apache-2.0 и микроcode AMD) в этот архив не входят.

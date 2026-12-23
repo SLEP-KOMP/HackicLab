@@ -26,7 +26,7 @@ QEMU_CANDIDATES = (
     Path(r"C:\Program Files\qemu"),
     Path(r"C:\Program Files (x86)\qemu"),
 )
-VHD_MB = 256
+VHD_MB = 512
 DISKPART_TIMEOUT = 180
 
 
@@ -166,7 +166,8 @@ def free_port() -> int:
 
 
 # ---------- запуск ----------
-def boot_test(efi: Path, wait: float = 70.0, keep: bool = False) -> tuple[bool, Path | None]:
+def boot_test(efi: Path, wait: float = 70.0, keep: bool = False,
+              dump_path: Path | None = None, vga: str = "std") -> tuple[bool, Path | None]:
     if os.name != "nt":
         raise SystemExit("Проверка рассчитана на Windows: нужен diskpart и QEMU")
     efi = Path(efi).resolve()
@@ -187,8 +188,10 @@ def boot_test(efi: Path, wait: float = 70.0, keep: bool = False) -> tuple[bool, 
             "-drive", f"if=pflash,format=raw,readonly=on,file={firmware}"]
     if vars_src:
         args += ["-drive", f"if=pflash,format=raw,file={vars_file}"]
+    # видеоадаптер QXL: у std-vga OpenCanopy зависает на смене режима, а
+    # текстовое меню работает; QXL поднимает графическое меню стабильно.
     args += ["-drive", f"file={vhd},format=raw,if=ide",
-             "-vga", "std", "-display", "none", "-net", "none",
+             "-vga", vga, "-display", "none", "-net", "none",
              "-monitor", f"tcp:127.0.0.1:{port},server,nowait"]
     process = None
     ok = False
@@ -213,6 +216,13 @@ def boot_test(efi: Path, wait: float = 70.0, keep: bool = False) -> tuple[bool, 
             _diskpart(f'select vdisk file="{vhd}"\ndetach vdisk\nexit\n')
         except Exception:
             pass
+        if dump_path is not None and shot is not None and shot.is_file():
+            try:
+                dump_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(shot, dump_path)
+                shot = dump_path
+            except OSError:
+                pass
         if not keep:
             shutil.rmtree(work, ignore_errors=True)
             shot = None

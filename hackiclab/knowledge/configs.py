@@ -2948,12 +2948,20 @@ CONFIGS = (*CONFIGS, HwConfig(
     macos_min="Big Sur", macos_max="Tahoe",
 ))
 
+# Новые сборки из GitHub-источников (chriswayg, quynkk5, RockJesus),
+# сверенные с README и прогнанные через tools/intake.py и матрицу.
+from .community_catalog import build_configs as _build_community_configs  # noqa: E402
+
 # Каталог OCBoot: отсутствующие в основном списке карточки (генерируется
 # build/ocboot_catalog_gen.py). Импорт внизу, после определения HwConfig и
 # CONFIGS, чтобы не было циклической зависимости.
 from .ocboot_catalog import build_configs as _build_ocboot_configs  # noqa: E402
 
-CONFIGS = (*CONFIGS, *_build_ocboot_configs(HwConfig))
+CONFIGS = (
+    *CONFIGS,
+    *_build_ocboot_configs(HwConfig),
+    *_build_community_configs(HwConfig),
+)
 
 
 def all_configs() -> tuple[HwConfig, ...]:

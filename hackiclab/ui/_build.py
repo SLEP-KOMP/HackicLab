@@ -496,7 +496,7 @@ class BuildPageMixin:
             QMessageBox.warning(self, tr.t("build.kext_import"),
                                 text + "\n\n" + tr.t("build.kext_import_hint"))
 
-    def _download_kext(self):
+    def _download_kext(self, name: str = "NootRX"):
         """Открывает в браузере официальную страницу кекста без GitHub-релизов.
 
         Скачать такой кекст за пользователя нельзя (Cloudflare, запрет автора на
@@ -505,10 +505,16 @@ class BuildPageMixin:
         """
         from ..knowledge.kexts import KEXT_DB
 
-        entry = KEXT_DB.get("NootRX")
-        url = (entry.manual_url if entry else "") or "https://chefkiss.dev/applehax/nootrx/"
-        self.build_log.appendPlainText(tr.t("build.kext_download_log").format(url=url))
-        self.statusBar().showMessage(tr.t("build.kext_download_status"), 8000)
+        entry = KEXT_DB.get(name)
+        url = str(getattr(entry, "manual_url", "") or "") if entry else ""
+        if not url and entry is not None and entry.repo:
+            url = f"https://github.com/{entry.repo}"
+        if not url:
+            url = "https://chefkiss.dev/applehax/nootrx/"
+        self.build_log.appendPlainText(
+            tr.t("build.kext_download_log").format(name=name, url=url))
+        self.statusBar().showMessage(
+            tr.t("build.kext_download_status").format(name=name), 8000)
         QDesktopServices.openUrl(QUrl(url))
 
     def _check_kext_updates(self):

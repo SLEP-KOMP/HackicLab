@@ -240,10 +240,12 @@ class EFIBuilder:
                         placed_drivers.append(drv)
                         self._log(f"  {drv} → Drivers")
                 res.stats["drivers_placed"] = placed_drivers
-                if gui_picker:
+                audio_dxe = bool(getattr(self.plan.options, "audio_dxe", False))
+                if gui_picker or audio_dxe:
                     # OpenCanopy без Resources показывает пустое меню, а архив
                     # OpenCore приходит с пустыми папками — иконки и шрифты
-                    # докачиваются из официального OcBinaryData.
+                    # докачиваются из официального OcBinaryData. Для звука
+                    # загрузчика Resources/Audio нужна даже в текстовом меню.
                     from .canopy import ensure_resources, has_real_files
                     dst_res = layout.oc / "Resources"
                     res_src = (x64_efi / "OC" / "Resources") if x64_efi else None
@@ -255,43 +257,51 @@ class EFIBuilder:
                         written = ensure_resources(dst_res, log=self._log)
                         if written:
                             self._log("  Resources → EFI/OC/Resources (OcBinaryData)")
-                        else:
+                        elif gui_picker:
                             layout.warnings.append(
                                 "OpenCanopy: иконки не скачаны — меню будет без "
                                 "графики, положите Resources в EFI/OC вручную")
-                    # Оставляем только отмеченные варианты темы: меньше файлов в EFI.
-                    chosen = getattr(self.plan.options, "themes", None)
-                    theme_root = dst_res / "Image" / "Acidanthera"
-                    if chosen and theme_root.is_dir():
-                        keep = {str(item).replace("/", "\\").split("\\")[-1]
-                                for item in chosen}
-                        for child in list(theme_root.iterdir()):
-                            if child.is_dir() and child.name not in keep:
-                                shutil.rmtree(str(child), ignore_errors=True)
-                        self._log("  Темы меню: " + ", ".join(sorted(keep)))
-                    # Сторонние темы из папок: копируем целиком в Resources/Image.
-                    custom = getattr(self.plan.options, "custom_themes", None) or {}
-                    for variant, folder in custom.items():
-                        if chosen and variant not in chosen:
-                            continue
-                        name = str(variant).replace("/", "\\").split("\\")[-1]
-                        if not name or not Path(folder).is_dir():
-                            continue
-                        target = dst_res / "Image" / name
-                        shutil.rmtree(str(target), ignore_errors=True)
-                        shutil.copytree(str(folder), str(target))
-                        self._log(f"  Тема меню «{name}» → Resources/Image")
-                    # Проверяем, что графическому меню хватает файлов.
-                    from .canopy import missing_parts
-                    variant = (getattr(self.plan.options, "picker_variant", "")
-                               or "Acidanthera\\GoldenGate")
-                    missing = missing_parts(dst_res, str(variant).split("\\")[-1])
-                    if missing:
-                        layout.warnings.append(
-                            "OpenCanopy: в Resources нет " + ", ".join(missing)
-                            + " — меню может остаться без графики или подписей")
-                    if (getattr(self.plan.options, "audio_dxe", False)
-                            and not (dst_res / "Audio").is_dir()):
+                    if not gui_picker and dst_res.is_dir():
+                        # Текстовому меню иконки не нужны — оставляем только звук.
+                        for child in list(dst_res.iterdir()):
+                            if child.name != "Audio":
+                                if child.is_dir():
+                                    shutil.rmtree(str(child), ignore_errors=True)
+                                else:
+                                    child.unlink(missing_ok=True)
+                    if gui_picker:
+                        # Оставляем только отмеченные варианты темы: меньше файлов в EFI.
+                        chosen = getattr(self.plan.options, "themes", None)
+                        theme_root = dst_res / "Image" / "Acidanthera"
+                        if chosen and theme_root.is_dir():
+                            keep = {str(item).replace("/", "\\").split("\\")[-1]
+                                    for item in chosen}
+                            for child in list(theme_root.iterdir()):
+                                if child.is_dir() and child.name not in keep:
+                                    shutil.rmtree(str(child), ignore_errors=True)
+                            self._log("  Темы меню: " + ", ".join(sorted(keep)))
+                        # Сторонние темы из папок: копируем целиком в Resources/Image.
+                        custom = getattr(self.plan.options, "custom_themes", None) or {}
+                        for variant, folder in custom.items():
+                            if chosen and variant not in chosen:
+                                continue
+                            name = str(variant).replace("/", "\\").split("\\")[-1]
+                            if not name or not Path(folder).is_dir():
+                                continue
+                            target = dst_res / "Image" / name
+                            shutil.rmtree(str(target), ignore_errors=True)
+                            shutil.copytree(str(folder), str(target))
+                            self._log(f"  Тема меню «{name}» → Resources/Image")
+                        # Проверяем, что графическому меню хватает файлов.
+                        from .canopy import missing_parts
+                        variant = (getattr(self.plan.options, "picker_variant", "")
+                                   or "Acidanthera\\GoldenGate")
+                        missing = missing_parts(dst_res, str(variant).split("\\")[-1])
+                        if missing:
+                            layout.warnings.append(
+                                "OpenCanopy: в Resources нет " + ", ".join(missing)
+                                + " — меню может остаться без графики или подписей")
+                    if audio_dxe and not (dst_res / "Audio").is_dir():
                         layout.warnings.append(
                             "AudioDxe: в Resources нет папки Audio — звук меню не заиграет")
                 if not any(d.lower() in ("openhfsplus.efi", "hfsplus.efi")
@@ -376,7 +386,7 @@ class EFIBuilder:
         if any(e.name == "NullArc" for e in selected):
             allowed.add("PhxBringup.kext")
         if any(e.name == "Radeonized" for e in selected):
-            allowed.update({"RembrandtGPU.kext", "RembrandtProbe.kext"})
+            allowed.add("RembrandtGPU.kext")
         # Бандлы NullArc/Radeonized называются иначе, чем запись в базе;
         # bundle_name указывает реальный .kext, который уходит в EFI.
         if any(e.name == "VoodooI2C" for e in selected):
@@ -391,6 +401,9 @@ class EFIBuilder:
                 shutil.rmtree(str(child), ignore_errors=True)
             elif child.is_file():
                 child.unlink(missing_ok=True)
+        if any(e.name == "Radeonized" for e in selected):
+            self._log("Radeonized: в EFI идёт RembrandtGPU.kext; "
+                      "RBAMDFramebuffer.kext установите вручную в /Library/Extensions")
 
         # Битая папка (нет исполняемого файла) равносильна отсутствию кекста:
         # убираем её, чтобы config.plist не получил пустой ExecutablePath.

@@ -1,0 +1,18 @@
+{
+  "Radeonized": {
+    "file": "Radeonized-0.1.1.zip",
+    "sha256": "48207e0494cb88730f7ef0cf4c73afb6e2305edc9d432f6ae9be45b885efec06",
+    "version": "0.1.1",
+    "source": "https://github.com/FranciumOS-org/Radeonized/releases/tag/v0.1.1",
+    "license": "MIT (Radeonized-LICENSE.txt); AMD amdgpu microcode — LICENSE.amdgpu внутри архива",
+    "notices": ["Radeonized-LICENSE.txt"]
+  },
+  "NullArc": {
+    "file": "NullArc-PhxBringup-0.4.0-alpha.zip",
+    "sha256": "e1fcd008b82fb7a7df165369d1657e3580798de9ed1cfc07be1f8e92dccb6ada",
+    "version": "0.4.0-alpha",
+    "source": "https://github.com/luuumi-dev/nullarc/releases/tag/v0.4.0-alpha",
+    "license": "MIT (src/phxbringup; также доступна GPL-2.0-only)",
+    "notices": ["NullArc-LICENSE-MIT.txt", "NullArc-NOTICE.txt"]
+  }
+}

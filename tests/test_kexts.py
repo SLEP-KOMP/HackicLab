@@ -689,5 +689,31 @@ class DownloadCacheTests(unittest.TestCase):
         self.assertGreater(out.stat().st_size, 1_000_000)
 
 
+class KextAuditFactsTests(unittest.TestCase):
+    """Факты из аудита: диапазон SimpleBCM и лицензии ключевых кекстов."""
+
+    def test_simplebcm_starts_at_sonoma(self):
+        entry = KEXT_DB["SimpleBCM"]
+        self.assertEqual(entry.os_min, "sonoma")
+        self.assertTrue(macos_in_range(entry, "Sonoma"))
+        self.assertTrue(macos_in_range(entry, "Tahoe"))
+
+    def test_license_metadata_for_manual_and_offline_kexts(self):
+        for name in ("Radeonized", "NullArc", "NootRX", "RealtekRTL8100",
+                     "WhateverXe", "FakePCIID", "ACPIBatteryManager"):
+            with self.subTest(name=name):
+                entry = KEXT_DB[name]
+                self.assertTrue(entry.license_spdx)
+                self.assertTrue(entry.license_url)
+                self.assertIn(entry.redistribution,
+                              ("allowed", "conditional", "blocked", "unverified"))
+
+    def test_redistribution_statuses(self):
+        self.assertEqual(KEXT_DB["Radeonized"].redistribution, "allowed")
+        self.assertEqual(KEXT_DB["NootRX"].redistribution, "blocked")
+        self.assertEqual(KEXT_DB["FakePCIID"].redistribution, "conditional")
+        self.assertEqual(KEXT_DB["AppleIntelE1000e"].redistribution, "unverified")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -76,6 +76,7 @@ BLOCKS: dict[str, list[str]] = {
         "test_irq_conflicts.py",
         "test_kext_assets.py",
         "test_kext_manual.py",
+        "test_kext_offline.py",
         "test_kexts.py",
         "test_matrix_regressions.py",
         "test_netboot.py",
@@ -108,6 +109,7 @@ BLOCKS: dict[str, list[str]] = {
     ],
     "platform": [
         "test_admin.py",
+        "test_elevate.py",
         "test_proc.py",
         "test_recovery.py",
         "test_registry.py",
@@ -117,8 +119,13 @@ BLOCKS: dict[str, list[str]] = {
     "misc": [
         "test_community.py",
         "test_license.py",
+        "test_release_packaging.py",
         "test_tg_pull.py",
         "test_updater.py",
+    ],
+    "matrix": [
+        "test_matrix_suite.py",
+        "test_intake.py",
     ],
 }
 

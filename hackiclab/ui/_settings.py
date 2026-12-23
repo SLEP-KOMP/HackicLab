@@ -378,7 +378,7 @@ class SettingsMixin:
         updater.open_release_page(url)
         self.upd_status.setText(tr.t("settings.updates_browser"))
     def _install_update(self):
-        """Скачивает новую сборку и запускает подмену EXE."""
+        """Скачивает обновление под текущий режим (Setup.exe или ZIP)."""
         from .. import updater
         info = getattr(self, "_pending_update", None)
         if info is None:
@@ -399,13 +399,14 @@ class SettingsMixin:
     def _update_downloaded(self, path):
         from .. import updater
         self.upd_now_btn.setEnabled(True)
-        if not updater.apply_update(Path(path)):
+        info = getattr(self, "_pending_update", None)
+        version = info.version if info else ""
+        if not updater.start_update(Path(path), version):
             self.upd_status.setText(tr.t("settings.updates_manual"))
             return
         self.upd_status.setText(tr.t("settings.updates_restarting"))
-        updater.relaunch_self()
-        # Штатный выход: PyInstaller сам удаляет временную папку _MEI.
-        # Принудительный os._exit оставлял её и давал предупреждение при старте.
+        # Помощник дождётся выхода процесса, поставит обновление и запустит
+        # новую версию. Штатный выход не оставляет временных файлов.
         QTimer.singleShot(300, QApplication.quit)
     def _update_download_failed(self, err):
         self.upd_now_btn.setEnabled(True)

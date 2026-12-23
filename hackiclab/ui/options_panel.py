@@ -25,9 +25,29 @@ from PySide6.QtWidgets import (
 )
 
 from ..i18n import tr
-from ._common import _h2, _muted
+from ._common import FlowRow, _h2, _muted
 from .theme_cards import ThemeCards
 from .usb_picker import UsbMapPanel
+
+
+def manual_download_kexts() -> list[str]:
+    """Кексты ручной загрузки, которых нет ни в релизах, ни в офлайн-наборе.
+
+    Так список кнопок «Скачать …» всегда совпадает с тем, что реально
+    осталось вручную: Radeonized и NullArc уже встроены в программу.
+    """
+    from ..builder import kext_offline
+    from ..knowledge.kexts import KEXT_DB
+
+    bundled = kext_offline.available_names()
+    names: list[str] = []
+    for key, entry in sorted(KEXT_DB.items()):
+        if not entry.manual_url or entry.url or entry.internal:
+            continue
+        if key in bundled:
+            continue
+        names.append(key)
+    return names
 
 
 class OptionsPanel(QWidget):
@@ -179,14 +199,23 @@ class OptionsPanel(QWidget):
         self.kext_import_btn.setObjectName("ghost")
         self.kext_import_btn.clicked.connect(self._import_kext)
         kext_row.addWidget(self.kext_import_btn)
-        self.kext_download_btn = QPushButton(tr.t("build.kext_download"))
-        self.kext_download_btn.setObjectName("ghost")
-        self.kext_download_btn.setEnabled(False)
-        self.kext_download_btn.setToolTip(tr.t("build.kext_download_off"))
-        self.kext_download_btn.clicked.connect(self._download_kext)
-        kext_row.addWidget(self.kext_download_btn)
         kext_row.addStretch(1)
         kv.addLayout(kext_row)
+        # По кнопке на каждый кекст, оставшийся ручной загрузкой: кнопка
+        # открывает официальную страницу, архив из «Загрузок» сборка подхватит сама.
+        self.kext_download_btns: dict[str, QPushButton] = {}
+        self.kext_download_row = FlowRow(self, spacing=6)
+        for name in manual_download_kexts():
+            btn = QPushButton(tr.t("build.kext_download_name").format(name=name))
+            btn.setObjectName("ghost")
+            btn.setToolTip(tr.t("build.kext_download_hint").format(name=name))
+            btn.clicked.connect(
+                lambda _checked=False, kext=name: self._download_kext(kext))
+            self.kext_download_btns[name] = btn
+            self.kext_download_row.addWidget(btn)
+        kv.addWidget(self.kext_download_row)
+        # Прежнее имя — кнопка NootRX: на неё могли ссылаться снаружи.
+        self.kext_download_btn = self.kext_download_btns.get("NootRX")
         v.addWidget(kexts)
 
         self._gui_toggled(self.gui_chk.isChecked())
@@ -308,28 +337,30 @@ class OptionsPanel(QWidget):
         self.changed.emit()
 
     def refresh_kext_download(self):
-        """Кнопка «Скачать NootRX…» — только если кекст реально нужен.
+        """Подсказки кнопок «Скачать …»: какие ручные кексты нужны профилю.
 
-        NootRX выбирается под Navi 22/23 (RX 6600–6750). У остального железа
-        кнопка неактивна, иначе люди качают архив, который не попадёт в EFI.
+        Кнопки всегда активны — они лишь открывают официальную страницу.
+        Если кекст реально выбирается под выбранное железо, подсказка прямо
+        об этом говорит.
         """
-        if getattr(self, "kext_download_btn", None) is None:
+        buttons = getattr(self, "kext_download_btns", None)
+        if not buttons:
             return
-        needed = False
+        needed: set[str] = set()
         profile = self._profile()
         if profile is not None:
             try:
                 from ..knowledge.kexts import select_kexts
 
-                names = {e.name for e in select_kexts(
+                needed = {e.name for e in select_kexts(
                     profile, "itlwm", usb_toolbox=True,
                     target_macos=self._target_macos())}
-                needed = "NootRX" in names
             except Exception:
-                needed = False
-        self.kext_download_btn.setEnabled(needed)
-        self.kext_download_btn.setToolTip(tr.t(
-            "build.kext_download_hint" if needed else "build.kext_download_off"))
+                needed = set()
+        for name, btn in buttons.items():
+            key = ("build.kext_download_hint_needed"
+                   if name in needed else "build.kext_download_hint")
+            btn.setToolTip(tr.t(key).format(name=name))
 
 
     def resizeEvent(self, event):
@@ -363,11 +394,11 @@ class OptionsPanel(QWidget):
         if handler is not None:
             handler()
 
-    def _download_kext(self):
+    def _download_kext(self, name: str = "NootRX"):
         owner = self.window()
         handler = getattr(owner, "_download_kext", None)
         if handler is not None:
-            handler()
+            handler(name)
 
     def _copy_report(self):
         QApplication.clipboard().setText(self.patch_report.toPlainText())

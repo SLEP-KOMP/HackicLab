@@ -186,7 +186,14 @@ class KextSourceRowsTests(unittest.TestCase):
         from hackiclab.ui._diagnostics import _kext_source_rows
         rows_list = _kext_source_rows()
         rows = {name: (kind, link) for name, kind, link in rows_list}
-        self.assertEqual(len(rows_list), len(KEXT_DB) + 1)
+        self.assertEqual(len(rows_list), len(KEXT_DB) + 2)
+        self.assertIn("IntelMausi", rows)
+        for legacy in ("ACPIBatteryManager", "BCM5722D", "FakePCIID",
+                       "FakePCIID_Intel_HDMI_Audio", "VoodooHDA"):
+            self.assertIn(legacy, rows)
+        self.assertEqual(rows["ACPIBatteryManager"][0], "diag.kind_manual")
+        self.assertEqual(rows["BCM5722D"][0], "diag.kind_release")
+        self.assertEqual(rows["VoodooHDA"][0], "diag.kind_release")
         self.assertIn("RTL812xLucy", rows)
         self.assertNotIn("RealtekRTL8125", rows)
         self.assertEqual(rows["RTL812xLucy"][1], "https://github.com/Mieze/RTL812xLucy")

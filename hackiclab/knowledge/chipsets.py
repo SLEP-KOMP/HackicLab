@@ -464,6 +464,10 @@ def _by_family(vendor: str, generation: int, platform: str) -> Optional[Chipset]
     if vendor == "amd":
         if platform == "hedt":
             return BY_KEY.get("amd_trx40")
+        if platform == "laptop":
+            # У мобильных Ryzen чипсет встроен в SoC: отдельной модели платы
+            # нет, и подставлять настольный B450/B550 нельзя.
+            return None
         # Поколение — это семейство Zen: 8 = Zen 1, 9 = Zen+, 10 = Zen 2,
         # 11 = Zen 3, 12 = Zen 4, 13 = Zen 5. Ставить B550 владельцу 3600
         # (Zen 2, X470) нельзя — плата не та.

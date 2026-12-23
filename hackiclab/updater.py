@@ -1,18 +1,22 @@
 """Проверка и установка обновлений через GitHub Releases.
 
-Схема простая и без сервера: HackicLab читает последний релиз репозитория,
-сравнивает тег с собственной версией и, если доступна более новая сборка,
-предлагает скачать `HackicLab_<версия>_windows_x64.exe` из вложений.
+В релизе два варианта, оба умеют обновляться с GitHub:
 
-Самообновление возможно только у собранного EXE: подменять работающий файл
-нельзя, но его можно переименовать. Текущий EXE уводится в «<имя>.old», на его
-место копируется новая сборка, после чего приложение перезапускается, а старая
-копия удаляется при следующем старте. Отдельный cmd-скрипт и консольное окно
-при этом не нужны.
+* ``HackicLab_<версия>_windows_x64_setup.exe`` — установщик Inno Setup;
+* ``HackicLab_<версия>_windows_x64.zip`` — портативная onedir-папка.
+
+Установленная копия (её каталог записан установщиком в
+``HKLM\\Software\\HackicLab\\InstallDir``) обновляется тихим запуском
+``Setup.exe``, портативная — распаковкой ZIP и заменой своей папки.
+Скачанный файл сверяется по sha256 (digest вложений GitHub или ``*.sha256``
+рядом с ассетом). Установку выполняет маленький PowerShell-помощник: он ждёт
+выхода текущего процесса, ставит/заменяет файлы и запускает новую версию;
+при ошибке возвращает старую копию.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -20,6 +24,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -35,16 +40,18 @@ REPO = "SLEP-KOMP/HackicLab"
 LATEST_API = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases/latest"
 RELEASES_ATOM = f"https://github.com/{REPO}/releases.atom"
-ASSET_NAME = "HackicLab.exe"
-#: Имя вложения с версией и платформой: понятно, что и для чего скачивается.
-ASSET_NAME_TEMPLATE = "HackicLab_{version}_windows_x64.exe"
+SETUP_NAME_TEMPLATE = "HackicLab_{version}_windows_x64_setup.exe"
+ZIP_NAME_TEMPLATE = "HackicLab_{version}_windows_x64.zip"
 ASSET_URL_TEMPLATE = (
-    "https://github.com/{repo}/releases/download/{tag}/" + ASSET_NAME_TEMPLATE
+    "https://github.com/{repo}/releases/download/{tag}/{name}"
 )
-ASSET_PATTERN = re.compile(r"^HackicLab_(?P<version>[^/]+)_windows_x64\.exe$", re.I)
-#: Рядом с EXE публикуется файл с sha256: он не тратит лимит API и позволяет
-#: отличить «ту же сборку» от пересборки, когда GitHub отдаёт 403/429.
+SETUP_PATTERN = re.compile(
+    r"^HackicLab_(?P<version>[^/]+)_windows_x64_setup\.exe$", re.I)
+ZIP_PATTERN = re.compile(r"^HackicLab_(?P<version>[^/]+)_windows_x64\.zip$", re.I)
+#: Рядом с каждым вложением публикуется файл с sha256: он не тратит лимит API
+#: и позволяет проверить файл, когда GitHub API недоступен.
 DIGEST_SUFFIX = ".sha256"
+INSTALL_REG_KEY = r"Software\HackicLab"
 
 
 class UpdateError(RuntimeError):
@@ -66,19 +73,36 @@ class _RateLimited(Exception):
 
 
 @dataclass(frozen=True)
+class UpdateAsset:
+    """Файл обновления конкретного варианта поставки."""
+
+    url: str = ""
+    size: int = 0
+    digest: str = ""  # sha256:<hex> по данным GitHub или *.sha256
+
+
+@dataclass(frozen=True)
 class UpdateInfo:
     version: str          # "1.0.2.0"
     tag: str              # "v1.0.2.0"
     notes: str            # текст релиза
     page_url: str         # страница релиза
-    asset_url: str        # прямая ссылка на EXE (может быть пустой)
-    asset_size: int | None = 0
-    asset_digest: str = ""   # sha256 вложения по данным GitHub
-    is_rebuild: bool = False  # та же версия, но другое содержимое сборки
+    setup: UpdateAsset | None = None     # установщик для установленной копии
+    portable: UpdateAsset | None = None  # ZIP для портативной копии
+    is_rebuild: bool = False
 
     @property
     def has_asset(self) -> bool:
-        return bool(self.asset_url)
+        return bool((self.setup and self.setup.url)
+                    or (self.portable and self.portable.url))
+
+    def asset_for(self, mode: str) -> UpdateAsset | None:
+        """Файл под нужный режим: installed → Setup.exe, portable → ZIP."""
+        if mode == "installed":
+            return self.setup if self.setup and self.setup.url else None
+        if mode == "portable":
+            return self.portable if self.portable and self.portable.url else None
+        return None
 
 
 def _cache_path() -> Path:
@@ -136,14 +160,61 @@ def _http(url: str, headers: Optional[dict] = None, timeout: int = 25,
     ) from last
 
 
-def local_binary_size() -> int:
-    """Размер запущенного EXE: сравнение размера ловит пересборку без API."""
+def is_onedir() -> bool:
+    """Запущена ли сборка-папка (onedir)."""
     if not getattr(sys, "frozen", False):
-        return 0
+        return False
+    meipass = getattr(sys, "_MEIPASS", None)
+    if not meipass:
+        return False
     try:
-        return Path(sys.executable).stat().st_size
+        base = Path(meipass).resolve()
+        exe_dir = Path(sys.executable).resolve().parent
     except OSError:
-        return 0
+        return False
+    return base == exe_dir or base.parent == exe_dir
+
+
+def installed_dir() -> Optional[Path]:
+    """Каталог установки из реестра (ставится установщиком Inno Setup)."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import winreg
+    except ImportError:
+        return None
+    for root in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+        try:
+            with winreg.OpenKey(root, INSTALL_REG_KEY) as key:
+                value, _ = winreg.QueryValueEx(key, "InstallDir")
+        except OSError:
+            continue
+        if value:
+            return Path(str(value))
+    return None
+
+
+def is_installed() -> bool:
+    """Запущена ли копия, установленная через Setup.exe, а не распакованная из ZIP."""
+    if not getattr(sys, "frozen", False):
+        return False
+    base = installed_dir()
+    if base is None:
+        return False
+    try:
+        exe_dir = Path(sys.executable).resolve().parent
+        return os.path.normcase(str(base.resolve())) == os.path.normcase(str(exe_dir))
+    except OSError:
+        return False
+
+
+def install_mode() -> str:
+    """Режим текущей копии: installed, portable или source."""
+    if not _is_windows() or not getattr(sys, "frozen", False):
+        return "source"
+    if is_onedir() and is_installed():
+        return "installed"
+    return "portable"
 
 
 def _remote_size(url: str) -> int:
@@ -178,40 +249,30 @@ def is_newer(latest: str, current: str = __version__) -> bool:
     return a > b
 
 
-def _find_asset(release: dict) -> tuple[str, int, str]:
-    """Вложение Windows-сборки: новый шаблон имени, затем старое ``HackicLab.exe``."""
-    assets = release.get("assets") or []
-    chosen = next((a for a in assets
-                   if ASSET_PATTERN.match(str(a.get("name") or ""))), None)
-    if chosen is None:
-        chosen = next((a for a in assets
-                       if str(a.get("name") or "").lower() == ASSET_NAME.lower()), None)
-    if chosen is None:
-        return "", 0, ""
-    return (
-        str(chosen.get("browser_download_url") or ""),
-        int(chosen.get("size") or 0),
-        str(chosen.get("digest") or ""),
+def _asset_from_release(asset: dict) -> UpdateAsset:
+    return UpdateAsset(
+        url=str(asset.get("browser_download_url") or ""),
+        size=int(asset.get("size") or 0),
+        digest=str(asset.get("digest") or "").lower(),
     )
 
 
+def _find_assets(release: dict) -> tuple[Optional[UpdateAsset], Optional[UpdateAsset]]:
+    """Вложения релиза: установщик и портативный ZIP."""
+    setup: Optional[UpdateAsset] = None
+    portable: Optional[UpdateAsset] = None
+    for asset in release.get("assets") or []:
+        name = str(asset.get("name") or "")
+        if setup is None and SETUP_PATTERN.match(name):
+            setup = _asset_from_release(asset)
+        elif portable is None and ZIP_PATTERN.match(name):
+            portable = _asset_from_release(asset)
+    return setup, portable
+
+
 def _is_windows() -> bool:
-    """Обновление подменой файла возможно только на Windows."""
+    """Обновление с заменой файлов возможно только на Windows."""
     return sys.platform == "win32"
-
-
-def current_binary_digest() -> str:
-    """sha256 запущенного EXE. При запуске из исходников — пустая строка."""
-    if not _is_windows() or not getattr(sys, "frozen", False):
-        return ""
-    try:
-        digest = hashlib.sha256()
-        with open(sys.executable, "rb") as handle:
-            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                digest.update(chunk)
-        return "sha256:" + digest.hexdigest()
-    except Exception:
-        return ""
 
 
 def file_digest(path: Path) -> str:
@@ -226,36 +287,41 @@ def file_digest(path: Path) -> str:
         return ""
 
 
-def parse_release(release: dict, current_digest: str = "") -> Optional[UpdateInfo]:
-    """Разбирает ответ GitHub API.
-
-    Возвращает None, если версия не новее текущей. Исключение — пересборка:
-    версия совпадает, но sha256 вложения отличается от запущенного EXE.
-    Так обновления видны, даже когда релиз перезаливают без смены номера.
-    """
+def parse_release(release: dict) -> Optional[UpdateInfo]:
+    """Разбирает ответ GitHub API; возвращает None, если версия не новее."""
     tag = str(release.get("tag_name") or "").strip()
     if not tag:
         return None
     version = tag.lstrip("vV")
-    url, size, digest = _find_asset(release)
-    newer = is_newer(version)
-    rebuild = False
-    if not newer:
-        same_version = parse_version(version) == parse_version(__version__)
-        if not (same_version and current_digest and digest):
-            return None
-        if digest == current_digest:
-            return None
-        rebuild = True
+    if not is_newer(version):
+        return None
+    setup, portable = _find_assets(release)
     return UpdateInfo(
         version=version,
         tag=tag,
         notes=str(release.get("body") or ""),
         page_url=str(release.get("html_url") or RELEASES_PAGE),
-        asset_url=url,
-        asset_size=size,
-        asset_digest=digest,
-        is_rebuild=rebuild,
+        setup=setup,
+        portable=portable,
+    )
+
+
+def _asset_to_dict(asset: Optional[UpdateAsset]) -> Optional[dict]:
+    if asset is None or not asset.url:
+        return None
+    return {"url": asset.url, "size": asset.size, "digest": asset.digest}
+
+
+def _asset_from_dict(data: object) -> Optional[UpdateAsset]:
+    if not isinstance(data, dict):
+        return None
+    url = str(data.get("url") or "")
+    if not url:
+        return None
+    return UpdateAsset(
+        url=url,
+        size=int(data.get("size") or 0),
+        digest=str(data.get("digest") or "").lower(),
     )
 
 
@@ -270,62 +336,43 @@ def _info_from_dict(data: dict) -> Optional[UpdateInfo]:
         tag=tag,
         notes=str(data.get("notes") or ""),
         page_url=str(data.get("page_url") or RELEASES_PAGE),
-        asset_url=str(data.get("asset_url") or ""),
-        asset_size=int(data.get("asset_size") or 0),
-        asset_digest=str(data.get("asset_digest") or ""),
+        setup=_asset_from_dict(data.get("setup")),
+        portable=_asset_from_dict(data.get("portable")),
         is_rebuild=bool(data.get("is_rebuild")),
     )
 
 
 def _cache_payload(release: dict, etag: str = "") -> dict:
     release_tag = str(release.get("tag_name") or "")
-    url, size, digest = _find_asset(release)
+    setup, portable = _find_assets(release)
     return {
         "tag": release_tag,
         "version": release_tag.lstrip("vV"),
         "notes": str(release.get("body") or ""),
         "page_url": str(release.get("html_url") or RELEASES_PAGE),
-        "asset_url": url,
-        "asset_size": size,
-        "asset_digest": digest,
+        "setup": _asset_to_dict(setup),
+        "portable": _asset_to_dict(portable),
         "etag": etag,
         "ts": time.time(),
     }
 
 
-def remote_asset_digest(tag: str) -> str:
-    """sha256 вложения из файла ``<имя>.sha256`` рядом с релизом.
-
-    Файл отдаётся как обычное вложение: лимит GitHub API не расходуется,
-    а хеш позволяет отличить пересборку от уже установленной сборки.
-    """
-    if not tag:
+def remote_asset_digest(tag: str, name: str) -> str:
+    """sha256 вложения из файла ``<имя>.sha256`` рядом с релизом."""
+    if not tag or not name:
         return ""
-    version = tag.lstrip("vV")
-    names = (ASSET_NAME_TEMPLATE.format(version=version), ASSET_NAME)
-    text = ""
-    for name in names:
-        url = f"https://github.com/{REPO}/releases/download/{tag}/{name}{DIGEST_SUFFIX}"
-        try:
-            _, _, body = _http(url, timeout=20)
-        except Exception:
-            continue
-        text = body.decode("utf-8", "replace").strip()
-        if text:
-            break
+    url = ASSET_URL_TEMPLATE.format(repo=REPO, tag=tag, name=name + DIGEST_SUFFIX)
+    try:
+        _, _, body = _http(url, timeout=20)
+    except Exception:
+        return ""
+    text = body.decode("utf-8", "replace").strip()
     match = re.search(r"([0-9a-fA-F]{64})", text)
     return f"sha256:{match.group(1).lower()}" if match else ""
 
 
 def _cached_update(cache: dict) -> Optional[UpdateInfo]:
-    """Кэш как подсказка, а не приговор: сверяем с запущенным EXE.
-
-    Раньше запись из кэша возвращалась как «доступно обновление» даже когда
-    версия та же и EXE совпадает с релизом — пользователь видел предложение
-    обновиться сразу после скачивания новой сборки. Хеш в кэше может быть
-    от предыдущей заливки, поэтому пересборку подтверждаем только онлайн
-    (API или sidecar-файл с sha256), а из кэша отдаём лишь более новую версию.
-    """
+    """Из кэша отдаём только более новую версию, иначе — заглушка без сети."""
     info = _info_from_dict(cache)
     if info is None:
         return None
@@ -335,39 +382,33 @@ def _cached_update(cache: dict) -> Optional[UpdateInfo]:
 
 
 def _info_from_tag(tag: str) -> Optional[UpdateInfo]:
-    """Fallback без API: тег из ленты releases.atom и прямой URL вложения."""
+    """Fallback без API: тег из ленты releases.atom и прямые URL вложений."""
     tag = (tag or "").strip()
     if not tag:
         return None
     version = tag.lstrip("vV")
-    asset_url = ASSET_URL_TEMPLATE.format(repo=REPO, tag=tag, version=version)
-    page_url = f"https://github.com/{REPO}/releases/tag/{tag}"
-    digest = remote_asset_digest(tag)
-    if is_newer(version):
-        return UpdateInfo(
-            version=version,
-            tag=tag,
-            notes="",
-            page_url=page_url,
-            asset_url=asset_url,
-            asset_size=_remote_size(asset_url),
-            asset_digest=digest,
-        )
-    if parse_version(version) != parse_version(__version__):
+    if not is_newer(version):
         return None
-    local = current_binary_digest()
-    if digest and local:
-        if digest == local:
-            return None  # скачана та же сборка — обновляться некуда
-    else:
-        # Без хешей остаётся только размер; при равенстве считаем сборку той же
-        local_size, remote_size = local_binary_size(), _remote_size(asset_url)
-        if not local_size or not remote_size or local_size == remote_size:
-            return None
+    setup_name = SETUP_NAME_TEMPLATE.format(version=version)
+    zip_name = ZIP_NAME_TEMPLATE.format(version=version)
+    setup_url = ASSET_URL_TEMPLATE.format(repo=REPO, tag=tag, name=setup_name)
+    zip_url = ASSET_URL_TEMPLATE.format(repo=REPO, tag=tag, name=zip_name)
+    page_url = f"https://github.com/{REPO}/releases/tag/{tag}"
     return UpdateInfo(
-        version=version, tag=tag, notes="", page_url=page_url,
-        asset_url=asset_url, asset_size=_remote_size(asset_url),
-        asset_digest=digest, is_rebuild=True,
+        version=version,
+        tag=tag,
+        notes="",
+        page_url=page_url,
+        setup=UpdateAsset(
+            url=setup_url,
+            size=_remote_size(setup_url),
+            digest=remote_asset_digest(tag, setup_name),
+        ),
+        portable=UpdateAsset(
+            url=zip_url,
+            size=_remote_size(zip_url),
+            digest=remote_asset_digest(tag, zip_name),
+        ),
     )
 
 
@@ -390,12 +431,7 @@ def _atom_tag_from_entry(entry: str) -> str:
 
 
 def _fetch_atom_tag() -> str:
-    """Тег последнего релиза из Atom-ленты: лимит API не расходуется.
-
-    Раньше брался первый ``rel="alternate"`` во всём документе — а это
-    ссылка ленты на страницу releases, поэтому всегда возвращалось
-    «releases» и фолбэк без API не работал вовсе.
-    """
+    """Тег последнего релиза из Atom-ленты: лимит API не расходуется."""
     _, _, body = _http(RELEASES_ATOM, timeout=20)
     text = body.decode("utf-8", "replace")
     for entry in re.findall(r"<entry>(.*?)</entry>", text, re.S | re.I):
@@ -408,12 +444,8 @@ def _fetch_atom_tag() -> str:
 def check_for_update(timeout: int = 25, force: bool = False) -> Optional[UpdateInfo]:
     """Ищет новый релиз: API → лента releases.atom → кэш.
 
-    Кэш — только заглушка при недоступной сети или исчерпанном лимите
-    GitHub, а не источник решения: свежую запись из кэша не возвращаем
-    «почти бесплатно», иначе после удаления релиза на GitHub она вечно
-    предлагала бы уже несуществующую версию. Всегда опрашиваем сервер
-    (API, при 403/429 — ленту), и лишь если данных нет совсем — отдаём
-    последний удачный ответ из кэша.
+    Всегда спрашиваем сервер; кэш — только запасной источник при недоступной
+    сети или исчерпанном лимите GitHub.
     """
     cache = _read_cache()
     cached = _cached_update(cache)
@@ -437,7 +469,7 @@ def check_for_update(timeout: int = 25, force: bool = False) -> Optional[UpdateI
             payload = _cache_payload(release, new_etag)
             if payload["tag"]:
                 _write_cache(payload)
-            return parse_release(release, current_binary_digest())
+            return parse_release(release)
     except _RateLimited:
         rate_limited = True
     except UpdateError:
@@ -452,9 +484,10 @@ def check_for_update(timeout: int = 25, force: bool = False) -> Optional[UpdateI
             if info is not None:
                 _write_cache({
                     "tag": info.tag, "version": info.version, "notes": info.notes,
-                    "page_url": info.page_url, "asset_url": info.asset_url,
-                    "asset_size": info.asset_size, "asset_digest": "",
-                    "is_rebuild": info.is_rebuild, "ts": time.time(),
+                    "page_url": info.page_url,
+                    "setup": _asset_to_dict(info.setup),
+                    "portable": _asset_to_dict(info.portable),
+                    "is_rebuild": False, "ts": time.time(),
                 })
             return info
     except Exception:
@@ -474,8 +507,12 @@ def check_for_update(timeout: int = 25, force: bool = False) -> Optional[UpdateI
 
 
 def can_self_update() -> bool:
-    """Подменять исполняемый файл можно только у собранного EXE на Windows."""
-    return _is_windows() and bool(getattr(sys, "frozen", False))
+    """Автообновление доступно у собранной onedir-копии на Windows.
+
+    Установленная копия обновляется через Setup.exe, портативная — заменой
+    папки. Из исходников и на других ОС обновление только через страницу релиза.
+    """
+    return _is_windows() and bool(getattr(sys, "frozen", False)) and is_onedir()
 
 
 def update_dir() -> Path:
@@ -484,16 +521,21 @@ def update_dir() -> Path:
 
 
 def download_update(info: UpdateInfo, progress: Optional[Callable[[int], None]] = None) -> Path:
-    """Скачивает EXE обновления и возвращает путь к нему."""
-    if not info.asset_url:
-        raise RuntimeError("В релизе нет вложения HackicLab.exe")
+    """Скачивает файл обновления под текущий режим и проверяет sha256."""
+    mode = install_mode()
+    asset = info.asset_for(mode)
+    if asset is None or not asset.url:
+        raise UpdateError(
+            "В релизе нет файла обновления для этого варианта HackicLab. "
+            "Скачайте новую версию со страницы релиза.",
+            page_url=info.page_url,
+        )
     target_dir = update_dir()
     target_dir.mkdir(parents=True, exist_ok=True)
-    target = target_dir / f"HackicLab-{info.version}.exe"
-    if target.exists() and info.asset_size and target.stat().st_size == info.asset_size:
-        # Размер совпал — ещё не значит, что файл тот: в кэше мог остаться
-        # обрезанный или подменённый EXE. Сверяем sha256, если релиз его отдал.
-        if not info.asset_digest or file_digest(target) == info.asset_digest.lower():
+    suffix = "-setup.exe" if mode == "installed" else ".zip"
+    target = target_dir / f"HackicLab-{info.version}{suffix}"
+    if target.exists() and asset.size and target.stat().st_size == asset.size:
+        if not asset.digest or file_digest(target) == asset.digest.lower():
             if progress:
                 progress(100)
             return target
@@ -503,27 +545,22 @@ def download_update(info: UpdateInfo, progress: Optional[Callable[[int], None]] 
             pass
 
     data = download_bytes(
-        info.asset_url,
+        asset.url,
         headers={"User-Agent": f"HackicLab/{__version__}"},
-        timeout=180,
+        timeout=300,
     )
-    if info.asset_size and abs(len(data) - info.asset_size) > 1024:
+    if asset.size and abs(len(data) - asset.size) > 1024:
         raise UpdateError(
-            f"Размер обновления не совпал: ожидалось {info.asset_size}, получено {len(data)}"
+            f"Размер обновления не совпал: ожидалось {asset.size}, получено {len(data)}"
         )
     digest = "sha256:" + hashlib.sha256(data).hexdigest()
-    local = current_binary_digest()
-    # Скачался ровно тот файл, который уже запущен — обновлять нечего.
-    if local and digest.lower() == local.lower():
-        raise UpdateError("У вас уже установлена эта сборка — обновление не нужно.",
-                          already_installed=True)
-    if info.asset_digest and info.asset_digest.lower() != digest:
+    if asset.digest and asset.digest.lower() != digest:
         raise UpdateError(
             "Скачанный файл не совпал с ожидаемым: обновление отменено. "
-            "Попробуйте позже или скачайте EXE со страницы релиза.",
+            "Попробуйте позже или скачайте файл со страницы релиза.",
             page_url=info.page_url,
         )
-    tmp = target.with_suffix(".part")
+    tmp = target.with_name(target.name + ".part")
     tmp.write_bytes(data)
     tmp.replace(target)
     if progress:
@@ -531,45 +568,132 @@ def download_update(info: UpdateInfo, progress: Optional[Callable[[int], None]] 
     return target
 
 
-OLD_SUFFIX = ".old"
+def _update_helper_script() -> str:
+    """PowerShell-помощник: ждёт выход приложения, ставит обновление, запускает его."""
+    return r"""
+$ErrorActionPreference = 'Stop'
+function Write-Log([string]$msg) {
+  if ($env:HACKICLAB_UPDATE_KIND -ne 'portable') { return }
+  try {
+    $dir = Join-Path $env:LOCALAPPDATA 'HackicLab'
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    Add-Content -Path (Join-Path $dir 'update.log') -Value ("{0} {1}" -f (Get-Date -Format o), $msg)
+  } catch { }
+}
+try {
+  $pidToWait = [int]$env:HACKICLAB_UPDATE_PID
+  $deadline = (Get-Date).AddSeconds(180)
+  while ((Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $deadline)) {
+    Start-Sleep -Milliseconds 250
+  }
+  # Установленная копия: если таймаут вышел, а приложение всё ещё работает,
+  # тихий установщик не должен падать из-за занятых файлов — тихо выходим.
+  if (($env:HACKICLAB_UPDATE_KIND -eq 'installed') -and (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue)) {
+    Write-Log 'update cancelled: application still running'
+    exit 1
+  }
+  if ($env:HACKICLAB_UPDATE_KIND -eq 'installed') {
+    $p = Start-Process -FilePath $env:HACKICLAB_UPDATE_FILE `
+      -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CLOSEAPPLICATIONS','/FORCECLOSEAPPLICATIONS' `
+      -Wait -PassThru
+    if ($p.ExitCode -ne 0) { throw ('installer exit code ' + $p.ExitCode) }
+  } else {
+    $work = Join-Path $env:TEMP ('HackicLabUpdate-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force -Path $work | Out-Null
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($env:HACKICLAB_UPDATE_FILE, $work)
+    $newExeName = Split-Path $env:HACKICLAB_UPDATE_EXE -Leaf
+    $newExe = Get-ChildItem -Path $work -Recurse -Filter $newExeName | Select-Object -First 1
+    if (-not $newExe) { throw ('new EXE not found in archive: ' + $newExeName) }
+    $newDir = $newExe.Directory.FullName
+    $appDir = $env:HACKICLAB_UPDATE_DIR
+    $backup = $appDir + '.old-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    Move-Item -LiteralPath $appDir -Destination $backup
+    try {
+      Move-Item -LiteralPath $newDir -Destination $appDir
+    } catch {
+      if (Test-Path -LiteralPath $appDir) {
+        Remove-Item -LiteralPath $appDir -Recurse -Force -ErrorAction SilentlyContinue
+      }
+      Move-Item -LiteralPath $backup -Destination $appDir
+      throw
+    }
+    Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+  }
+  Remove-Item -LiteralPath $env:HACKICLAB_UPDATE_FILE -Force -ErrorAction SilentlyContinue
+  if (-not (Test-Path -LiteralPath $env:HACKICLAB_UPDATE_EXE)) {
+    throw ('updated EXE not found: ' + $env:HACKICLAB_UPDATE_EXE)
+  }
+  Write-Log 'update complete'
+  Start-Process -FilePath $env:HACKICLAB_UPDATE_EXE
+} catch {
+  Write-Log ('update failed: ' + $_)
+  if (Test-Path -LiteralPath $env:HACKICLAB_OLD_EXE) {
+    Start-Process -FilePath $env:HACKICLAB_OLD_EXE
+  }
+}
+""".strip()
 
 
-def apply_update(new_exe: Path) -> bool:
-    """Ставит скачанный EXE на место текущего.
-
-    Запущенный файл нельзя перезаписать, но можно переименовать: текущий EXE
-    уводится в «<имя>.old», на его место копируется новая сборка. Старая копия
-    удаляется при следующем запуске (см. cleanup_old_binaries).
-
-    Возвращает True, если файл подменён: вызывающему остаётся перезапустить
-    приложение.
-    """
-    if not can_self_update():
-        return False
-    target = Path(sys.executable).resolve()
-    source = Path(new_exe).resolve()
-    if not source.is_file():
-        return False
-    backup = target.with_name(target.name + OLD_SUFFIX)
+def _spawn_helper(mode: str, update_file: Path, version: str) -> bool:
+    """Запускает отсоединённый PowerShell-помощник обновления."""
+    app_dir = Path(sys.executable).resolve().parent
+    old_exe = Path(sys.executable).resolve()
+    new_exe = app_dir / f"HackicLab_{version}_windows_x64.exe"
+    env = os.environ.copy()
+    env.update({
+        "HACKICLAB_UPDATE_KIND": mode,
+        "HACKICLAB_UPDATE_FILE": str(Path(update_file).resolve()),
+        "HACKICLAB_UPDATE_PID": str(os.getpid()),
+        "HACKICLAB_UPDATE_DIR": str(app_dir),
+        "HACKICLAB_UPDATE_EXE": str(new_exe),
+        "HACKICLAB_OLD_EXE": str(old_exe),
+    })
+    encoded = base64.b64encode(
+        _update_helper_script().encode("utf-16-le")).decode("ascii")
+    powershell = shutil.which("powershell") or shutil.which("powershell.exe") or "powershell.exe"
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        if backup.exists():
-            backup.unlink()
-        os.replace(target, backup)
+        subprocess.Popen(
+            [powershell, "-NoProfile", "-ExecutionPolicy", "Bypass",
+             "-WindowStyle", "Hidden", "-EncodedCommand", encoded],
+            cwd=tempfile.gettempdir(),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            creationflags=flags,
+        )
     except OSError:
-        return False
-    try:
-        shutil.copy2(source, target)
-    except OSError:
-        try:
-            os.replace(backup, target)
-        except OSError:
-            pass
         return False
     return True
 
 
+def start_update(update_file: Path, version: str) -> bool:
+    """Запускает установку скачанного обновления и перезапуск приложения.
+
+    Установленная копия: тихий запуск Setup.exe из помощника.
+    Портативная: замена папки содержимым ZIP.
+    Возвращает True, если помощник запущен; вызывающему остаётся выйти.
+    """
+    if not can_self_update():
+        return False
+    source = Path(update_file).resolve()
+    if not source.is_file():
+        return False
+    version = (version or "").strip()
+    if not version:
+        return False
+    mode = install_mode()
+    if mode not in ("installed", "portable"):
+        return False
+    return _spawn_helper(mode, source, version)
+
+
 def relaunch_self() -> bool:
-    """Запускает обновлённый EXE отдельным процессом."""
+    """Запускает текущий EXE отдельным процессом (запасной вариант)."""
     exe = str(Path(sys.executable).resolve())
     flags = 0
     if hasattr(subprocess, "DETACHED_PROCESS"):
@@ -582,12 +706,12 @@ def relaunch_self() -> bool:
 
 
 def cleanup_old_binaries() -> None:
-    """Удаляет «<имя>.old», оставшийся от прошлого обновления."""
+    """Удаляет «<имя>.old», оставшийся от старых onefile-обновлений."""
     if not getattr(sys, "frozen", False):
         return
     exe = Path(sys.executable)
     try:
-        (exe.with_name(exe.name + OLD_SUFFIX)).unlink()
+        (exe.with_name(exe.name + ".old")).unlink()
     except OSError:
         pass
 

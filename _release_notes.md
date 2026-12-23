@@ -76,8 +76,10 @@ Threadripper, Thunderbolt-контроллеры и платы, каталог �
 
 - Ruff и smoke/knowledge/builder-блоки тестов (включая новые тесты
   Thunderbolt, материнских плат, Ethernet и накопителей) — зелёные.
-- EXE `HackicLab_1.7.0.0_windows_x64.exe` собран локально, проверен
-  `--check-i18n` и сверен по SHA-256.
+- Сборки `HackicLab_1.7.0.0_windows_x64.zip` и
+  `HackicLab_1.7.0.0_windows_x64_setup.exe` собраны локально, проверены
+  `--check-i18n` и сверены по SHA-256; установщик проверен тихой установкой,
+  записью в панели управления и полным удалением.
 
 Лицензия MIT. Вопросы и железо для каталога — в обсуждениях группы:
 ВКонтакте https://vk.ru/hackiclab и Telegram https://t.me/+1i2afjeSEoxMTEy.

@@ -1,0 +1,127 @@
+name: build-release
+
+on:
+  push:
+    tags:
+      - "v*.*.*.*"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Тег релиза (например v1.7.0.0)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-release-${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Определить тег
+        id: tag
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "release") {
+            "${{ github.event.release.tag_name }}"
+          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            "${{ inputs.tag }}"
+          } else {
+            "${{ github.ref_name }}"
+          }
+          $tag = $tag.Trim()
+          if ($tag -notmatch '^v\d+\.\d+\.\d+\.\d+$') {
+            throw "Тег релиза должен быть в формате v<4 числа>, получено: '$tag'"
+          }
+          $version = $tag.Substring(1)
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Релиз: $tag"
+
+      - name: Зависимости
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Установить Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Проверить версию и стиль
+        env:
+          RELEASE_VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          python -c "import sys; sys.path.insert(0, '.'); import hackiclab; assert hackiclab.__version__ == '$env:RELEASE_VERSION', hackiclab.__version__"
+          python -m unittest discover -s tests -t tests -p "test_version_info.py"
+          python -m ruff check hackiclab tests
+
+      - name: Собрать ZIP, установщик и .sha256
+        run: python tools/build_release.py --variant all
+
+      - name: Проверить сборку headless
+        env:
+          RELEASE_VERSION: ${{ steps.tag.outputs.version }}
+        shell: pwsh
+        run: |
+          $v = $env:RELEASE_VERSION
+          $dirExe = "dist\HackicLab_${v}_windows_x64\HackicLab_${v}_windows_x64.exe"
+          New-Item -ItemType Directory -Force build | Out-Null
+          $p = Start-Process -FilePath $dirExe -ArgumentList "--check-i18n=build\onedir_i18n_${v}.json" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "onedir EXE завершился с кодом $($p.ExitCode)" }
+          Get-ChildItem dist -Filter "HackicLab_${v}_windows_x64*" | Select-Object Name, Length
+
+      - name: Сохранить файлы как артефакт workflow
+        uses: actions/upload-artifact@v7
+        with:
+          name: HackicLab-${{ steps.tag.outputs.version }}-windows-x64
+          path: |
+            dist/HackicLab_${{ steps.tag.outputs.version }}_windows_x64.zip
+            dist/HackicLab_${{ steps.tag.outputs.version }}_windows_x64.zip.sha256
+            dist/HackicLab_${{ steps.tag.outputs.version }}_windows_x64_setup.exe
+            dist/HackicLab_${{ steps.tag.outputs.version }}_windows_x64_setup.exe.sha256
+
+      - name: Прикрепить файлы к релизу
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        shell: pwsh
+        run: |
+          $files = @(
+            "dist\HackicLab_${env:VERSION}_windows_x64.zip",
+            "dist\HackicLab_${env:VERSION}_windows_x64.zip.sha256",
+            "dist\HackicLab_${env:VERSION}_windows_x64_setup.exe",
+            "dist\HackicLab_${env:VERSION}_windows_x64_setup.exe.sha256"
+          )
+          foreach ($f in $files) {
+            if (-not (Test-Path $f)) { throw "не найден файл релиза: $f" }
+          }
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -ne 0) {
+            if (Test-Path "_release_notes.md") {
+              gh release create $env:TAG @files --title "HackicLab $env:VERSION" --notes-file _release_notes.md --verify-tag
+            } else {
+              gh release create $env:TAG @files --title "HackicLab $env:VERSION" --generate-notes --verify-tag
+            }
+          } else {
+            gh release upload $env:TAG @files --clobber
+          }
+          if ($LASTEXITCODE -ne 0) { throw "не удалось прикрепить файлы к релизу" }

@@ -2,6 +2,10 @@
 
 # Имя файла говорит, что это и для какой платформы:
 # HackicLab_<версия>_windows_x64.exe
+#
+# Сборка всегда onedir: папка HackicLab_<версия>_windows_x64/ с EXE и _internal/.
+# Из неё tools/build_release.py делает ZIP (портативный вариант) и Setup.exe
+# (Inno Setup, установка в Program Files).
 import os
 import re
 from pathlib import Path
@@ -26,6 +30,7 @@ a = Analysis(
         ('hackiclab/assets/acpi', 'hackiclab/assets/acpi'),
         ('hackiclab/assets/brands', 'hackiclab/assets/brands'),
         ('hackiclab/assets/branding', 'hackiclab/assets/branding'),
+        ('hackiclab/assets/kexts', 'hackiclab/assets/kexts'),
         (QT_TRANSLATIONS + '/qtbase_ru.qm', 'PySide6/translations'),
     ],
     hiddenimports=[
@@ -54,12 +59,7 @@ a = Analysis(
 )
 pyz = PYZ(a.pure)
 
-exe = EXE(
-    pyz,
-    a.scripts,
-    a.binaries,
-    a.datas,
-    [],
+EXE_OPTIONS = dict(
     name=EXE_NAME,
     icon=str(SPEC_DIR / "hackiclab" / "assets" / "branding" / "icon.ico"),
     version=str(SPEC_DIR / "version_info.txt"),
@@ -76,4 +76,21 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    **EXE_OPTIONS,
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name=EXE_NAME,
 )

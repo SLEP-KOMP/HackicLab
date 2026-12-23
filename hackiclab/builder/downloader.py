@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Optional
 
 from ..knowledge.kexts import KextEntry, asset_variant
+from . import kext_offline
 from .cache_manager import cache_dir
 from .fetcher import GitHubFetcher, download_bytes
 from .kext_manual import ensure as manual_ensure
@@ -292,6 +293,17 @@ class Downloader:
             self._log(f"{entry.name}: взят импортированный {path.name}")
         return dst
 
+    def _use_offline(self, entry: KextEntry, dest_dir: Path) -> Optional[Path]:
+        """Кекст из встроенного офлайн-набора (со сверкой SHA-256).
+
+        Набор лежит рядом с программой (assets/kexts/offline) и нужен для
+        кекстов, чьи релизы на GitHub недоступны или нестабильны. Явно
+        импортированный пользователем кекст по-прежнему важнее набора.
+        """
+        if kext_offline.info(entry.name) is None:
+            return None
+        return kext_offline.extract_kext(entry.name, dest_dir, log=self._log)
+
     def _cached_kext_zip(self, entry: KextEntry, work: Path,
                          target_macos: str) -> Optional[Path]:
         """Подходящий архив кекста из кэша (без обращения к сети)."""
@@ -336,6 +348,9 @@ class Downloader:
         local = self._use_manual(entry, dest_dir)
         if local is not None:
             return local
+        offline = self._use_offline(entry, dest_dir)
+        if offline is not None:
+            return offline
         dest_dir.mkdir(parents=True, exist_ok=True)
         # архив и распаковка — в кэше; в EFI/OC/Kexts попадают только .kext
         work = cache_dir() / "kexts" / entry.name

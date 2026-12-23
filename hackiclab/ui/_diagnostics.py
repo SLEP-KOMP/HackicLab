@@ -35,20 +35,25 @@ from ._common import FlowRow, _muted
 _MANUAL_KEXTS = {
     "NootRX", "AppleIntelE1000e", "RealtekRTL8100",
     "SATA-unsupported", "Sinetek-rtsx", "VoodooTSCSync",
+    "ACPIBatteryManager", "FakePCIID", "FakePCIID_Intel_HDMI_Audio",
 }
 
 
 def _kext_source_rows() -> list[tuple[str, str, str]]:
     """Строки таблицы «кекст → как получить → ссылка» — без сети."""
+    from ..builder import kext_offline
     from ..knowledge.kexts import KEXT_DB
 
+    builtin = kext_offline.available_names()
     rows: list[tuple[str, str, str]] = []
     for name, entry in sorted(KEXT_DB.items()):
         url = entry.manual_url or entry.url
         display = entry.name or name
         direct_markers = ("/raw/", "/releases/download/", "/blob/",
                           "raw.githubusercontent.com")
-        if ("chefkiss" in url or "chefkiss" in (entry.repo or "")
+        if name in builtin or display in builtin:
+            kind = "diag.kind_builtin"
+        elif ("chefkiss" in url or "chefkiss" in (entry.repo or "")
                 or name in _MANUAL_KEXTS or display in _MANUAL_KEXTS):
             kind = "diag.kind_manual"
         elif entry.url and (
@@ -60,6 +65,10 @@ def _kext_source_rows() -> list[tuple[str, str, str]]:
             kind = "diag.kind_release"
         link = url or f"https://github.com/{entry.repo}"
         rows.append((display, kind, link))
+        if display == "IntelMausiEthernet":
+            # В карточках каталога кекст указан по имени бандла — дублируем
+            # строку, чтобы источник находился и по «IntelMausi».
+            rows.append(("IntelMausi", kind, link))
         if name == "USBToolBox":
             # UTBMap не скачивается: сборщик создаёт его из карты USB-портов.
             rows.append((

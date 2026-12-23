@@ -49,19 +49,22 @@
 - **Проверка лога OpenCore (Log Checker)** — разбор boot-лога по 17 типовым ошибкам с подсказкой на RU/EN и кнопкой включения логирования в `config.plist`.
 - **Полноценный установщик macOS Recovery** — загрузка установочных файлов Apple (BaseSystem.dmg, ≈0,9 ГБ) в `com.apple.recovery.boot`.
 - **Оформление** — по умолчанию следует теме Windows; переключатели в виде экранов монитора (системная, светлая, тёмная), встроенные темы в духе macOS (Aqua, Графит, Sonoma, Big Sur, Midnight, Space Gray, Sequoia, Monterey) и выбор акцентного цвета. Интерфейс подстраивается под низкие и высокие разрешения (от 1024×768 до 4K). Современный интерфейс PySide6, **два языка** (русский/английский).
-- **Проверка обновлений** — приложение спрашивает последний релиз на GitHub, показывает список изменений и умеет обновить EXE на месте («Обновить сейчас» / «Отложить»).
+- **Проверка и установка обновлений** — приложение спрашивает последний релиз на GitHub, показывает список изменений и обновляет себя: установленная копия тихо запускает новый `Setup.exe`, портативная — скачивает ZIP, проверяет sha256, заменяет папку и перезапускается. Скачанные файлы сверяются по `sha256`.
 - **Модель «сначала бесплатно»**: скан, сборка и анализ бесплатны; задел под Premium-функции (`license.py`).
 
 ## Требования
 
 - **Платформа:** Windows (64-бит).
-- **Python 3.10+** (для запуска из исходников) либо готовый `HackicLab_<версия>_windows_x64.exe`.
+- **Python 3.10+** (для запуска из исходников) либо готовый `HackicLab_<версия>_windows_x64_setup.exe` или `HackicLab_<версия>_windows_x64.zip`.
 
 ## Загрузка
 
-Готовый портативный дистрибутив для Windows — в разделе [Releases](https://github.com/SLEP-KOMP/HackicLab/releases). Просто скачайте `HackicLab_<версия>_windows_x64.exe` и запустите — установка не требуется.
+Готовый дистрибутив для Windows — в разделе [Releases](https://github.com/SLEP-KOMP/HackicLab/releases). Два варианта на выбор:
 
-Имя файла говорит, что внутри: `HackicLab_<версия>_windows_x64.exe` — портативная сборка для 64-битной Windows.
+- `HackicLab_<версия>_windows_x64_setup.exe` — **установщик** (Inno Setup). Сначала спрашивает язык установки, затем устанавливает программу в `Program Files`, создаёт ярлык в меню «Пуск» и (по желанию) на рабочем столе; удаляется через «Установка и удаление программ» / «Программы и компоненты» вместе с пользовательскими данными в `%USERPROFILE%\.hackiclab` и `%LOCALAPPDATA%\HackicLab`. Запуск быстрый, без временной распаковки.
+- `HackicLab_<версия>_windows_x64.zip` — **портативная папка** (onedir). Распакуйте архив целиком и запускайте `HackicLab_<версия>_windows_x64.exe` из папки: установка не нужна, временной распаковки нет, окно не мелькает, запуск быстрый. Переносить нужно всю папку, а не только EXE.
+
+Оба варианта запускаются от администратора и умеют обновляться из GitHub. ZIP поддерживается Windows «из коробки» (без RAR и дополнительных программ), а контрольная сумма лежит рядом файлом `*.sha256`.
 
 [Скачать последнюю опубликованную сборку](https://github.com/SLEP-KOMP/HackicLab/releases/latest).
 
@@ -75,7 +78,7 @@
 | Конфиг | plistlib (config.plist OpenCore) |
 | Валидация | встроенный `ocvalidate` из пакета OpenCore |
 | Сеть | GitHub Releases (redirect `latest` + `expanded_assets`) |
-| Упаковка | PyInstaller → `HackicLab_<версия>_windows_x64.exe` |
+| Упаковка | PyInstaller (onedir) → `..._windows_x64.zip`; Inno Setup → `..._windows_x64_setup.exe` |
 | Монетизация | `license.py` (Free → Premium) |
 
 Архитектура ядра переиспользует проверенные подходы экосистемы OpenCore: [OpCore-Simplify](https://github.com/lzhoang2801/OpCore-Simplify), [SSDTTime](https://github.com/corpnewt/SSDTTime), [USBToolBox](https://github.com/USBToolBox/tool), [acidanthera/OpenCorePkg](https://github.com/acidanthera/OpenCorePkg).
@@ -87,7 +90,7 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-Собранный EXE всегда запускается от администратора: права запрашиваются один раз при старте, поэтому запись на флешку идёт без отдельного UAC-подтверждения.
+Собранная программа всегда запускается от администратора: права запрашиваются один раз при старте, поэтому запись на флешку идёт без отдельного UAC-подтверждения.
 
 ## Тесты
 
@@ -106,6 +109,26 @@ python -m unittest discover -s tests -t tests -v
 
 Тесты проверяют чистую логику без обращения к реальным дискам и сети: разбор вывода diskpart-скриптов, генерацию `config.plist`, стабильность идентификатора устройства, полноту переводов RU/EN.
 
+### Матричная проверка всей базы
+
+Чтобы убедиться, что после изменений собираются корректные EFI для всей базы
+железа (а не только для одного примера), есть единый контур
+`tools/matrix_check.py` (подробно — в `docs/matrix-verification.md`):
+
+```powershell
+python tools/matrix_check.py --quick            # быстрый срез, ~2–3 мин
+python tools/matrix_check.py --full --workers 3 # все карточки, миксы и extras
+python tools/matrix_check.py --stage ui         # GUI: темы, кнопки, вёрстка
+python tools/matrix_check.py --stage usb        # USB-карта UTBMap
+python tools/matrix_check.py --stage qemu       # EFI в QEMU до меню OpenCore
+python tools/intake.py report.json              # разбор чужого отчёта/конфига
+```
+
+Каждый кейс проверяет `config.plist` и ссылки на файлы, `ocvalidate`, аудит
+EFI, анализатор, манифест, графическое меню OpenCanopy, звук загрузчика
+AudioDxe, recovery-версию и USB-карту. Отчёт — `build/matrix-check/report.json`,
+сводка — `summary.md`.
+
 ## Проверка EFI в виртуальной машине
 
 Собранный EFI можно прогнать в QEMU с прошивкой OVMF и убедиться, что загрузчик доходит до меню — без ребута и без флешки:
@@ -117,12 +140,30 @@ python tools/vm_boot_test.py --efi out\EFI --keep   # оставить VHD и с
 
 Скрипт сам создаёт VHD с FAT32, копирует туда `EFI/`, поднимает QEMU, снимает экран через монитор и проверяет, что в верхней части кадра появился текст меню. Нужны установленный QEMU (`winget install SoftwareFreedomConservancy.QEMU`) и права администратора — для `diskpart`.
 
-## Сборка EXE
+## Сборка релиза
+
+Оба варианта собираются одним скриптом из onedir-папки (ZIP и установщик Inno Setup, `.sha256` рядом с каждым). Для установщика нужен [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe` в PATH или переменная `INNO_SETUP_ISCC`):
 
 ```powershell
 python -m pip install -r requirements-dev.txt
+python tools/build_release.py                   # ZIP и Setup.exe
+python tools/build_release.py --variant zip       # только портативная папка в ZIP
+python tools/build_release.py --variant installer # только Setup.exe
+# результат:
+#   dist/HackicLab_<версия>_windows_x64.zip (+ .sha256)
+#   dist/HackicLab_<версия>_windows_x64_setup.exe (+ .sha256)
+```
+
+Релиз на GitHub собирается автоматически: workflow `build-release` запускается
+при push тега `v<версия>` (и при публикации релиза без файлов), собирает ZIP,
+установщик и `.sha256`, проверяет сборку и прикрепляет файлы к релизу. Для ручного
+повтора используйте `workflow_dispatch` с указанием тега.
+
+Вручную onedir-папка собирается так:
+
+```powershell
 python -m PyInstaller --noconfirm --clean HackicLab.spec
-# результат: dist/HackicLab_<версия>_windows_x64.exe
+# папка dist/HackicLab_<версия>_windows_x64/ упаковывается в ZIP целиком
 ```
 
 ### Версии и пересборки
@@ -149,12 +190,13 @@ python -m PyInstaller --noconfirm --clean HackicLab.spec
 Сверьте SHA-256 файла с хэшем из релиза (рядом лежит `*.sha256`):
 
 ```powershell
-Get-FileHash .\HackicLab_1.6.0.0_windows_x64.exe -Algorithm SHA256
+Get-FileHash .\HackicLab_1.6.0.0_windows_x64.zip -Algorithm SHA256
+Get-FileHash .\HackicLab_1.6.0.0_windows_x64_setup.exe -Algorithm SHA256
 ```
 
-Сравните результат с содержимым `HackicLab_1.6.0.0_windows_x64.exe.sha256`
-в том же релизе: хэш там всегда соответствует опубликованному файлу, поэтому
-в README он не дублируется.
+Сравните результат с содержимым соответствующего файла `*.sha256` в том же
+релизе: хэш там всегда соответствует опубликованному файлу, поэтому в README
+он не дублируется.
 
 Если хэш совпал — файл можно восстановить в «Журнале защиты» кнопкой
 «Разрешить» и сообщить о ложном срабатывании в Microsoft:
@@ -176,7 +218,11 @@ hackiclab/
   license.py    # Free/Premium
 main.py         # точка входа
 tools/          # vm_boot_test.py — прогон EFI в QEMU до меню OpenCore
-HackicLab.spec  # конфигурация PyInstaller
+HackicLab.spec  # конфигурация PyInstaller (onedir)
+tools/build_release.py  # сборка релиза: ZIP + Setup.exe + .sha256
+tools/matrix_check.py   # матричная проверка: база, миксы, меню, звук, recovery, USB
+tools/ui_check.py       # GUI-аудит: темы, кнопки, прокрутка, язык
+installer/HackicLab.iss # установщик Inno Setup (язык, ярлыки, удаление с данными)
 requirements.txt       # зависимости для запуска
 requirements-dev.txt   # зависимости для сборки EXE
 tests/          # unittest-тесты чистой логики

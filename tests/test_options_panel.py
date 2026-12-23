@@ -138,6 +138,49 @@ class OptionsPanelTests(unittest.TestCase):
                         or self.win.options_panel.kext_import_btn is not None)
         self.assertTrue(hasattr(self.win, "kext_import_btn"))
 
+    def test_manual_kexts_have_download_buttons(self):
+        from hackiclab.ui.options_panel import manual_download_kexts
+
+        expected = set(manual_download_kexts())
+        self.assertIn("NootRX", expected)
+        self.assertIn("RealtekRTL8100", expected)
+        self.assertNotIn("Radeonized", expected)
+        self.assertNotIn("NullArc", expected)
+        for panel in (self.win.options_panel, self.win.wiz_options):
+            with self.subTest(panel=panel):
+                self.assertEqual(set(panel.kext_download_btns), expected)
+                for name, btn in panel.kext_download_btns.items():
+                    self.assertEqual(btn.text(),
+                                     tr.t("build.kext_download_name").format(name=name))
+
+    def test_download_button_opens_official_page(self):
+        from unittest import mock
+
+        from PySide6.QtGui import QDesktopServices
+
+        from hackiclab.knowledge.kexts import KEXT_DB
+
+        opened = []
+        with mock.patch.object(QDesktopServices, "openUrl",
+                               side_effect=lambda url: opened.append(url.toString())):
+            self.win._download_kext("RealtekRTL8100")
+        self.assertEqual(opened, [KEXT_DB["RealtekRTL8100"].manual_url])
+        self.assertIn("RealtekRTL8100", self.win.build_log.toPlainText())
+
+    def test_download_button_on_wizard_page(self):
+        from unittest import mock
+
+        from PySide6.QtGui import QDesktopServices
+
+        from hackiclab.knowledge.kexts import KEXT_DB
+
+        opened = []
+        btn = self.win.wiz_options.kext_download_btns["NootRX"]
+        with mock.patch.object(QDesktopServices, "openUrl",
+                               side_effect=lambda url: opened.append(url.toString())):
+            btn.click()
+        self.assertEqual(opened, [KEXT_DB["NootRX"].manual_url])
+
 
 if __name__ == "__main__":
     unittest.main()

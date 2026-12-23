@@ -49,6 +49,43 @@ python -m unittest discover -s tests -t tests
 Тесты `test_i18n.py` сканируют весь пакет `hackiclab/ui/`, а не один
 `main_window.py`.
 
+## Матричная проверка перед изменениями и релизом
+
+Полная процедура и разбор полей отчёта — в `docs/matrix-verification.md`.
+Коротко:
+
+- едный инструмент — `tools/matrix_check.py` (логика в `tools/matrix_lib.py`,
+  GUI-аудит в `tools/ui_check.py`, QEMU-прогон в `tools/vm_boot_test.py`);
+- `python tools/matrix_check.py --quick` — быстрый срез (94 кейса + GUI-аудит,
+  ~3–4 мин): каталог (первая и последняя карточка каждого семейства),
+  стратифицированные ручные наборы, миксы, extras;
+- `python tools/matrix_check.py --full --workers 3` — вся база (831 карточка,
+  авто и ручная), миксы и extras; запускать перед релизом;
+- стадии отдельно: `--stage base|mixes|extras|ui|usb|pack|qemu`, один кейс —
+  `--case <имя>`, перезапуск упавших — `--only-failed <report.json>`;
+- каждый кейс проверяет: `config.plist` и ссылки на файлы, `ocvalidate`,
+  аудит EFI, анализатор, манифест, графическое меню OpenCanopy и Resources,
+  звук загрузчика (`AudioDxe`, `AudioSupport`, `Resources/Audio`), recovery-
+  версию для целевой macOS, USB-карту (`UTBMap.kext`, 1–15 портов, запись в
+  `Kernel/Add`);
+- GUI-аудит: все встроенные темы применяются, QSS-состояния кнопок и
+  контраст, у кнопок подпись/подсказка, нет горизонтальной прокрутки на
+  1024×768, переключение RU/EN;
+- ручные кексты `build/matrix/kexts_manual/` (NootRX, RealtekRTL8100) матрица
+  подключает автоматически; без них кейсы с этими кекстами упадут по
+  `kexts_missing`;
+- QEMU: текстовое меню проверяется штатно, OpenCanopy в OVMF показывает
+  чёрный экран (ограничение виртуалки) — провал QEMU для OpenCanopy не
+  считать дефектом GUI-сборки;
+- отчёты: `build/matrix-check/report.json`, `summary.md`, `build/ui-check.json`;
+- приём чужих конфигов/отчётов — `tools/intake.py`: разбирает report.json или
+  config.plist/папку EFI, находит точные и похожие карточки каталога,
+  проверяет целевую macOS и по `--build` собирает/валидирует EFI для железа
+  вне базы; результаты — `build/intake/report.json` и `summary.md`.
+
+Новый тестовый файл `tests/test_matrix_suite.py` закрепляет структуру кейсов
+и сводки; блок `matrix` (плюс `test_intake.py`) добавлен в `tests/run_blocks.py`.
+
 ## Версии и пересборки релиза
 
 - Публичная версия — четыре числа (`hackiclab.__version__`, например
@@ -69,8 +106,31 @@ python -m unittest discover -s tests -t tests
 Инструмент собирается только под Windows. `.github/workflows/tests.yml`
 запускает smoke-блок на каждый push/PR, `.github/workflows/pages.yml` —
 страницу проекта. macOS-сборку больше не делаем: платформа инструмента
-только Windows x64. Имя файла релиза — `HackicLab_<версия>_windows_x64.exe`,
-версия берётся из `hackiclab/__init__.py`; EXE загружается в релиз вручную.
+только Windows x64. Релиз состоит из двух вариантов (onefile EXE убран):
+`HackicLab_<версия>_windows_x64.zip` (onedir, папка с EXE и `_internal/`,
+портативный) и `HackicLab_<версия>_windows_x64_setup.exe` (установщик Inno
+Setup, `installer/HackicLab.iss`); версия берётся из `hackiclab/__init__.py`.
+Установщик спрашивает язык (русский/английский), ставит папку в
+`Program Files\HackicLab`, пишет `InstallDir` в `HKLM\Software\HackicLab`,
+создаёт ярлыки в меню «Пуск» и на рабочем столе (галочка), регистрируется в
+«Установке и удалении программ» и при удалении чистит `%USERPROFILE%\.hackiclab`,
+`%LOCALAPPDATA%\HackicLab` и `%APPDATA%\HackicLab`.
+`HackicLab.spec` собирает только onedir; `tools/build_release.py` делает ZIP,
+Setup.exe и `.sha256` (для установщика нужен Inno Setup 6 / `ISCC.exe` или
+`INNO_SETUP_ISCC`).
+`.github/workflows/build-release.yml` по push тега `v<4 числа>`, по
+опубликованному релизу (`release: published`) или вручную
+(`workflow_dispatch` с тегом) проверяет версию, ставит Inno Setup через
+choco, собирает ZIP и установщик, проверяет headless `--check-i18n`,
+сохраняет артефакт workflow и создаёт/дополняет GitHub-релиз четырьмя файлами
+(ZIP, Setup.exe и их `.sha256`). Если релиз уже есть, файлы перезаливаются
+(`gh release upload --clobber`).
+Апдейтер (`hackiclab/updater.py`) понимает оба режима: установленная копия
+(`HKLM\Software\HackicLab\InstallDir` совпадает с папкой EXE) скачивает
+`Setup.exe` и запускает его тихо `/VERYSILENT`, портативная — скачивает ZIP,
+проверяет sha256, заменяет свою папку и перезапускается. Обе схемы делают
+PowerShell-помощник после выхода приложения, с откатом при ошибке. Для запуска
+из исходников и других ОС кнопка обновления открывает страницу релиза.
 Версии actions держим совместимыми парой: `upload-pages-artifact` и
 `deploy-pages` только из одного поколения (v5 + v5; `upload-pages-artifact@v3`
 с `deploy-pages@v4` даёт «No artifacts named github-pages»).
@@ -78,25 +138,30 @@ python -m unittest discover -s tests -t tests
 ## Подготовка релиза на GitHub (без публикации)
 
 Репозиторий: `SLEP-KOMP/HackicLab`, ветка `master`. Релиз на GitHub — это
-тег `v<версия>`, страница релиза и два файла-ассета (EXE и его `.sha256`);
-обложка лежит в репозитории `docs/releases/<версия>-cover.png` и вставляется
-в текст релиза ссылкой на `raw.githubusercontent.com`.
+тег `v<версия>`, страница релиза и четыре файла-ассета (ZIP, Setup.exe
+и их `.sha256`); обложка лежит в репозитории `docs/releases/<версия>-cover.png`
+и вставляется в текст релиза ссылкой на `raw.githubusercontent.com`.
 
 1. Поднять версию в `hackiclab/__init__.py` (`__version__`, `BUILD = 0`).
 2. Обновить `version_info.txt`: `hackiclab.versioning.version_info_text()`
    (проверяет `tests/test_version_info.py`).
-3. Написать `_release_notes.md` — это тело GitHub-релиза.
-4. Собрать EXE: `python -m PyInstaller --noconfirm --clean HackicLab.spec`
-   → `dist/HackicLab_<версия>_windows_x64.exe`.
-5. Посчитать `.sha256` в формате `hash  имя_файла` (как у прошлых релизов) →
-   `dist/HackicLab_<версия>_windows_x64.exe.sha256`.
-6. Проверить EXE headless: `<exe> --check-i18n=build/exe_i18n_<версия>.json`
-   (код выхода 0, файл создан).
-7. Собрать локальный бэкап-бандл `dist/release-<версия>/` (EXE, `.sha256`,
-   копия `_release_notes.md` и памятка с командами) — в `dist/` он не в git.
-8. Когда решено публиковать (сейчас НЕ публикуем): закоммитить и запушить
-   `master`, поставить тег `git tag v<версия>` и выполнить:
-   `gh release create v<версия> HackicLab_<версия>_windows_x64.exe
-   HackicLab_<версия>_windows_x64.exe.sha256 --title "HackicLab <версия>"
-   --notes-file _release_notes.md` (или `--draft`, если сначала черновик).
-   Перед публикацией проверить, что Actions на `master` зелёные.
+3. Написать `_release_notes.md` — это тело GitHub-релиза (упомянуть
+   варианты: `setup.exe` — установка, `.zip` — портативная папка).
+4. Закоммитить и запушить `master`, дождаться зелёных Actions на `master`.
+5. Поставить и запушить тег `v<версия>` (`git tag v<версия>`,
+   `git push origin v<версия>`). Workflow `build-release` соберёт
+   `HackicLab_<версия>_windows_x64.zip`, `_setup.exe` и их `.sha256`,
+   проверит headless `--check-i18n` и создаст релиз (или перезальёт файлы в
+   существующий) с `_release_notes.md`. Если релиз создан вручную без
+   файлов, его публикация тоже запускает сборку. Повторить сборку для
+   тега можно через `workflow_dispatch` с полем `tag`.
+6. При желании проверить локально: `python tools/build_release.py`, затем
+   `--check-i18n` у EXE внутри onedir-папки и состав ZIP (внутри папка
+   `HackicLab_<версия>_windows_x64/` с EXE и `_internal/`), а также
+   установку/удаление `Setup.exe` (выбор языка, ярлык в меню «Пуск», запись
+   в панели управления, удаление `.hackiclab` и `LocalAppData\HackicLab`).
+   Локальный бэкап-бандл `dist/release-<версия>/` (ZIP, Setup.exe, `.sha256`,
+   копия `_release_notes.md` и памятка) — в `dist/` он не в git.
+7. Ручная заливка нужна только если Actions недоступны:
+   `gh release create v<версия> <4 файла> --title "HackicLab <версия>"
+   --notes-file _release_notes.md` (или `gh release upload --clobber`).
