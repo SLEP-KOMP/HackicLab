@@ -1019,6 +1019,7 @@ _LILU_DEPENDENTS = (
 )
 
 _KEXT_V2 = {
+    "Lilu": {"verified_version": "1.7.2", "verification_status": "verified"},
     "VirtualSMC": {
         "components": (
             KextComponent("VirtualSMC.kext", "efi"),
@@ -1028,11 +1029,14 @@ _KEXT_V2 = {
             KextComponent("SMCLightSensor.kext", "efi", required=False, internal=True),
             KextComponent("SMCDellSensors.kext", "efi", required=False, internal=True),
         ),
-        "stability": "stable", "verification_status": "verified"},
+        "stability": "stable", "verified_version": "1.3.8",
+        "verification_status": "verified"},
     "FakeSMC": {"conflicts": ("VirtualSMC",), "stability": "legacy",
                     "verification_status": "unverified"},
-    "WhateverGreen": {"stability": "stable", "verification_status": "verified"},
-    "AppleALC": {"stability": "stable", "verification_status": "verified"},
+    "WhateverGreen": {"stability": "stable", "verified_version": "1.7.1",
+                      "verification_status": "verified"},
+    "AppleALC": {"stability": "stable", "verified_version": "1.9.8",
+                 "verification_status": "verified"},
     "SimpleHDA": {"dependencies": ("Lilu", "AppleALC"),
                       "load_after": ("Lilu", "AppleALC"),
                       "stability": "experimental", "verification_status": "unverified"},
