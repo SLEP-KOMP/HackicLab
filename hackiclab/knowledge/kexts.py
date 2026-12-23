@@ -14,6 +14,19 @@ from ..scanner.models import HardwareProfile
 
 
 @dataclass
+class KextComponent:
+    """Отдельный .kext внутри пакета записи (v2)."""
+
+    name: str                                  # имя .kext
+    install_target: str = "efi"                # efi / library_extensions / generated / manual / none
+    required: bool = True
+    internal: bool = False                     # плагин родительского пакета
+    bundle_id: str = ""                        # ожидаемый CFBundleIdentifier
+    load_after: tuple = ()
+    dependencies: tuple = ()
+
+
+@dataclass
 class KextEntry:
     name: str
     repo: str                                  # "owner/repo"
@@ -37,6 +50,27 @@ class KextEntry:
     license_spdx: str = ""
     license_url: str = ""
     redistribution: str = ""
+    # --- KEXT_DB v2: описание компонента и правил выбора ---
+    # source_type: github_release / direct_url / offline_bundle / manual /
+    # generated / bundled_component
+    source_type: str = ""
+    # selection_mode: automatic / manual / conditional / internal / disabled
+    selection_mode: str = ""
+    dependencies: tuple = ()                   # обязательные кексты
+    conflicts: tuple = ()                      # несовместимые кексты (по роли/контексту)
+    load_after: tuple = ()                     # порядок загрузки (только порядок)
+    hardware_match: tuple = ()                 # условия по железу, строки ("pci:1002:1681")
+    darwin_min: str = ""                       # минимальный Darwin (например "23.0.0")
+    darwin_max: str = ""
+    # stability: stable / beta / alpha / experimental / legacy / archived
+    stability: str = ""
+    # install_target: efi / library_extensions / manual / generated / none
+    install_target: str = ""
+    components: tuple = ()                     # tuple[KextComponent, ...]
+    verified_version: str = ""
+    # verification_status: verified / partially_verified / unverified / blocked
+    verification_status: str = ""
+    source_commit: str = ""
 
 
 KEXT_DB: dict[str, KextEntry] = {}
@@ -856,3 +890,208 @@ def _apply_licenses() -> None:
 
 
 _apply_licenses()
+
+#: macOS → Darwin (включительно; Tahoe 26 = Darwin 25).
+_MACOS_DARWIN = {
+    "tahoe": "25.0.0",
+    "sequoia": "24.0.0",
+    "sonoma": "23.0.0",
+    "ventura": "22.0.0",
+    "monterey": "21.0.0",
+    "big sur": "20.0.0",
+    "catalina": "19.0.0",
+    "mojave": "18.0.0",
+    "high sierra": "17.0.0",
+    "sierra": "16.0.0",
+}
+
+
+def darwin_for_macos(name: str) -> str:
+    """Darwin-диапазон для имени macOS (пустая строка, если не знаем)."""
+    return _MACOS_DARWIN.get((name or "").strip().lower(), "")
+
+
+def _ver_tuple(text: str) -> tuple:
+    parts = []
+    for part in (text or "").split("."):
+        try:
+            parts.append(int(part))
+        except ValueError:
+            parts.append(0)
+    return tuple(parts) or (0,)
+
+
+def darwin_in_range(entry: KextEntry, target_macos: str = "") -> bool:
+    """Попадает ли целевая macOS в Darwin-диапазон записи."""
+    if not target_macos:
+        return True
+    target = darwin_for_macos(target_macos)
+    if not target:
+        return macos_in_range(entry, target_macos)
+    cur = _ver_tuple(target)
+    if entry.darwin_min and cur < _ver_tuple(entry.darwin_min):
+        return False
+    return not (entry.darwin_max and cur > _ver_tuple(entry.darwin_max))
+
+
+def find_kext_conflicts(items) -> list[tuple[str, str]]:
+    """Пары конфликтующих записей среди выбранных (по полю conflicts)."""
+    names: list[str] = []
+    for item in items or ():
+        name = item if isinstance(item, str) else getattr(item, "name", "")
+        if name:
+            names.append(name)
+    seen = set(names)
+    found: set[tuple[str, str]] = set()
+    for name in names:
+        entry = KEXT_DB.get(name)
+        if entry is None:
+            continue
+        for other in entry.conflicts:
+            if other in seen and other != name:
+                found.add(tuple(sorted((name, other))))
+    return sorted(found)
+
+
+def efi_component_names(entry: KextEntry) -> list[str]:
+    """Обязательные .kext пакета, которые должны попасть в EFI/OC/Kexts."""
+    return [c.name for c in (entry.components or ())
+            if getattr(c, "install_target", "efi") == "efi"
+            and getattr(c, "required", True)]
+
+
+_LILU_DEPENDENTS = (
+    "VirtualSMC", "WhateverGreen", "AppleALC", "RestrictEvents", "NVMeFix",
+    "CPUFriend", "CryptexFixup", "FeatureUnlock", "NoTouchID", "BrightnessKeys",
+    "AirportBrcmFixup", "HibernationFixup", "RTCMemoryFixup", "WhateverXe",
+    "NootedRed", "NootRX", "BlueToolFixup", "BrcmPatchRAM3", "BrcmFirmwareData",
+)
+
+_KEXT_V2 = {
+    "VirtualSMC": {
+        "components": (
+            KextComponent("VirtualSMC.kext", "efi"),
+            KextComponent("SMCProcessor.kext", "efi", required=False, internal=True),
+            KextComponent("SMCSuperIO.kext", "efi", required=False, internal=True),
+            KextComponent("SMCBatteryManager.kext", "efi", required=False, internal=True),
+            KextComponent("SMCLightSensor.kext", "efi", required=False, internal=True),
+            KextComponent("SMCDellSensors.kext", "efi", required=False, internal=True),
+        ),
+        "stability": "stable", "verification_status": "verified"},
+    "FakeSMC": {"conflicts": ("VirtualSMC",), "stability": "legacy",
+                    "verification_status": "unverified"},
+    "WhateverGreen": {"stability": "stable", "verification_status": "verified"},
+    "AppleALC": {"stability": "stable", "verification_status": "verified"},
+    "SimpleHDA": {"dependencies": ("Lilu", "AppleALC"),
+                      "load_after": ("Lilu", "AppleALC"),
+                      "stability": "experimental", "verification_status": "unverified"},
+    "SimpleBCM": {"conflicts": ("IOSkywalkFamily", "IO80211FamilyLegacy",
+                                  "AirPortBrcmNIC-Tahoe"),
+                      "stability": "beta", "verification_status": "unverified"},
+    "NootRX": {"conflicts": ("WhateverGreen",), "stability": "experimental",
+                    "verification_status": "unverified"},
+    "NootedRed": {"conflicts": ("WhateverGreen",), "stability": "stable",
+                      "verification_status": "unverified"},
+    "WhateverXe": {"conflicts": ("WhateverGreen",), "stability": "experimental",
+                       "verification_status": "unverified"},
+    "Radeonized": {
+        "conflicts": ("WhateverGreen",), "stability": "experimental",
+        "verified_version": "0.1.1", "verification_status": "verified",
+        "source_type": "github_release",
+        "components": (
+            KextComponent("RembrandtGPU.kext", "efi"),
+            KextComponent("RBAMDFramebuffer.kext", "library_extensions",
+                          required=False),
+        )},
+    "NullArc": {
+        "conflicts": ("WhateverGreen",), "stability": "alpha",
+        "verified_version": "0.4.0-alpha", "verification_status": "verified",
+        "source_type": "github_release",
+        "components": (KextComponent("PhxBringup.kext", "efi"),)},
+    "VoodooHDA": {"conflicts": ("AppleALC",), "stability": "legacy",
+                      "verification_status": "unverified"},
+    "AirportItlwm": {"conflicts": ("itlwm", "ForbiddenItlwm"),
+                         "stability": "stable", "verification_status": "unverified"},
+    "itlwm": {"conflicts": ("AirportItlwm", "ForbiddenItlwm"),
+                  "stability": "stable", "verification_status": "unverified"},
+    "ForbiddenItlwm": {"conflicts": ("AirportItlwm", "itlwm"),
+                           "stability": "experimental",
+                           "verification_status": "unverified"},
+    "IOSkywalkFamily": {"conflicts": ("SimpleBCM",)},
+    "IO80211FamilyLegacy": {"conflicts": ("SimpleBCM",)},
+    "AirPortBrcmNIC-Tahoe": {"conflicts": ("SimpleBCM",)},
+    "FakePCIID": {
+        "components": (
+            KextComponent("FakePCIID.kext", "efi"),
+            KextComponent("FakePCIID_Intel_HDMI_Audio.kext", "efi",
+                          required=False, internal=True),
+        ),
+        "stability": "legacy", "verification_status": "unverified"},
+    "RadeonSensor": {
+        "components": (
+            KextComponent("RadeonSensor.kext", "efi"),
+            KextComponent("SMCRadeonGPU.kext", "efi", required=False, internal=True),
+        ),
+        "stability": "stable", "verification_status": "unverified"},
+    "VoodooI2C": {
+        "components": (
+            KextComponent("VoodooI2C.kext", "efi"),
+            KextComponent("VoodooGPIO.kext", "efi", required=False, internal=True),
+            KextComponent("VoodooI2CHID.kext", "efi", required=False, internal=True),
+        ),
+        "stability": "stable", "verification_status": "unverified"},
+    "USBInjectAll": {"conflicts": ("USBToolBox",), "stability": "legacy"},
+    "USBToolBox": {"conflicts": ("USBInjectAll",), "stability": "stable",
+                       "verification_status": "verified"},
+    "AppleIGC": {"selection_mode": "manual", "stability": "experimental",
+                     "verification_status": "unverified"},
+    "CpuTscSync": {"conflicts": ("AmdTscSync", "VoodooTSCSync")},
+    "AmdTscSync": {"conflicts": ("CpuTscSync", "VoodooTSCSync")},
+    "VoodooTSCSync": {"conflicts": ("CpuTscSync", "AmdTscSync"),
+                          "stability": "legacy", "selection_mode": "manual"},
+}
+
+
+def _apply_v2() -> None:
+    for name in _LILU_DEPENDENTS:
+        entry = KEXT_DB.get(name)
+        if entry is not None and "Lilu" not in entry.dependencies:
+            entry.dependencies = (*entry.dependencies, "Lilu")
+            if "Lilu" not in entry.load_after:
+                entry.load_after = (*entry.load_after, "Lilu")
+    for name, meta in _KEXT_V2.items():
+        entry = KEXT_DB.get(name)
+        if entry is None:
+            continue
+        for field, value in meta.items():
+            setattr(entry, field, value)
+    for entry in KEXT_DB.values():
+        if not entry.source_type:
+            if entry.name == "CPUFriendDataProvider":
+                entry.source_type = "generated"
+            elif entry.url:
+                entry.source_type = "direct_url"
+            elif entry.manual_url:
+                entry.source_type = "manual"
+            elif entry.internal:
+                entry.source_type = "bundled_component"
+            else:
+                entry.source_type = "github_release"
+        if not entry.selection_mode:
+            if entry.internal:
+                entry.selection_mode = "internal"
+            elif entry.source_type == "manual":
+                entry.selection_mode = "manual"
+            else:
+                entry.selection_mode = "automatic"
+        if not entry.install_target:
+            entry.install_target = "efi"
+        if not entry.darwin_min and entry.os_min:
+            entry.darwin_min = darwin_for_macos(entry.os_min)
+        if not entry.darwin_max and entry.os_max:
+            entry.darwin_max = darwin_for_macos(entry.os_max)
+        if not entry.stability:
+            entry.stability = "stable"
+
+
+_apply_v2()

@@ -345,10 +345,12 @@ class EFIBuilder:
             self._step(26, "OpenCore: не удалось скачать")
 
         # 2) Кексты по профилю
-        from ..knowledge.kexts import select_kexts
+        from ..knowledge.kexts import efi_component_names, find_kext_conflicts, select_kexts
         selected = select_kexts(self.plan.profile, self.plan.options.wifi_kext_mode,
                                 self.plan.options.usb_toolbox,
                                 self.plan.options.target_macos)
+        for a, b in find_kext_conflicts(selected):
+            self._log(f"Kexts: конфликт {a} ↔ {b} — проверьте выбор")
         kexts_dir = layout.oc / "Kexts"
         kexts_dir.mkdir(parents=True, exist_ok=True)
         downloaded = []
@@ -382,7 +384,13 @@ class EFIBuilder:
         # у nullarc/Radeonized имена бандлов отличаются от имени записи, но
         # в EFI идёт только EFI-часть (framebuffer ставится в /Library/Extensions).
         from .downloader import canonical_kext_name
-        allowed = {canonical_kext_name(e.bundle_name or e.name) for e in selected}
+        allowed: set[str] = set()
+        for e in selected:
+            comps = efi_component_names(e)
+            if comps:
+                allowed.update(comps)
+            else:
+                allowed.add(canonical_kext_name(e.bundle_name or e.name))
         if any(e.name == "NullArc" for e in selected):
             allowed.add("PhxBringup.kext")
         if any(e.name == "Radeonized" for e in selected):
@@ -461,6 +469,43 @@ class EFIBuilder:
                 res.errors.append(
                     "Не скачались обязательные кексты: " + ", ".join(critical)
                     + " — пересоберите EFI при рабочей сети.")
+
+        # Манифест установки кекстов (KEXT_DB v2): что попало в EFI, а что
+        # ставится вручную (например, RBAMDFramebuffer.kext).
+        try:
+            import json
+
+            manifest_kexts = []
+            for e in selected:
+                comps = []
+                for comp in (e.components or ()):
+                    install_target = getattr(comp, "install_target", "efi")
+                    present = (kexts_dir / comp.name).is_dir()
+                    if install_target == "efi":
+                        status = "installed" if present else "missing"
+                    elif install_target == "generated":
+                        status = "generated"
+                    else:
+                        status = "manual_required"
+                    comps.append({
+                        "name": comp.name,
+                        "install_target": install_target,
+                        "required": bool(getattr(comp, "required", True)),
+                        "status": status,
+                    })
+                manifest_kexts.append({
+                    "name": e.name,
+                    "source_type": e.source_type,
+                    "stability": e.stability,
+                    "components": comps,
+                })
+            (layout.oc / "kext-install-manifest.json").write_text(
+                json.dumps({"schema_version": 2, "kexts": manifest_kexts},
+                           ensure_ascii=False, indent=2),
+                encoding="utf-8")
+            self._log("Kexts: записан kext-install-manifest.json")
+        except Exception as exc:
+            self._log(f"Kexts: манифест установки пропущен ({exc})")
 
         # 2.6) Wi-Fi-профили Windows → WiFiConfig.plist для itlwm
         if (self.plan.options.wifi_kext_mode == "itlwm"
