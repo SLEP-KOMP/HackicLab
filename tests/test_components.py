@@ -219,10 +219,31 @@ class ThemeAwareWidgetTests(unittest.TestCase):
             cards.set_theme("light")
             for card in cards._cards.values():
                 self.assertEqual(card._theme, "light")
-                self.assertIn("#f2f4f8", card.preview.styleSheet())
+                self.assertIn("#c0c4cc", card.preview.styleSheet())
             cards.set_theme("dark")
             for card in cards._cards.values():
-                self.assertIn("#14161c", card.preview.styleSheet())
+                self.assertIn("#3a3f4b", card.preview.styleSheet())
+            # Фон превью зависит от самой темы, а не от темы окна:
+            self.assertIn("#f2f4f8",
+                          cards._cards["Acidanthera\\Chardonnay"].preview.styleSheet())
+            self.assertIn("#14161c",
+                          cards._cards["Acidanthera\\GoldenGate"].preview.styleSheet())
+        finally:
+            cards.deleteLater()
+
+    def test_theme_cards_stand_in_one_row(self):
+        from hackiclab.knowledge import themes as canopy_themes
+        from hackiclab.ui.theme_cards import ThemeCards
+
+        cards = ThemeCards()
+        try:
+            self.assertEqual(cards._row_layout.count(),
+                             len(canopy_themes.all_variant_ids()) + 1)
+            # Все карточки лежат в одном ряду без сетки.
+            for index in range(len(cards._cards)):
+                item = cards._row_layout.itemAt(index)
+                self.assertIsNotNone(item)
+                self.assertIsNotNone(item.widget())
         finally:
             cards.deleteLater()
 

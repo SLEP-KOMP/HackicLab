@@ -2,6 +2,8 @@
 
 Пользователь выбирает один вариант (он станет PickerVariant) или несколько —
 тогда в EFI попадут все отмеченные, и их можно переключать в самом меню.
+Карточки всегда стоят в один ряд: на узком окне ряд прокручивается по
+горизонтали, чтобы не разваливаться на второй ряд с пустой половиной.
 """
 
 from __future__ import annotations
@@ -10,14 +12,16 @@ from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QGridLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -26,65 +30,93 @@ from ..i18n import tr
 from ..knowledge import themes
 from ..themes import palette
 
-_PREVIEW_W = 168
-_PREVIEW_H = 96
-_ICON = 40
+_PREVIEW_W = 132
+_PREVIEW_H = 74
+_ICON = 32
+_CARD_W = 140
+_CARD_H = _PREVIEW_H + 28
 
 
 def _preview_theme_colors(theme: str = "dark") -> tuple[str, str]:
-    """Цвета превью OpenCanopy: адаптируются к светлой/тёмной теме."""
+    """Цвета превью OpenCanopy: адаптируются к светлой/тёмной теме окна."""
     is_light = QColor(palette(theme).text).lightness() < 128
     if is_light:
         return "#f2f4f8", "#c0c4cc"  # светлая тема
     return "#14161c", "#3a3f4b"  # тёмная тема
 
 
+def _theme_preview_colors(variant: str) -> tuple[str, str]:
+    """Фон и контур превью по самой теме (светлая она или тёмная)."""
+    if themes.is_light(variant):
+        return "#f2f4f8", "#c0c4cc"
+    return "#14161c", "#3a3f4b"
+
+
 class _Card(QWidget):
-    """Карточка варианта: чекбокс, превью и подпись."""
+    """Карточка варианта: превью и подпись."""
 
     def __init__(self, variant: str, label: str = "", parent=None):
         super().__init__(parent)
         self.variant = variant
         self._theme = "dark"
         self._pngs: list[bytes] = []
-        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(4)
+        self._background: Optional[bytes] = None
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(4)
         self.preview = QLabel()
         self.preview.setFixedSize(_PREVIEW_W, _PREVIEW_H)
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._apply_theme_style()
-        v.addWidget(self.preview)
+        v.addWidget(self.preview, alignment=Qt.AlignmentFlag.AlignHCenter)
         # В чекбоксе — короткое имя варианта: полный путь с папкой
-        # растягивал карточку и не давал сетке ужаться на узких экранах.
-        short = themes.picker_variant(variant).split("\\")[-1]
-        self.check = QCheckBox(short)
+        # растягивал карточку и не давал ряду ужаться на узких экранах.
+        self.check = QCheckBox(themes.short_label(variant))
         self.check.setToolTip(label or themes.variant_label(variant, tr.current))
         v.addWidget(self.check)
-        self.setMaximumWidth(_PREVIEW_W + 24)
+        self.setFixedSize(_CARD_W, _CARD_H)
         self.set_preview([])
 
     def _apply_theme_style(self) -> None:
-        bg, border = _preview_theme_colors(self._theme)
+        _bg, border = _preview_theme_colors(self._theme)
+        source_bg, _source_border = _theme_preview_colors(self.variant)
         self.preview.setStyleSheet(
-            f"border:1px solid {border};border-radius:8px;background:{bg};")
+            f"border:1px solid {border};border-radius:8px;background:{source_bg};")
 
     def set_theme(self, theme: str) -> None:
-        """Меняет фон превью под светлую/тёмную тему окна."""
+        """Меняет оформление карточки под светлую/тёмную тему окна."""
         theme = theme or "dark"
         if theme == self._theme:
             return
         self._theme = theme
         self._apply_theme_style()
-        self.set_preview(self._pngs)
+        self._paint()
 
-    def set_preview(self, pngs: list[bytes]):
-        """Собирает превью из PNG-иконок темы; без иконок — заглушка."""
+    def set_preview(self, pngs: list[bytes], background: Optional[bytes] = None):
+        """Собирает превью из PNG-иконок и фона темы; без них — заглушка."""
         self._pngs = list(pngs or [])
-        canvas = QPixmap(_PREVIEW_W, _PREVIEW_H)
-        bg, _ = _preview_theme_colors(self._theme)
-        canvas.fill(QColor(bg))
-        from PySide6.QtGui import QPainter
+        self._background = background
+        self._paint()
 
+    def _paint(self) -> None:
+        canvas = QPixmap(_PREVIEW_W, _PREVIEW_H)
+        bg, _border = _theme_preview_colors(self.variant)
+        canvas.fill(QColor(bg))
         painter = QPainter(canvas)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+
+        # Собственный фон темы (Background.icns) — растягиваем с обрезкой.
+        if self._background:
+            pix = QPixmap()
+            if pix.loadFromData(self._background) and not pix.isNull():
+                scaled = pix.scaled(
+                    _PREVIEW_W, _PREVIEW_H,
+                    Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                    Qt.TransformationMode.SmoothTransformation)
+                x = max(0, (scaled.width() - _PREVIEW_W) // 2)
+                y = max(0, (scaled.height() - _PREVIEW_H) // 2)
+                painter.drawPixmap(0, 0, scaled, x, y, _PREVIEW_W, _PREVIEW_H)
+
         if self._pngs:
             step = _PREVIEW_W // (len(self._pngs[:4]) + 1)
             for i, data in enumerate(self._pngs[:4], start=1):
@@ -96,12 +128,22 @@ class _Card(QWidget):
                 painter.drawPixmap(
                     step * i - scaled.width() // 2,
                     (_PREVIEW_H - scaled.height()) // 2, scaled)
+        else:
+            # Пустая чёрная карточка выглядит как поломка: показываем имя темы.
+            text_color = QColor("#1c1f26") if themes.is_light(self.variant) else QColor("#f2f4f8")
+            painter.setPen(text_color)
+            font = painter.font()
+            font.setPointSize(9)
+            font.setBold(True)
+            painter.setFont(font)
+            painter.drawText(canvas.rect(), Qt.AlignmentFlag.AlignCenter,
+                             themes.short_label(self.variant))
         painter.end()
         self.preview.setPixmap(canvas)
 
 
 class ThemeCards(QWidget):
-    """Сетка карточек тем с выбором одной, нескольких или всех."""
+    """Ряд карточек тем с выбором одной, нескольких или всех."""
 
     changed = Signal()
 
@@ -109,9 +151,9 @@ class ThemeCards(QWidget):
         super().__init__(parent)
         self._cards: dict[str, _Card] = {}
         self.custom_dirs: dict[str, Path] = {}
-        self._grid = QGridLayout(); self._grid.setSpacing(8)
-        self._next_index = 0
-        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(6)
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(6)
         head = QHBoxLayout()
         head.addWidget(QLabel(tr.t("themes.title")))
         head.addStretch()
@@ -146,10 +188,30 @@ class ThemeCards(QWidget):
         font_row.addWidget(self.font_combo, 1)
         v.addLayout(font_row)
 
+        # Один ряд карточек внутри горизонтальной прокрутки: на широком окне
+        # видны все темы, на узком ряд скроллится, а не переносится.
+        self._row = QWidget()
+        self._row_layout = QHBoxLayout(self._row)
+        self._row_layout.setContentsMargins(0, 0, 0, 0)
+        self._row_layout.setSpacing(8)
+        self._row_layout.addStretch(1)
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(False)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._scroll.setStyleSheet(
+            "QScrollArea { background: transparent; border: none; }")
+        self._scroll.viewport().setAutoFillBackground(False)
+        self._scroll.setWidget(self._row)
+        self._scroll.setSizePolicy(QSizePolicy.Policy.Ignored,
+                                   QSizePolicy.Policy.Fixed)
+        self._scroll.setFixedHeight(_CARD_H)
+        v.addWidget(self._scroll)
+
         for variant, _ru, _en in themes.catalog():
             self._add_card(variant, themes.variant_label(variant, tr.current),
                            themes.variant_dir(self._resources_root(), variant))
-        v.addLayout(self._grid)
         self.status = QLabel("")
         self.status.setWordWrap(True)
         v.addWidget(self.status)
@@ -159,39 +221,41 @@ class ThemeCards(QWidget):
         card = _Card(variant, label, self)
         card.check.toggled.connect(lambda _on: self.changed.emit())
         self._cards[variant] = card
-        self._grid.addWidget(card, self._next_index // 3, self._next_index % 3)
-        self._next_index += 1
+        self._row_layout.insertWidget(self._row_layout.count() - 1, card)
         if folder and Path(folder).is_dir():
-            card.set_preview(themes.preview_pngs_from_dir(Path(folder)))
+            source = Path(folder)
+            card.set_preview(themes.preview_pngs_from_dir(source),
+                             themes.background_png_from_dir(source))
             if themes.is_custom(variant):
-                self.custom_dirs[variant] = Path(folder)
-        self._flow_cards(force=True)
+                self.custom_dirs[variant] = source
+        self._sync_row()
         return card
-    def _flow_cards(self, force: bool = False) -> None:
-        """Перестраивает сетку карточек под ширину окна: 4, 3, 2 или 1 в ряд.
 
-        Считаем по окну, а не по своей ширине: сетка сама задаёт минимальную
-        ширину страницы, поэтому её собственный размер уменьшиться не может.
-        """
-        from ._common import sidebar_width
-
-        win = self.window().width() or 1280
-        card_w = _PREVIEW_W + 24 + self._grid.spacing()
-        avail = max(card_w, win - sidebar_width(win) - 100)
-        cols = max(1, min(4, avail // max(1, card_w)))
-        if not force and cols == getattr(self, "_cols", 0):
+    def _sync_row(self) -> None:
+        """Подгоняет ширину ряда и высоту прокрутки под карточки и окно."""
+        cards = list(self._cards.values())
+        if not cards:
             return
-        self._cols = cols
-        while self._grid.count():
-            self._grid.takeAt(0)
-        for i, card in enumerate(self._cards.values()):
-            self._grid.addWidget(card, i // cols, i % cols)
+        spacing = self._row_layout.spacing()
+        need = sum(card.width() for card in cards) + spacing * (len(cards) - 1)
+        available = max(1, self._scroll.viewport().width())
+        width = max(need, available)
+        if self._row.width() != width or self._row.height() != _CARD_H:
+            self._row.setFixedSize(width, _CARD_H)
+        bar = 0
+        if need > available:
+            bar = self._scroll.horizontalScrollBar().sizeHint().height()
+        height = _CARD_H + bar + 2
+        if self._scroll.height() != height:
+            self._scroll.setFixedHeight(height)
+
     def adapt_layout(self) -> None:
-        """Хук для окна: перестроить карточки под новую ширину."""
-        self._flow_cards()
+        """Хук для окна: перестроить ряд под новую ширину."""
+        self._sync_row()
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self._flow_cards()
+        self._sync_row()
 
     def import_theme(self) -> None:
         """Сторонняя тема из папки: добавляется карточкой и копируется в EFI."""
@@ -272,12 +336,13 @@ class ThemeCards(QWidget):
         self.set_selection(self._cards.keys())
 
     def set_theme(self, theme: str) -> None:
-        """Подстраивает фон карточек под светлую/тёмную тему окна."""
+        """Подстраивает оформление карточек под светлую/тёмную тему окна."""
         for card in self._cards.values():
             card.set_theme(theme)
 
     def set_resources(self, resources: Optional[Path]) -> None:
-        """Подтягивает превью из реальных иконок скачанных Resources."""
+        """Подтягивает превью из реальных иконок и фонов скачанных Resources."""
         for variant, card in self._cards.items():
             pngs = themes.preview_pngs(resources, variant) if resources else []
-            card.set_preview(pngs)
+            background = themes.background_png(resources, variant) if resources else None
+            card.set_preview(pngs, background)

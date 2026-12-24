@@ -96,8 +96,20 @@ Intel iwlwifi firmware, версионные архивы ~15 МБ).
 - Добавлены современные темы OpenCanopy:
   - **Tahoe 26** — в стиле macOS 26 (`xtomasnemec/OpenCore-26`,
     CC-BY-NC-SA-4.0);
-  - **BsxM1** — популярная минималистичная тема от Blackosx
-    (`blackosx/BsxM1`).
+  - **BsxM1** — популярная минималистичная тёмная тема от Blackosx
+    (`blackosx/BsxM1`);
+  - светлые темы с собственным фоном от Blackosx:
+    **BlueSky** (`blackosx/BsxDebossBlueSkyWater` — фон неба и воды),
+    **BluePlain** (`blackosx/BsxDebossBluePlain` — ярко-синий фон) и
+    **Silver** (`blackosx/BsxImacSilver` — серебристый фон).
+- Карточки тем теперь всегда стоят в один ряд: на широком окне помещаются
+  все темы, на узком ряд прокручивается по горизонтали, а не переносится на
+  второй ряд с пустой половиной.
+- Превью темы рисуется из её собственных иконок и фона (`Background.icns`);
+  светлый или тёмный фон превью определяется самой темой, а не темой окна
+  (раньше все превью выглядели тёмными). Пока сторонняя тема не скачана,
+  вместо пустой чёрной карточки показывается её короткое имя; подписи
+  вариантов — короткие (`Tahoe`, `BsxM1`, `BlueSky`, `BluePlain`, `Silver`).
 - Темы не встроены в программу: они скачиваются по запросу из исходных
   GitHub-репозиториев в `EFI/OC/Resources/Image/<Vendor>/<Theme>` и попадают
   в EFI только если выбраны. Кнопка «Загрузить превью» подтягивает и
@@ -161,12 +173,18 @@ Ethernet (I350, Intel 10GbE, RTL8100, Killer E2600/E3000/E3100X и др.),
 - Отдельные стадии: `--stage usb` — OK (3 контроллера, 27 портов),
   `--stage pack` — OK (5/5 проверок).
 - Реальная загрузка современных тем проверена: `Modern\Tahoe` — 89 файлов
-  `.icns`, `Blackosx\BsxM1` — 85 файлов `.icns`.
+  `.icns`, `Blackosx\BsxM1` — 85 файлов `.icns`, новые светлые
+  `BlueSky`, `BluePlain` и `Silver` — по 85 файлов `.icns` с `Background.icns`.
+- Тесты тем и интерфейса после правки: `test_themes` — 20/20,
+  `test_components` — 19/19, `test_options_panel` — 14/14,
+  `test_canopy` — 8/8, `test_bg_adapt` — 11/11,
+  `test_i18n.TranslationTests` — 6/6; `python tools/ui_check.py` —
+  `ok: true` (11 страниц, 116 кнопок, 0 проблем).
 - CI `tests` на `3b685a2` — success.
 - Сборки `HackicLab_1.7.0.0_windows_x64.zip` (SHA-256
-  `704c403f14998553ecc3851ed696fe902378f42c2792f4a9f4e2ee9f042c9686`)
+  `3ac2b4baf8c1fe01a5a1a4ea4ba6c60aba60b2dd83542cfaf63b269d9fa1cc0d`)
   и `HackicLab_1.7.0.0_windows_x64_setup.exe` (SHA-256
-  `df68bbc7e888c2d90413283e0106212cca92e898829b237d61669bec2a428872`)
+  `05bd1fc858709cfa374fe3fce6355ccfdb2342f8b082f7e341d65f610b077faa`)
   пересобраны локально 24.12.2026; `--check-i18n` у собранного EXE —
   код 0; офлайн-набор (8 ручных кекстов, лицензии и исходники)
   проверен внутри onedir-сборки и ZIP (25 файлов).

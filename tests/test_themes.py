@@ -29,9 +29,35 @@ class ThemeCatalogTests(unittest.TestCase):
         all_ids = themes.all_variant_ids()
         self.assertIn("Modern\\Tahoe", all_ids)
         self.assertIn("Blackosx\\BsxM1", all_ids)
-        self.assertEqual(len(all_ids), 5)
+        self.assertIn("Blackosx\\BsxDebossBlueSkyWater", all_ids)
+        self.assertIn("Blackosx\\BsxDebossBluePlain", all_ids)
+        self.assertIn("Blackosx\\BsxImacSilver", all_ids)
+        self.assertEqual(len(all_ids), 8)
         self.assertTrue(themes.is_remote("Modern\\Tahoe"))
         self.assertFalse(themes.is_remote("Acidanthera\\GoldenGate"))
+
+    def test_light_and_dark_themes_are_marked(self):
+        self.assertTrue(themes.is_light("Acidanthera\\Chardonnay"))
+        self.assertFalse(themes.is_light("Acidanthera\\GoldenGate"))
+        self.assertTrue(themes.is_light("Blackosx\\BsxDebossBlueSkyWater"))
+        self.assertTrue(themes.is_light("Blackosx\\BsxDebossBluePlain"))
+        self.assertTrue(themes.is_light("Blackosx\\BsxImacSilver"))
+        self.assertFalse(themes.is_light("Blackosx\\BsxM1"))
+
+    def test_short_labels_are_compact(self):
+        self.assertEqual(themes.short_label("Blackosx\\BsxDebossBlueSkyWater"),
+                         "BlueSky")
+        self.assertEqual(themes.short_label("Acidanthera\\GoldenGate"),
+                         "GoldenGate")
+
+    def test_background_png_is_extracted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "Image" / "Blackosx" / "BlueSky"
+            folder.mkdir(parents=True)
+            (folder / "Background.icns").write_bytes(_icns())
+            self.assertEqual(themes.background_png(Path(tmp), "Blackosx\\BlueSky"),
+                             _PNG)
+            self.assertIsNone(themes.background_png(Path(tmp), "Blackosx\\None"))
 
     def test_variant_dir_for_modern_theme(self):
         with tempfile.TemporaryDirectory() as tmp:

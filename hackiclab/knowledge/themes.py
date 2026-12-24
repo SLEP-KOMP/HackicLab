@@ -25,6 +25,8 @@ class RemoteTheme:
     folder: str
     source_url: str
     license: str
+    short: str = ""
+    light: bool = False
 
 
 #: Проверенные современные темы сообщества. Файлы не встраиваем в программу:
@@ -39,18 +41,59 @@ REMOTE_VARIANTS: tuple[RemoteTheme, ...] = (
         folder="OpenCore-26",
         source_url="https://github.com/xtomasnemec/OpenCore-26",
         license="CC-BY-NC-SA-4.0",
+        short="Tahoe",
     ),
     RemoteTheme(
         variant="Blackosx\\BsxM1",
-        ru="BsxM1 — популярное минималистичное меню (Blackosx)",
-        en="BsxM1 — popular minimalist menu (Blackosx)",
+        ru="BsxM1 — популярное минималистичное тёмное меню (Blackosx)",
+        en="BsxM1 — popular minimalist dark menu (Blackosx)",
         archive_url=("https://codeload.github.com/blackosx/BsxM1/"
                      "zip/refs/heads/main"),
         folder="Blackosx/BsxM1",
         source_url="https://github.com/blackosx/BsxM1",
         license="Blackosx custom theme",
+        short="BsxM1",
+    ),
+    RemoteTheme(
+        variant="Blackosx\\BsxDebossBlueSkyWater",
+        ru="BlueSky — светлое меню с фоном неба и воды (Blackosx)",
+        en="BlueSky — light menu with a sky-and-water background (Blackosx)",
+        archive_url=("https://codeload.github.com/blackosx/"
+                     "BsxDebossBlueSkyWater/zip/refs/heads/main"),
+        folder="Blackosx/BsxDebossBlueSkyWater",
+        source_url="https://github.com/blackosx/BsxDebossBlueSkyWater",
+        license="Blackosx custom theme",
+        short="BlueSky",
+        light=True,
+    ),
+    RemoteTheme(
+        variant="Blackosx\\BsxDebossBluePlain",
+        ru="BluePlain — светлое меню с ярко-синим фоном (Blackosx)",
+        en="BluePlain — light menu with a bright blue background (Blackosx)",
+        archive_url=("https://codeload.github.com/blackosx/"
+                     "BsxDebossBluePlain/zip/refs/heads/main"),
+        folder="Blackosx/BsxDebossBluePlain",
+        source_url="https://github.com/blackosx/BsxDebossBluePlain",
+        license="Blackosx custom theme",
+        short="BluePlain",
+        light=True,
+    ),
+    RemoteTheme(
+        variant="Blackosx\\BsxImacSilver",
+        ru="Silver — светлое серебристое меню с фоном (Blackosx)",
+        en="Silver — light silver menu with a background (Blackosx)",
+        archive_url=("https://codeload.github.com/blackosx/BsxImacSilver/"
+                     "zip/refs/heads/main"),
+        folder="Blackosx/BsxImacSilver",
+        source_url="https://github.com/blackosx/BsxImacSilver",
+        license="Blackosx custom theme",
+        short="Silver",
+        light=True,
     ),
 )
+
+#: Светлые варианты Acidanthera (для правильного фона превью).
+_LIGHT_VARIANTS = frozenset({"Chardonnay"})
 
 #: (вариант, подпись RU, подпись EN)
 VARIANTS: tuple[tuple[str, str, str], ...] = (
@@ -111,6 +154,22 @@ def variant_label(variant: str, lang: str = "ru") -> str:
 def short_name(variant: str) -> str:
     """«Acidanthera\\GoldenGate» → «GoldenGate»."""
     return (variant or "").replace("/", "\\").split("\\")[-1]
+
+
+def short_label(variant: str) -> str:
+    """Короткое имя для галочки карточки: без длинных имён вроде BlueSky."""
+    spec = remote_spec(variant)
+    if spec is not None and spec.short:
+        return spec.short
+    return short_name(variant)
+
+
+def is_light(variant: str) -> bool:
+    """Светлая ли тема — от этого зависит фон её превью."""
+    spec = remote_spec(variant)
+    if spec is not None:
+        return bool(spec.light)
+    return short_name(variant) in _LIGHT_VARIANTS
 
 
 def split_variant(variant: str) -> tuple[str, str]:
@@ -176,19 +235,49 @@ def prune_image(resources: Path, keep: set[str], *, protect: set[str] | None = N
 def extract_png(icns_path: Path) -> bytes | None:
     """PNG из .icns: в контейнере Apple лежит готовый PNG-поток.
 
-    Обходим без сторонних библиотек: ищем сигнатуру PNG и берём её до IEND.
+    Обходим без сторонних библиотек: берём самый крупный PNG-поток
+    (в фоновых .icns их несколько — от маленького до 4K).
     """
     try:
         data = Path(icns_path).read_bytes()
     except OSError:
         return None
-    start = data.find(_PNG_MAGIC)
-    if start < 0:
+    best: bytes | None = None
+    pos = 0
+    while True:
+        start = data.find(_PNG_MAGIC, pos)
+        if start < 0:
+            break
+        end = data.find(b"IEND", start)
+        if end < 0:
+            break
+        chunk = data[start:end + 8]
+        if best is None or len(chunk) > len(best):
+            best = chunk
+        pos = end + 8
+    return best
+
+
+def background_png_from_dir(folder: Path) -> bytes | None:
+    """Фоновое изображение темы (Background.icns/png/jpg) для превью."""
+    base = Path(folder)
+    if not base.is_dir():
         return None
-    end = data.find(b"IEND", start)
-    if end < 0:
-        return None
-    return data[start:end + 8]
+    files = {p.name.lower(): p for p in base.iterdir() if p.is_file()}
+    for name in ("background.icns", "background.png",
+                 "background.jpg", "background.jpeg"):
+        path = files.get(name)
+        if path is None:
+            continue
+        if path.suffix.lower() == ".icns":
+            return extract_png(path)
+        return path.read_bytes()
+    return None
+
+
+def background_png(resources: Path, variant: str) -> bytes | None:
+    """Фон варианта из Resources/Image/<Vendor>/<Theme>."""
+    return background_png_from_dir(variant_dir(resources, variant))
 
 
 def preview_pngs_from_dir(folder: Path) -> list[bytes]:
