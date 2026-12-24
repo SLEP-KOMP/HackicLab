@@ -111,6 +111,9 @@ Intel iwlwifi firmware, версионные архивы ~15 МБ).
 
 ## Интерфейс, диагностика и прочее
 
+- Чекбокс «Отключить dGPU» перенесён в строку «Графика» ручной сборки
+  рядом с выбором GPU (как «Нативный интерфейс» у Wi-Fi) и получил короткую
+  подпись; в ручном блоке «Дополнительно» он больше не дублируется.
 - Все ручные кексты (`NootRX`, `RealtekRTL8100`, `AppleIntelE1000e`,
   `FakePCIID`, `ACPIBatteryManager`, `SATA-unsupported`, `Sinetek-rtsx`,
   `VoodooTSCSync`) перенесены в офлайн-набор, поэтому блок «Кексты, которых
@@ -161,9 +164,9 @@ Ethernet (I350, Intel 10GbE, RTL8100, Killer E2600/E3000/E3100X и др.),
   `.icns`, `Blackosx\BsxM1` — 85 файлов `.icns`.
 - CI `tests` на `3b685a2` — success.
 - Сборки `HackicLab_1.7.0.0_windows_x64.zip` (SHA-256
-  `0b1a36c738362104eb3fe3776ea86612dd25c01d5e4992551de5c03c3547982c`)
+  `704c403f14998553ecc3851ed696fe902378f42c2792f4a9f4e2ee9f042c9686`)
   и `HackicLab_1.7.0.0_windows_x64_setup.exe` (SHA-256
-  `f0f48392d7f59b1293395bd8cb1c6f398c9da3133212c9d5d511be3ac49dfa2c`)
+  `df68bbc7e888c2d90413283e0106212cca92e898829b237d61669bec2a428872`)
   пересобраны локально 24.12.2026; `--check-i18n` у собранного EXE —
   код 0; офлайн-набор (8 ручных кекстов, лицензии и исходники)
   проверен внутри onedir-сборки и ZIP (25 файлов).

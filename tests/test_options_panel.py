@@ -105,6 +105,25 @@ class OptionsPanelTests(unittest.TestCase):
         kwargs = win.options_panel.build_kwargs()
         self.assertTrue(kwargs["thunderbolt"])
 
+    def test_manual_dgpu_option_is_next_to_gpu_and_not_duplicated(self):
+        from PySide6.QtWidgets import QCheckBox
+
+        from hackiclab.i18n import tr
+
+        win = self.win
+        self.assertTrue(hasattr(win, "manual_dgpu_off"))
+        self.assertEqual(win.manual_dgpu_off.text(), tr.t("manual.dgpu_off"))
+        self.assertTrue(win.manual_dgpu_off.toolTip())
+        self.assertIs(win.manual_dgpu_off.parent(), win.manual_gpu.parent())
+        self.assertIsNone(getattr(win.options_panel, "dgpu_chk", None))
+        boxes = [w for w in win.options_panel.findChildren(QCheckBox)
+                 if w.text() == tr.t("wizard.options.dgpu")]
+        self.assertEqual(boxes, [])
+        win.manual_dgpu_off.setChecked(True)
+        self.assertTrue(win.options_panel.build_kwargs()["disable_dgpu"])
+        win.manual_dgpu_off.setChecked(False)
+        self.assertFalse(win.options_panel.build_kwargs()["disable_dgpu"])
+
     def test_patches_auto_and_manual(self):
         panel = self.win.wizard_options_panel() if hasattr(
             self.win, "wizard_options_panel") else self.win.wiz_options

@@ -221,7 +221,17 @@ class ManualBuildMixin:
             self.manual_gpu.addItem(manual_hw.ui_title(option.title, tr.current), option.key)
         self._make_searchable(self.manual_gpu)
         self.manual_gpu.currentIndexChanged.connect(self._manual_refresh)
-        self._manual_field(page, form, "manual.gpu", self.manual_gpu)
+        # Отключение дискретной видеокарты — рядом с выбором графики,
+        # как чекбокс «Нативный интерфейс» у Wi-Fi.
+        gpu_row = QWidget(page)
+        gpu_lay = QHBoxLayout(gpu_row)
+        gpu_lay.setContentsMargins(0, 0, 0, 0)
+        gpu_lay.addWidget(self.manual_gpu, 1)
+        self.manual_dgpu_off = QCheckBox(tr.t("manual.dgpu_off"))
+        self.manual_dgpu_off.setToolTip(tr.t("wizard.options.dgpu_desc"))
+        self.manual_dgpu_off.toggled.connect(self._manual_refresh)
+        gpu_lay.addWidget(self.manual_dgpu_off)
+        self._manual_field(page, form, "manual.gpu", gpu_row)
 
         self.manual_audio = QLineEdit()
         self.manual_audio.setPlaceholderText(tr.t("manual.audio_ph"))

@@ -56,7 +56,7 @@ class OptionsPanel(QWidget):
     changed = Signal()
 
     def __init__(self, parent=None, *, smbios: bool = True,
-                 thunderbolt: bool = True):
+                 thunderbolt: bool = True, show_dgpu: bool = True):
         super().__init__(parent)
         self._profile_fn = None
         self._macos_fn = None
@@ -64,6 +64,7 @@ class OptionsPanel(QWidget):
         # железа (это часть описания машины), в мастере — здесь.
         self._smbios_fn = None
         self._tb_fn = None
+        self._dgpu_fn = None
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(12)
@@ -170,23 +171,26 @@ class OptionsPanel(QWidget):
             self.smbios_hint = smbios_hint
 
         # --- дополнительное ---
-        extras = QGroupBox(tr.t("options.extras_title"))
-        ev = QVBoxLayout(extras)
         self.tb_chk = None
-        if thunderbolt:
-            self.tb_chk = QCheckBox(tr.t("build.thunderbolt"))
-            self.tb_chk.toggled.connect(self._emit)
-            ev.addWidget(self.tb_chk)
-            tb_hint = _muted(self, tr.t("build.thunderbolt_desc"))
-            tb_hint.setWordWrap(True)
-            ev.addWidget(tb_hint)
-        self.dgpu_chk = QCheckBox(tr.t("wizard.options.dgpu"))
-        self.dgpu_chk.toggled.connect(self._emit)
-        ev.addWidget(self.dgpu_chk)
-        dgpu_hint = _muted(self, tr.t("wizard.options.dgpu_desc"))
-        dgpu_hint.setWordWrap(True)
-        ev.addWidget(dgpu_hint)
-        v.addWidget(extras)
+        self.dgpu_chk = None
+        if thunderbolt or show_dgpu:
+            extras = QGroupBox(tr.t("options.extras_title"))
+            ev = QVBoxLayout(extras)
+            if thunderbolt:
+                self.tb_chk = QCheckBox(tr.t("build.thunderbolt"))
+                self.tb_chk.toggled.connect(self._emit)
+                ev.addWidget(self.tb_chk)
+                tb_hint = _muted(self, tr.t("build.thunderbolt_desc"))
+                tb_hint.setWordWrap(True)
+                ev.addWidget(tb_hint)
+            if show_dgpu:
+                self.dgpu_chk = QCheckBox(tr.t("wizard.options.dgpu"))
+                self.dgpu_chk.toggled.connect(self._emit)
+                ev.addWidget(self.dgpu_chk)
+                dgpu_hint = _muted(self, tr.t("wizard.options.dgpu_desc"))
+                dgpu_hint.setWordWrap(True)
+                ev.addWidget(dgpu_hint)
+            v.addWidget(extras)
 
         self._gui_toggled(self.gui_chk.isChecked())
 
@@ -194,17 +198,18 @@ class OptionsPanel(QWidget):
     # связи с владельцем страницы
     # ------------------------------------------------------------------
     def set_context(self, profile_fn, macos_fn,
-                    smbios_fn=None, thunderbolt_fn=None) -> None:
+                    smbios_fn=None, thunderbolt_fn=None, dgpu_fn=None) -> None:
         """Провайдеры профиля и целевой macOS: от них зависят патчи и SMBIOS.
 
-        ``smbios_fn`` и ``thunderbolt_fn`` нужны, когда эти поля живут в другом
-        месте страницы (форма железа ручной сборки): панель тогда только
-        читает их значения.
+        ``smbios_fn``, ``thunderbolt_fn`` и ``dgpu_fn`` нужны, когда эти поля
+        живут в другом месте страницы (форма железа ручной сборки): панель
+        тогда только читает их значения.
         """
         self._profile_fn = profile_fn
         self._macos_fn = macos_fn
         self._smbios_fn = smbios_fn
         self._tb_fn = thunderbolt_fn
+        self._dgpu_fn = dgpu_fn
         self.refresh_smbios()
         self.refresh_patches()
         self.refresh_kext_download()
@@ -274,7 +279,12 @@ class OptionsPanel(QWidget):
             return False
 
     def disable_dgpu(self) -> bool:
-        return bool(self.dgpu_chk.isChecked())
+        if self.dgpu_chk is not None:
+            return bool(self.dgpu_chk.isChecked())
+        try:
+            return bool(self._dgpu_fn()) if self._dgpu_fn else False
+        except Exception:
+            return False
 
     def patch_ids(self):
         """None — «Авто» (apply everything the profile needs)."""

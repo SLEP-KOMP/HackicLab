@@ -89,7 +89,8 @@ class BuildPageMixin:
         # Общие опции: тот же блок, что и в мастере. В ручной сборке SMBIOS
         # и Thunderbolt живут в форме железа, поэтому панель их только читает.
         from .options_panel import OptionsPanel
-        self.options_panel = OptionsPanel(page, smbios=False, thunderbolt=False)
+        self.options_panel = OptionsPanel(
+            page, smbios=False, thunderbolt=False, show_dgpu=False)
         self.options_panel.set_context(
             self._resolved_profile,
             lambda: self.macos_combo.currentData() or "",
@@ -97,6 +98,9 @@ class BuildPageMixin:
                                           "currentData", lambda: "")() or ""),
             thunderbolt_fn=lambda: bool(
                 getattr(getattr(self, "manual_tb", None), "isChecked", lambda: False)()),
+            dgpu_fn=lambda: bool(
+                getattr(getattr(self, "manual_dgpu_off", None),
+                        "isChecked", lambda: False)()),
         )
         # прежние имена остаются: на них завязаны сборка и тесты
         self.build_usb_map = self.options_panel.usb_map
