@@ -87,30 +87,33 @@ const CPU_GROUPS = [
     label: "AMD · настольные",
     items: [
       amd("amd-zen1d", "AMD Ryzen 3/5/7 1xxx — Zen", 8, "desktop", "desktop", "Zen"),
-      amd("amd-zenpd", "AMD Ryzen 3/5/7 2xxx — Zen+", 8, "desktop", "desktop", "Zen+"),
+      amd("amd-zenpd", "AMD Ryzen 3/5/7 2xxx — Zen+", 9, "desktop", "desktop", "Zen+"),
       amd("amd-zen2d", "AMD Ryzen 5/7/9 3xxx — Zen 2", 10, "desktop", "desktop", "Zen 2"),
       amd("amd-zen3d", "AMD Ryzen 5/7/9 5xxx — Zen 3", 11, "desktop", "desktop", "Zen 3"),
       amd("amd-zen4d", "AMD Ryzen 5/7/9 7xxx — Zen 4", 12, "desktop", "desktop", "Zen 4"),
-      amd("amd-zen5d", "AMD Ryzen 5/7/9 9xxx — Zen 5", 12, "desktop", "desktop", "Zen 5", "AMD Vanilla заявлен до Zen 4: для Zen 5 загрузка не гарантирована.")
+      amd("amd-zen5d", "AMD Ryzen 5/7/9 9xxx — Zen 5", 13, "desktop", "desktop", "Zen 5", "AMD Vanilla заявлен до Zen 4: для Zen 5 загрузка не гарантирована.")
     ]
   },
   {
     label: "AMD · HEDT",
     items: [
-      amd("amd-tr3", "AMD Threadripper 3xxx — Zen 2", 10, "desktop", "hedt", "Zen 2"),
-      amd("amd-tr5", "AMD Threadripper 5xxx — Zen 3", 11, "desktop", "hedt", "Zen 3")
+      amd("amd-tr1", "AMD Threadripper 1xxx — Zen (HEDT)", 8, "desktop", "hedt", "Zen"),
+      amd("amd-tr2", "AMD Threadripper 2xxx — Zen+ (HEDT)", 8, "desktop", "hedt", "Zen+"),
+      amd("amd-tr3", "AMD Threadripper 3xxx — Zen 2 (HEDT)", 10, "desktop", "hedt", "Zen 2"),
+      amd("amd-trpro", "AMD Threadripper PRO 3000/5000 — Zen 2/Zen 3 (WRX80)", 11, "desktop", "hedt", "Zen 3"),
+      amd("amd-tr5", "AMD Threadripper 5xxx — Zen 3 (HEDT)", 11, "desktop", "hedt", "Zen 3")
     ]
   },
   {
     label: "AMD · APU / ноутбуки",
     items: [
       amd("amd-zen1m", "AMD Ryzen 3/5/7 2xxx U — Zen APU", 8, "laptop", "apu", "Zen"),
-      amd("amd-zenpm", "AMD Ryzen 3/5/7 3xxx U — Zen+ APU", 8, "laptop", "apu", "Zen+"),
+      amd("amd-zenpm", "AMD Ryzen 3/5/7 3xxx U — Zen+ APU", 9, "laptop", "apu", "Zen+"),
       amd("amd-zen2m", "AMD Ryzen 4xxx/5xxx U — Zen 2 APU", 10, "laptop", "apu", "Zen 2"),
       amd("amd-zen3m", "AMD Ryzen 5xxx / PRO 5xxx — Zen 3 APU", 11, "laptop", "apu", "Zen 3"),
       amd("amd-zen3pm", "AMD Ryzen 6xxx — Zen 3+ APU", 11, "laptop", "apu", "Zen 3+"),
       amd("amd-zen4m", "AMD Ryzen 7xxx / AI 3xx — Zen 4 APU", 12, "laptop", "apu", "Zen 4"),
-      amd("amd-zen5m", "AMD Ryzen AI 3xx / 9xxx — Zen 5 APU", 12, "laptop", "apu", "Zen 5")
+      amd("amd-zen5m", "AMD Ryzen AI 3xx / 9xxx — Zen 5 APU", 13, "laptop", "apu", "Zen 5")
     ]
   }
 ];
@@ -122,9 +125,11 @@ const GPU_GROUPS = [
   {
     label: "Встроенная графика",
     items: [
-      { id: "igpu-intel", label: "Intel HD / UHD / Iris (iGPU процессора)", kind: "igpu-intel", vendor: "intel", status: "igpu", max: "Tahoe", note: "Доступна только на Intel 2–10-го поколения." },
-      { id: "apu-vega", label: "AMD Radeon Vega APU (Ryzen 2000–5000)", kind: "apu", vendor: "amd", status: "kext", max: "Tahoe", kext: "NootedRed", note: "NootedRed поддерживает только Vega; нужен APU Ryzen, не дискретный CPU." },
-      { id: "apu-rdna", label: "AMD Radeon RDNA2/RDNA3 APU (Ryzen 6000+)", kind: "apu", vendor: "amd", status: "unsupported", max: "none", note: "NootedRed не поддерживает RDNA2/RDNA3 — нужна дискретная AMD." }
+      { id: "igpu-intel", label: "Intel HD / UHD / Iris — iGPU (2–10 поколения)", kind: "igpu-intel", vendor: "intel", status: "igpu", max: "Tahoe", note: "Intel 2–10-го поколения нативно; для 11+ выберите WhateverXe." },
+      { id: "igpu-intel-xe", label: "Intel Iris Xe / UHD 11–15 поколений — WhateverXe (экспериментально)", kind: "igpu-intel-xe", vendor: "intel", status: "kext", max: "Tahoe", kext: "WhateverXe", note: "Экспериментальный WhateverXe: нужен Intel 11+; возможны ограничения и OCLP." },
+      { id: "apu-vega", label: "AMD Radeon Vega APU (Ryzen 2000–5000)", kind: "apu", vendor: "amd", status: "kext", max: "Tahoe", kext: "NootedRed", note: "NootedRed поддерживает Vega APU (Ryzen 2000–5000); Big Sur–Tahoe." },
+      { id: "apu-rdna2", label: "AMD Radeon 660M/680M — RDNA2 APU (Ryzen 6000/7035)", kind: "apu", vendor: "amd", status: "kext", max: "Sequoia", kext: "Radeonized", note: "Экспериментальный Radeonized; исследовательский профиль для Ryzen 6000/7035." },
+      { id: "apu-rdna3", label: "AMD Radeon 760M/780M — RDNA3 APU (Ryzen 7040/8040, 8600G/8700G)", kind: "apu", vendor: "amd", status: "kext", max: "Tahoe", kext: "NullArc", note: "Экспериментальный NullArc/PhxBringup; исследовательский профиль, Tahoe." }
     ]
   },
   {
@@ -171,21 +176,31 @@ const WIFI = [
 const ETHERNET = [
   { id: "none", label: "Нет / не знаю", kexts: [] },
   { id: "rtl8111", label: "Realtek RTL8111 / RTL8168", kexts: ["RealtekRTL8111"] },
-  { id: "rtl8125", label: "Realtek RTL8125 2.5G", kexts: ["LucyRTL8125Ethernet"] },
+  { id: "rtl8125", label: "Realtek RTL8125 2.5G", kexts: ["RTL812xLucy"] },
+  { id: "rtl8100", label: "Realtek RTL8100 Fast Ethernet", kexts: ["RealtekRTL8100"] },
   { id: "i219", label: "Intel I219-V / I219-LM", kexts: ["IntelMausi"] },
+  { id: "intel-legacy", label: "Intel 82579 / 82578 / 82577", kexts: ["IntelMausi"] },
+  { id: "i210", label: "Intel I210-AT", kexts: ["AppleIGB"] },
+  { id: "i211", label: "Intel I211-AT", kexts: ["AppleIGB"] },
+  { id: "i350", label: "Intel I350", kexts: ["AppleIGB"] },
   { id: "i225", label: "Intel I225-V 2.5G", kexts: ["AppleIGC"] },
   { id: "i226", label: "Intel I226-V 2.5G", kexts: ["AppleIGC"] },
-  { id: "i211", label: "Intel I211-AT", kexts: ["AppleIGB"] }
+  { id: "intel-10g", label: "Intel 10GbE (X520 / X540 / X550 / 82599)", kexts: ["IntelLucy"] },
+  { id: "killer", label: "Killer / Atheros E2200 / E2400 / E2500 (AR816x/817x)", kexts: ["AtherosE2200Ethernet"] }
 ];
 
 const AUDIO = [
   { id: "", label: "Не знаю / не проверял" },
+  { id: "alc887", label: "Realtek ALC887" },
   { id: "alc892", label: "Realtek ALC892" },
   { id: "alc897", label: "Realtek ALC897" },
+  { id: "alc1150", label: "Realtek ALC1150" },
   { id: "alc1200", label: "Realtek ALC1200" },
   { id: "alc1220", label: "Realtek ALC1220" },
   { id: "alc256", label: "Realtek ALC256" },
   { id: "alc257", label: "Realtek ALC257" },
+  { id: "alc269", label: "Realtek ALC269" },
+  { id: "alc285", label: "Realtek ALC285" },
   { id: "alc295", label: "Realtek ALC295" },
   { id: "alc298", label: "Realtek ALC298" }
 ];
@@ -290,10 +305,18 @@ function analyze(state) {
 
   if (gpu.id === "igpu-intel") {
     if (cpu.vendor !== "intel" || cpu.gen < 2 || cpu.gen > 10) {
-      errors.push("Выбрана встроенная графика Intel, но у этого процессора её нет или macOS её не поддерживает.");
+      errors.push("Выбрана встроенная графика Intel 2–10-го поколения, но у этого процессора её нет или macOS её не поддерживает.");
     } else {
       kexts.add("WhateverGreen");
       info.push("Для Intel iGPU проверьте ig-platform-id, framebuffer и видеовыходы.");
+    }
+  } else if (gpu.id === "igpu-intel-xe") {
+    if (cpu.vendor !== "intel" || cpu.gen < 11 || cpu.gen > 15) {
+      errors.push("WhateverXe рассчитан на Intel 11–15 поколений; у этого процессора нет подходящей встроенной графики.");
+    } else {
+      kexts.add("WhateverXe");
+      warnings.push("Intel iGPU 11+ через WhateverXe — экспериментальный режим; возможны ограничения и OCLP.");
+      info.push("WhateverXe заменяет WhateverGreen; проверьте iGPU-память, framebuffer и видеовыходы.");
     }
   } else if (gpu.id === "apu-vega") {
     if (cpu.vendor !== "amd" || cpu.family !== "apu") {
@@ -302,19 +325,25 @@ function analyze(state) {
       addKexts(kexts, ["NootedRed", "RadeonSensor"]);
       info.push("NootedRed заменяет WhateverGreen; проверьте iGPU-память и сон.");
     }
-  } else if (gpu.id === "apu-rdna") {
-    errors.push("RDNA2/RDNA3 APU не поддерживается NootedRed — нужна дискретная AMD.");
+  } else if (gpu.id === "apu-rdna2" || gpu.id === "apu-rdna3") {
+    if (cpu.vendor !== "amd") {
+      errors.push("Radeon RDNA APU выбрана для процессора не AMD.");
+    } else {
+      addKexts(kexts, [gpu.kext, "RadeonSensor"]);
+      warnings.push(`${gpu.label}: поддержка экспериментальная (${gpu.kext}); возможны ограничения.`);
+      info.push("APU RDNA2/RDNA3: исследовательский профиль; проверьте iGPU-память, сон и видеовыходы.");
+    }
   } else if (gpu.id === "none") {
     if (cpu.vendor === "intel" && cpu.gen >= 2 && cpu.gen <= 10) {
       kexts.add("WhateverGreen");
       info.push("Отдельной видеокарты нет — сборка опирается на iGPU Intel.");
     } else if (cpu.vendor === "intel") {
-      errors.push("У этого Intel iGPU без драйвера macOS, а дискретная карта не выбрана.");
+      errors.push("У Intel 11+ iGPU нет штатного драйвера; выберите WhateverXe или дискретную AMD.");
     } else {
       errors.push("У AMD нет поддерживаемой iGPU для macOS — нужна дискретная AMD.");
     }
   } else if (gpu.status === "unsupported") {
-    errors.push(`${gpu.label}: драйвера в macOS нет — нужна AMD Polaris/Vega/Navi 1x–2x.`);
+    errors.push(`${gpu.label}: драйвера в macOS нет — нужна поддерживаемая AMD или iGPU с драйвером.`);
   } else if (gpu.status === "legacy") {
     kexts.add("WhateverGreen");
     if (target.rank > 0) errors.push("NVIDIA Kepler работает только до High Sierra; для новых macOS нужна AMD.");
@@ -407,7 +436,8 @@ function analyze(state) {
   if (!errors.length) checks.push({ level: "good", title: "Железо", text: "Критических блокеров не найдено." });
   else checks.push({ level: "bad", title: "Железо", text: `${errors.length} блокирующих замечаний.` });
   checks.push({ level: targetOverCpu ? "bad" : "good", title: "macOS", text: targetOverCpu ? `Потолок CPU — ${cpuMax}.` : `В пределах потолка ${cpuMax}.` });
-  checks.push({ level: gpu.status === "unsupported" ? "bad" : gpu.status === "patch" || gpu.status === "legacy" ? "warn" : "good", title: "Графика", text: gpu.status === "unsupported" ? "Нет драйвера macOS." : `${gpu.label}.` });
+  const gpuExperimental = ["WhateverXe", "Radeonized", "NullArc"].includes(gpu.kext);
+  checks.push({ level: gpu.status === "unsupported" ? "bad" : gpuExperimental || gpu.status === "patch" || gpu.status === "legacy" ? "warn" : "good", title: "Графика", text: gpu.status === "unsupported" ? "Нет драйвера macOS." : `${gpu.label}.` });
   checks.push({ level: wifi.status === "unsupported" ? "bad" : wifi.status === "legacy" ? "warn" : "good", title: "Сеть", text: wifi.status === "unsupported" ? "Wi-Fi без драйвера." : wifi.status === "legacy" ? "Только старые macOS." : "Есть рабочий путь." });
   checks.push({ level: "info", title: "EFI", text: "config.plist, kext и ACPI проверяются в HackicLab." });
 
