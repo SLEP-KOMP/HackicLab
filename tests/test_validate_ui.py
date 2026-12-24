@@ -93,6 +93,27 @@ class ValidateTilesTests(unittest.TestCase):
             window.close()
             window.deleteLater()
 
+    def test_apply_theme_does_not_persist_and_tile_click_does(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        from hackiclab import uistate
+        from hackiclab.ui.main_window import MainWindow
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ui.json"
+            with mock.patch.object(uistate, "_file", return_value=path):
+                window = MainWindow()
+                try:
+                    window.apply_theme("dark")
+                    self.assertEqual(uistate.load().get("theme"), "system")
+                    window._on_theme_tile(window._theme_tiles["dark"])
+                    self.assertEqual(uistate.load().get("theme"), "dark")
+                finally:
+                    window.close()
+                    window.deleteLater()
+
     def test_accent_is_persisted_in_ui_state(self):
         import tempfile
         from pathlib import Path

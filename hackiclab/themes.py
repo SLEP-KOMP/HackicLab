@@ -56,7 +56,7 @@ class Palette:
 
 DARK = Palette(
     "dark", "#14151f", "#0f1018", "#2b2d3d", "#e6e8f2", "#8d92a8",
-    "#8b5cf6", "#a78bfa", "#ffffff", "#12131c", "#0d0e15", "#232537",
+    "#8b5cf6", "#a78bfa", "#0b0d12", "#12131c", "#0d0e15", "#232537",
     "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #7c5cff, stop:1 #b06cff)",
     surface="#1b1c29",
     window="qlineargradient(x1:0,y1:0,x2:0.6,y2:1, stop:0 #161724, stop:1 #101119)",
@@ -82,8 +82,8 @@ CUSTOM = Palette(
 )
 
 AQUA = Palette(
-    "aqua", "#eaf2fb", "#ffffff", "#cbdcee", "#0d2238", "#5d7490",
-    "#0a84ff", "#3d9bff", "#ffffff", "#ffffff", "#f5f9fd", "#dbe8f4",
+    "aqua", "#eaf2fb", "#ffffff", "#cbdcee", "#0d2238", "#526784",
+    "#0a84ff", "#3d9bff", "#0b0d12", "#ffffff", "#f5f9fd", "#dbe8f4",
     "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #0a84ff, stop:1 #40c8e0)",
     surface="#ffffff",
     window="qlineargradient(x1:0,y1:0,x2:0.6,y2:1, stop:0 #f2f8ff, stop:1 #e3eefb)",
@@ -110,7 +110,7 @@ SONOMA = Palette(
 
 BIGSUR = Palette(
     "bigsur", "#071022", "#0a1529", "#24355e", "#e8eefc", "#93a4c9",
-    "#4f8cff", "#7aa6ff", "#ffffff", "#122043", "#0a1020", "#1b2647",
+    "#4f8cff", "#7aa6ff", "#0b0d12", "#122043", "#0a1020", "#1b2647",
     "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #4f8cff, stop:1 #9d6bff)",
     surface="#122043",
     window="qlineargradient(x1:0,y1:0,x2:0.6,y2:1, stop:0 #0a1428, stop:1 #0b1731)",
@@ -145,8 +145,8 @@ SEQUOIA = Palette(
 )
 
 MONTEREY = Palette(
-    "monterey", "#fbf3ec", "#ffffff", "#ecd9c8", "#3a2317", "#8a7360",
-    "#f26b3a", "#ff8a5c", "#ffffff", "#fffaf5", "#fbf1e8", "#f3e4d5",
+    "monterey", "#fbf3ec", "#ffffff", "#ecd9c8", "#3a2317", "#7a6453",
+    "#f26b3a", "#ff8a5c", "#0b0d12", "#fffaf5", "#fbf1e8", "#f3e4d5",
     "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #f2703e, stop:1 #ff9f6b)",
     surface="#fffaf5",
     window="qlineargradient(x1:0,y1:0,x2:0.7,y2:1, stop:0 #fdf4ec, stop:1 #f6e6d7)",
@@ -447,12 +447,28 @@ def _blend(hex_color: str, other: str, amount: float) -> str:
     return "#" + "".join(f"{c:02x}" for c in mixed)
 
 
-def accent_text_on(color: str) -> str:
-    """Цвет текста на акцентной плашке: тёмный для светлых, белый для тёмных."""
+def _relative_luminance(color: str) -> float:
+    """Относительная яркость sRGB-цвета для расчёта контраста WCAG."""
     h = color.lstrip("#")
-    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
-    luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
-    return "#101116" if luminance > 0.62 else "#ffffff"
+    channels = []
+    for i in (0, 2, 4):
+        value = int(h[i:i + 2], 16) / 255
+        channels.append(value / 12.92 if value <= 0.04045
+                        else ((value + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def _contrast_ratio(a: str, b: str) -> float:
+    hi, lo = sorted((_relative_luminance(a), _relative_luminance(b)),
+                    reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def accent_text_on(color: str) -> str:
+    """Цвет текста на акцентной плашке: выбираем максимальный контраст."""
+    white, dark = "#ffffff", "#0b0d12"
+    return (white if _contrast_ratio(white, color)
+            >= _contrast_ratio(dark, color) else dark)
 
 
 def with_accent(theme: str, accent: str) -> Palette:

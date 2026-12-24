@@ -467,6 +467,7 @@ class SettingsMixin:
         if not key:
             return
         self.apply_theme(key)
+        uistate.save(theme=key)
         self._hook_system_theme()
     def _build_about(self):
         page = QWidget()

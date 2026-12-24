@@ -146,10 +146,14 @@ class MainWindow(CoreMixin, WizardMixin, ManualBuildMixin, ValidateMixin, BuildP
         self._sys_timer.start()
 
     def apply_theme(self, theme: str | None = None):
-        """Применяет тему оформления и сохраняет выбор пользователя."""
+        """Применяет тему оформления, не записывая её в ui.json.
+
+        Сохранение делает пользовательский обработчик выбора плитки
+        (``_on_theme_tile``). Иначе программные вызовы и тесты меняли бы
+        тему при следующем запуске приложения.
+        """
         if theme is not None:
             self._theme = theme
-            uistate.save(theme=theme)
         qss = get_qss(getattr(self, "_theme", "system"),
                       "",
                       getattr(self, "_accent", ""))
