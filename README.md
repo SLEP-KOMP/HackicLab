@@ -15,7 +15,7 @@
 [![ВКонтакте](https://img.shields.io/badge/VK-HackicLab-0077FF.svg)](https://vk.ru/hackiclab)
 [![Telegram](https://img.shields.io/badge/Telegram-HackicLab%20Chat-229ED9.svg)](https://t.me/+1i2afjeSEoxMTEy)
 
-> **Статус:** опубликованная версия v1.6.0.0 — обычный (Latest) релиз. Функции активно
+> **Статус:** опубликованная версия v1.6.0.1 — обычный (Latest) релиз; в репозитории готовится 1.7.0.0 (пока не опубликована). Функции активно
 > развиваются; перед операциями записи EFI на USB обязательно сохраняйте резервные копии
 > важных данных.
 
@@ -192,8 +192,8 @@ python -m PyInstaller --noconfirm --clean HackicLab.spec
 Сверьте SHA-256 файла с хэшем из релиза (рядом лежит `*.sha256`):
 
 ```powershell
-Get-FileHash .\HackicLab_1.6.0.0_windows_x64.zip -Algorithm SHA256
-Get-FileHash .\HackicLab_1.6.0.0_windows_x64_setup.exe -Algorithm SHA256
+Get-FileHash .\HackicLab_<версия>_windows_x64.zip -Algorithm SHA256
+Get-FileHash .\HackicLab_<версия>_windows_x64_setup.exe -Algorithm SHA256
 ```
 
 Сравните результат с содержимым соответствующего файла `*.sha256` в том же

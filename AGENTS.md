@@ -101,8 +101,8 @@ python -m unittest discover -s tests -t tests
 - `python tools/matrix_check.py --quick` — быстрый срез (94 кейса + GUI-аудит,
   ~3–4 мин): каталог (первая и последняя карточка каждого семейства),
   стратифицированные ручные наборы, миксы, extras;
-- `python tools/matrix_check.py --full --workers 3` — вся база (831 карточка,
-  авто и ручная), миксы и extras; запускать перед релизом;
+- `python tools/matrix_check.py --full --workers 3` — вся база (871 карточка,
+  авто и ручная), ручные наборы, миксы и extras; запускать перед релизом;
 - стадии отдельно: `--stage base|mixes|extras|ui|usb|pack|qemu`, один кейс —
   `--case <имя>`, перезапуск упавших — `--only-failed <report.json>`;
 - каждый кейс проверяет: `config.plist` и ссылки на файлы, `ocvalidate`,

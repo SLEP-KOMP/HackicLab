@@ -71,7 +71,7 @@ jobs:
         run: |
           python -c "import sys; sys.path.insert(0, '.'); import hackiclab; assert hackiclab.__version__ == '$env:RELEASE_VERSION', hackiclab.__version__"
           python -m unittest discover -s tests -t tests -p "test_version_info.py"
-          python -m ruff check hackiclab tests
+          python -m ruff check hackiclab tests tools
 
       - name: Собрать ZIP, установщик и .sha256
         run: python tools/build_release.py --variant all

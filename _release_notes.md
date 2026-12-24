@@ -144,6 +144,10 @@ Ethernet (I350, Intel 10GbE, RTL8100, Killer E2600/E3000/E3100X и др.),
 ## Проверено
 
 - `ruff check hackiclab tests tools` — чисто.
+- Исправлена тема по умолчанию: тесты больше не перезаписывают
+  `~/.hackiclab/ui.json` (иначе после тестов запускалась `dark` вместо
+  `system`), а `apply_theme()` не сохраняет тему — это делает только клик по
+  плитке. Контраст тем приведён к WCAG ≥ 4.5.
 - Полный набор тестов: **88/88 модулей OK**, пропущенных тестов нет; в том
   числе UI-тесты кнопок, тем, USB-карты, диагностики, i18n и валидации.
 - Полная матрица `python tools/matrix_check.py --stage all --full --workers 6`:
@@ -157,9 +161,9 @@ Ethernet (I350, Intel 10GbE, RTL8100, Killer E2600/E3000/E3100X и др.),
   `.icns`, `Blackosx\BsxM1` — 85 файлов `.icns`.
 - CI `tests` на `3b685a2` — success.
 - Сборки `HackicLab_1.7.0.0_windows_x64.zip` (SHA-256
-  `fde24aab9e623a157879d0d99efa51f9e3558332b35735d40268d6c19cb60642`)
+  `0b1a36c738362104eb3fe3776ea86612dd25c01d5e4992551de5c03c3547982c`)
   и `HackicLab_1.7.0.0_windows_x64_setup.exe` (SHA-256
-  `bc2d5367c06237e098d9f9f9bc60213189a0c98f6a2e3d21cb30b7710a7b7a53`)
+  `f0f48392d7f59b1293395bd8cb1c6f398c9da3133212c9d5d511be3ac49dfa2c`)
   пересобраны локально 24.12.2026; `--check-i18n` у собранного EXE —
   код 0; офлайн-набор (8 ручных кекстов, лицензии и исходники)
   проверен внутри onedir-сборки и ZIP (25 файлов).

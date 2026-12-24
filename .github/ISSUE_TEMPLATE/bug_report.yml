@@ -40,8 +40,8 @@ body:
     id: version
     attributes:
       label: Версия HackicLab
-      description: Видна в «О программе», например 1.6.0.0.
-      placeholder: "1.6.0.0"
+      description: Видна в «О программе», например 1.6.0.1.
+      placeholder: "1.6.0.1"
     validations:
       required: true
   - type: dropdown

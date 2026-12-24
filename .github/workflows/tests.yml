@@ -27,6 +27,6 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
       - name: Стиль
-        run: python -m ruff check hackiclab tests
+        run: python -m ruff check hackiclab tests tools
       - name: Smoke-блок
         run: python tests/run_blocks.py --block smoke --fail-fast
