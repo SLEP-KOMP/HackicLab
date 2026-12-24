@@ -165,8 +165,8 @@ Ethernet (I350, Intel 10GbE, RTL8100, Killer E2600/E3000/E3100X и др.),
   плитке. Контраст тем приведён к WCAG ≥ 4.5.
 - Полный набор тестов: **88/88 модулей OK**, пропущенных тестов нет; в том
   числе UI-тесты кнопок, тем, USB-карты, диагностики, i18n и валидации.
-- Полная матрица `python tools/matrix_check.py --stage all --full --workers 6`:
-  **4079/4079 OK** за 5125 с — каталог 1740, ручные наборы 149, миксы 2175
+- Полная матрица `python tools/matrix_check.py --stage all --full --workers 8`:
+  **4079/4079 OK** за 5419 с — каталог 1740, ручные наборы 149, миксы 2175
   (GPU 870, Wi-Fi 870, jumble 435), extras 15. У всех кейсов подтверждены
   `recovery_ok`, `audio_ok`, `menu_ok`, `gui_ok`, `usbmap_ok`, `manifest_ok`,
   `ocvalidate_ok`; UI-аудит: 11 страниц, 116 кнопок, 0 ошибок.
@@ -180,7 +180,7 @@ Ethernet (I350, Intel 10GbE, RTL8100, Killer E2600/E3000/E3100X и др.),
   `test_canopy` — 8/8, `test_bg_adapt` — 11/11,
   `test_i18n.TranslationTests` — 6/6; `python tools/ui_check.py` —
   `ok: true` (11 страниц, 116 кнопок, 0 проблем).
-- CI `tests` на `3b685a2` — success.
+- CI `tests` на `0f53ffd` — success.
 - Сборки `HackicLab_1.7.0.0_windows_x64.zip` (SHA-256
   `3ac2b4baf8c1fe01a5a1a4ea4ba6c60aba60b2dd83542cfaf63b269d9fa1cc0d`)
   и `HackicLab_1.7.0.0_windows_x64_setup.exe` (SHA-256
