@@ -144,21 +144,22 @@ Ethernet (I350, Intel 10GbE, RTL8100, Killer E2600/E3000/E3100X и др.),
 ## Проверено
 
 - `ruff check hackiclab tests tools` — чисто.
-- Точечные тесты: `test_kext_offline.py` 12/12, `test_kext_v2.py` 8/8,
-  `test_kexts.py` 68/68, `test_ocboot_hw.py` 14/14, `test_integrity.py`
-  6/6, `test_kext_order.py` 8/8, `test_kext_manual.py` 14/14,
-  `test_options_panel.py` 13/13, `test_validate_ui.py` 10/10,
-  `test_themes.py` 17/17, `test_canopy.py` 8/8, `test_drivers_picker.py`
-  12/12, `test_i18n.TranslationTests` 6/6.
+- Полный набор тестов: **88/88 модулей OK**, пропущенных тестов нет; в том
+  числе UI-тесты кнопок, тем, USB-карты, диагностики, i18n и валидации.
+- Полная матрица `python tools/matrix_check.py --stage all --full --workers 6`:
+  **4079/4079 OK** за 5125 с — каталог 1740, ручные наборы 149, миксы 2175
+  (GPU 870, Wi-Fi 870, jumble 435), extras 15. У всех кейсов подтверждены
+  `recovery_ok`, `audio_ok`, `menu_ok`, `gui_ok`, `usbmap_ok`, `manifest_ok`,
+  `ocvalidate_ok`; UI-аудит: 11 страниц, 116 кнопок, 0 ошибок.
+- Отдельные стадии: `--stage usb` — OK (3 контроллера, 27 портов),
+  `--stage pack` — OK (5/5 проверок).
 - Реальная загрузка современных тем проверена: `Modern\Tahoe` — 89 файлов
   `.icns`, `Blackosx\BsxM1` — 85 файлов `.icns`.
-- Быстрый матричный срез `python tools/matrix_check.py --quick` — 94/94 OK
-  (189 с) после переноса ручных кекстов в набор и удаления блока кнопок;
-  CI `tests` на `3174a5a` и `10d18bf` — success.
+- CI `tests` на `3b685a2` — success.
 - Сборки `HackicLab_1.7.0.0_windows_x64.zip` (SHA-256
-  `29074f88387e67a8fe80cc6845208350bdd9c224b7fd7ecc21f87418ff8d4449`)
+  `fde24aab9e623a157879d0d99efa51f9e3558332b35735d40268d6c19cb60642`)
   и `HackicLab_1.7.0.0_windows_x64_setup.exe` (SHA-256
-  `915b5cc452d9606da49e75372c7e353343a3c857c70acf4d53f9217bd52954fd`)
+  `bc2d5367c06237e098d9f9f9bc60213189a0c98f6a2e3d21cb30b7710a7b7a53`)
   пересобраны локально 24.12.2026; `--check-i18n` у собранного EXE —
   код 0; офлайн-набор (8 ручных кекстов, лицензии и исходники)
   проверен внутри onedir-сборки и ZIP (25 файлов).
