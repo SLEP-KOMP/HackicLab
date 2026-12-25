@@ -36,7 +36,7 @@ from typing import Callable, Optional
 from . import __version__
 from .builder.fetcher import _ssl_contexts, download_bytes
 
-REPO = "SLEP-KOMP/HackicLab"
+REPO = "slep-komp-labs/HackicLab"
 LATEST_API = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases/latest"
 RELEASES_ATOM = f"https://github.com/{REPO}/releases.atom"

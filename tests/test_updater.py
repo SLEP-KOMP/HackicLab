@@ -42,7 +42,7 @@ def release(version: str, asset: bool = True, size: int = 1234,
             ]
     return {
         "tag_name": f"v{version}",
-        "html_url": f"https://github.com/SLEP-KOMP/HackicLab/releases/tag/v{version}",
+        "html_url": f"https://github.com/slep-komp-labs/HackicLab/releases/tag/v{version}",
         "body": "Что нового",
         "assets": assets,
     }
@@ -116,7 +116,7 @@ class ParseReleaseTests(unittest.TestCase):
         self.assertEqual(info.version, "9.9.9")
         called_url = http.call_args[0][0]
         self.assertIn("api.github.com", called_url)
-        self.assertIn("SLEP-KOMP/HackicLab", called_url)
+        self.assertIn("slep-komp-labs/HackicLab", called_url)
 
     def _temp_cache(self):
         tmp = tempfile.TemporaryDirectory()
@@ -163,7 +163,7 @@ class ParseReleaseTests(unittest.TestCase):
             '<feed><link rel="alternate" href="https://github.com/SLEP-KOMP/'
             'HackicLab/releases"/><entry><id>tag:github.com,2008:Repository/'
             '1457460896/v1.4.0.4</id><link rel="alternate" href="https://github.com/'
-            'SLEP-KOMP/HackicLab/releases/tag/v1.4.0.4"/></entry>'
+            'slep-komp-labs/HackicLab/releases/tag/v1.4.0.4"/></entry>'
             '<entry><id>tag:github.com,2008:Repository/1457460896/v1.2.1.0</id>'
             '</entry></feed>'
         )
@@ -173,7 +173,7 @@ class ParseReleaseTests(unittest.TestCase):
 
     def test_atom_tag_without_id_uses_entry_link(self):
         feed = ('<feed><entry><link rel="alternate" href="https://github.com/'
-                'SLEP-KOMP/HackicLab/releases/tag/v2.0.0"/></entry></feed>')
+                'slep-komp-labs/HackicLab/releases/tag/v2.0.0"/></entry></feed>')
         with mock.patch.object(updater, "_http",
                                return_value=(200, {}, feed.encode("utf-8"))):
             self.assertEqual(updater._fetch_atom_tag(), "v2.0.0")

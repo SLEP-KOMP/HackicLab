@@ -21,7 +21,7 @@ from urllib.parse import quote
 from ..builder.cache_manager import app_home
 from .configs import all_configs, similar_configs
 
-ISSUES_NEW = "https://github.com/SLEP-KOMP/HackicLab/issues/new"
+ISSUES_NEW = "https://github.com/slep-komp-labs/HackicLab/issues/new"
 MAX_RECORDS = 500
 
 

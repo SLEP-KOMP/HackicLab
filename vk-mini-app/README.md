@@ -21,7 +21,7 @@
 - 4079 проверенных сборок EFI: авто и ручная сборка, миксы железа, все поддерживаемые версии macOS от High Sierra до Tahoe, звук, графическое меню OpenCanopy, USB-карта и привязанный recovery.
 - Каждая EFI проверена `ocvalidate`, аудитом целостности и анализом профиля — без ошибок.
 - Учтены изменения 1.7.0.0: встроенные ручные кексты, диагностика, новые темы OpenCanopy, экспериментальные APU RDNA2 (Radeonized) и RDNA3 (NullArc), Intel iGPU 11+ через WhateverXe.
-- Ссылки ведут на релизы `https://github.com/SLEP-KOMP/HackicLab/releases`; актуальная опубликованная версия — 1.7.0.0.
+- Ссылки ведут на релизы `https://github.com/slep-komp-labs/HackicLab/releases`; актуальная опубликованная версия — 1.7.0.0.
 
 ## Файлы
 

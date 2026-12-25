@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from ..scanner.models import HardwareProfile
 
 SCHEMA = 1
-REPO = "SLEP-KOMP/HackicLab"
+REPO = "slep-komp-labs/HackicLab"
 LABEL = "community-report"
 TITLE_LIMIT = 120
 BODY_LIMIT = 2200

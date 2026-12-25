@@ -14,7 +14,7 @@ from pathlib import Path
 from .schema import MAX_BYTES
 
 #: Репозиторий, куда пользователь может отправить отчёт вручную.
-REPO = "SLEP-KOMP/HackicLab"
+REPO = "slep-komp-labs/HackicLab"
 
 #: Бот, который принимает отчёты, когда его запустят локально.
 BOT_URL = "https://t.me/hackiclab_bot"

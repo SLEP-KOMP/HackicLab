@@ -179,7 +179,7 @@ PowerShell-помощник после выхода приложения, с о�
 
 ## Подготовка релиза на GitHub (без публикации)
 
-Репозиторий: `SLEP-KOMP/HackicLab`, ветка `master`. Релиз на GitHub — это
+Репозиторий: `slep-komp-labs/HackicLab`, ветка `master`. Релиз на GitHub — это
 тег `v<версия>`, страница релиза и четыре файла-ассета (ZIP, Setup.exe
 и их `.sha256`); обложка лежит в репозитории `docs/releases/<версия>-cover.png`
 и вставляется в текст релиза ссылкой на `raw.githubusercontent.com`.

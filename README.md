@@ -6,10 +6,10 @@
 
 **Интеллектуальный сборщик Hackintosh EFI** — GUI-приложение (RU/EN), которое сканирует ваше железо на Windows, автоматически подбирает и **реально скачивает** kext и OpenCore, генерирует `config.plist` по **полной схеме OpenCore**, прогоняет его через **ocvalidate** начисто и даёт рекомендации. Включает запись EFI на USB и полноценный установщик macOS Recovery.
 
-[![Release](https://img.shields.io/github/v/release/SLEP-KOMP/HackicLab?include_prereleases&style=flat-square&label=Release)](https://github.com/SLEP-KOMP/HackicLab/releases)
-[![Downloads](https://img.shields.io/github/downloads/SLEP-KOMP/HackicLab/total?style=flat-square&label=Downloads)](https://github.com/SLEP-KOMP/HackicLab/releases)
+[![Release](https://img.shields.io/github/v/release/slep-komp-labs/HackicLab?include_prereleases&style=flat-square&label=Release)](https://github.com/slep-komp-labs/HackicLab/releases)
+[![Downloads](https://img.shields.io/github/downloads/slep-komp-labs/HackicLab/total?style=flat-square&label=Downloads)](https://github.com/slep-komp-labs/HackicLab/releases)
 [![Лицензия: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Платформа: Windows](https://img.shields.io/badge/platform-Windows-0078d6.svg)](https://github.com/SLEP-KOMP/HackicLab)
+[![Платформа: Windows](https://img.shields.io/badge/platform-Windows-0078d6.svg)](https://github.com/slep-komp-labs/HackicLab)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab.svg)](https://www.python.org/)
 [![GUI: PySide6](https://img.shields.io/badge/GUI-PySide6-green.svg)](https://doc.qt.io/qtforpython/)
 [![ВКонтакте](https://img.shields.io/badge/VK-HackicLab-0077FF.svg)](https://vk.ru/hackiclab)
@@ -59,7 +59,7 @@
 
 ## Загрузка
 
-Готовый дистрибутив для Windows — в разделе [Releases](https://github.com/SLEP-KOMP/HackicLab/releases). Два варианта на выбор:
+Готовый дистрибутив для Windows — в разделе [Releases](https://github.com/slep-komp-labs/HackicLab/releases). Два варианта на выбор:
 
 - `HackicLab_<версия>_windows_x64_setup.exe` — **установщик** (Inno Setup). Сначала спрашивает язык установки, затем устанавливает программу в `Program Files`, создаёт ярлык в меню «Пуск» и (по желанию) на рабочем столе; удаляется через «Установка и удаление программ» / «Программы и компоненты» вместе с пользовательскими данными в `%USERPROFILE%\.hackiclab` и `%LOCALAPPDATA%\HackicLab`. Запуск быстрый, без временной распаковки.
 - `HackicLab_<версия>_windows_x64.zip` — **портативная папка** (onedir). Распакуйте архив целиком и запускайте `HackicLab_<версия>_windows_x64.exe` из папки: установка не нужна, временной распаковки нет, окно не мелькает, запуск быстрый. Переносить нужно всю папку, а не только EXE.
@@ -68,7 +68,7 @@
 
 > **Уведомление Windows при запуске из ZIP.** Если скачанный с GitHub ZIP распаковать Проводником, Windows ставит файлам метку «скачано из интернета» (Mark of the Web). Неподписанный EXE с такой меткой Microsoft Defender проверяет в облаке — отсюда уведомление «Требуется сканирование в системе безопасности». Это поведение Windows, а не ошибка HackicLab. Чтобы не видеть его при каждом запуске: установите программу через `Setup.exe` (у установленной копии метки уже нет) или перед распаковкой ZIP откройте его свойства → «Разблокировать» (либо выполните `Unblock-File .\HackicLab_<версия>_windows_x64.zip`), затем распакуйте заново. Полностью исключить предупреждение для портативной сборки можно только цифровой подписью кода.
 
-[Скачать последнюю опубликованную сборку](https://github.com/SLEP-KOMP/HackicLab/releases/latest).
+[Скачать последнюю опубликованную сборку](https://github.com/slep-komp-labs/HackicLab/releases/latest).
 
 ## Технологии
 

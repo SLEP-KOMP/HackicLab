@@ -380,7 +380,7 @@ class DiagnosticsUiTests(unittest.TestCase):
                 window._diag_open_issue()
             self.assertEqual(len(opened), 1)
             self.assertTrue(opened[0].startswith(
-                "https://github.com/SLEP-KOMP/HackicLab/issues/new?"))
+                "https://github.com/slep-komp-labs/HackicLab/issues/new?"))
             self.assertIn("labels=diagnostics", opened[0])
         finally:
             window.close()

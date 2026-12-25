@@ -525,13 +525,13 @@ class SettingsMixin:
         links = FlowRow(hero, spacing=8)
         for key, url, primary in (
             ("about.link_release_latest",
-             "https://github.com/SLEP-KOMP/HackicLab/releases/latest", True),
+             "https://github.com/slep-komp-labs/HackicLab/releases/latest", True),
             ("about.link_whats_new",
-             f"https://github.com/SLEP-KOMP/HackicLab/releases/tag/v{__version__}", False),
+             f"https://github.com/slep-komp-labs/HackicLab/releases/tag/v{__version__}", False),
             ("about.link_github",
-             "https://github.com/SLEP-KOMP/HackicLab", False),
+             "https://github.com/slep-komp-labs/HackicLab", False),
             ("about.link_issues",
-             "https://github.com/SLEP-KOMP/HackicLab/issues", False),
+             "https://github.com/slep-komp-labs/HackicLab/issues", False),
         ):
             btn = QPushButton(tr.t(key), hero)
             if not primary:
